@@ -1,0 +1,28 @@
+{
+  "name": "dsh-browser",
+  "version": "0.1.0-local",
+  "description": "Navegador interno sin ventana con panel «Navegador» en vivo y la skill de navegación.",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@wxg-prc-cpg/browser-skill-dsh-plugin": "^0.4.1",
+    "ws": "^8.0.0"
+  }
+}

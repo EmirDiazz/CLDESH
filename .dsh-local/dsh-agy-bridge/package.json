@@ -1,0 +1,10 @@
+{
+  "name": "dsh-agy-bridge",
+  "version": "0.7.0-local",
+  "private": true,
+  "dependencies": { "ws": "8.21.3" },
+  "type": "module",
+  "description": "Servidor MCP para usar DSH desde Antigravity CLI y comando /agy",
+  "bin": { "dsh-agy-bridge": "./server.mjs" },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

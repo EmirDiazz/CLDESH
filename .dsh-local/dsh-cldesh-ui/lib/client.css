@@ -1,0 +1,2196 @@
+body{
+  --cldesh-accent:#D97757;
+  --cldesh-accent-hover:#C6613F;
+  --cldesh-accent-solid:#B54F2F;
+  --cldesh-accent-ring:rgba(217,119,87,.4);
+  /* Anillo de foco: sólido, para que el indicador llegue a 3:1 sobre el fondo en los dos temas
+     (el halo translúcido de arriba queda para los resplandores que acompañan a un borde). */
+  --cldesh-focus:#B54F2F;
+  --cldesh-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --cldesh-ui-font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cldesh-muted:#66655F;
+  --cldesh-panel-surface:#FFFFFF;
+  --cldesh-panel-hover:#F5F4ED;
+  --cldesh-panel-active:#FDF4EF;
+  --cldesh-error:#BF4D43;
+  /* Texto en color de marca: #D97757 sobre #FAF9F5 da 2,96:1 (no llega a AA en 12-13 px). El naranja
+     queda para fondos, bordes y viñetas; las letras usan este tono (4,8:1 en claro; #E5937A en oscuro,
+     4,8:1 o más sobre las capas del tema). */
+  --cldesh-accent-text:#B54F2F;
+  /* Advertencia legible como texto: el ámbar del host (#F59E0B) da 2,2:1 sobre blanco. */
+  --cldesh-warn:#8A5710;
+  /* Elevación de lo que flota (barra de selección, menús, avisos). */
+  /* Radios: una escala para todo lo propio (antes había 3, 4, 5, 6, 7, 8, 9, 10, 12, 14 y 16 px sueltos). */
+  --cldesh-radius-xs:4px;
+  --cldesh-radius-sm:6px;
+  --cldesh-radius-md:8px;
+  --cldesh-radius-lg:12px;
+  --cldesh-radius-xl:16px;
+  --cldesh-radius-pill:999px;
+  --cldesh-float-shadow:0 6px 20px rgba(20,20,19,.12),0 1px 3px rgba(20,20,19,.08);
+  /* Un solo tiempo para el giro de los chevrones (antes .1 s, .12 s y .15 s sueltos). */
+  --cldesh-dur-chevron:.12s;
+  /* Capas propias, de menor a mayor: aviso breve 900 < menús 1000 < modales 1010 < paleta 1020. El aviso
+     va por debajo a propósito: una notificación no puede quedar encima de un modal abierto. El aviso de
+     conexión y reinicio (1300) queda arriba de todo a propósito. El tooltip del menú «/» y el menú contextual
+     usan la capa 1020, la más alta de esta escala, en vez del máximo entero. */
+  --cldesh-z-toast:900;
+  --cldesh-z-menu:1000;
+  --cldesh-z-modal:1010;
+  --cldesh-z-palette:1020;
+  font-family:var(--cldesh-ui-font);
+  --ds-font-family-code:var(--cldesh-mono) !important;
+}
+body[data-ds-dark-theme]{
+  --cldesh-muted:#ADB2B8;
+  --cldesh-panel-surface:#30302E;
+  --cldesh-panel-hover:#3A3935;
+  --cldesh-panel-active:#3C3330;
+  --cldesh-error:#E5735F;
+  --cldesh-focus:#D97757;
+  --cldesh-accent-text:#E5937A;
+  --cldesh-warn:#E5A84B;
+  /* Sobre fondos oscuros la sombra clara no se ve: más densa para que lo flotante se despegue. */
+  --cldesh-float-shadow:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(250,249,245,.06);
+}
+button,input,select,textarea{font-family:var(--cldesh-ui-font)}
+button:focus-visible,input[type="range"]:focus-visible,summary:focus-visible{
+  outline:2px solid var(--cldesh-focus);
+  outline-offset:2px;
+}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed}
+/* Movimiento reducido: las transiciones propias (bordes, chevrones, opacidad) pasan a ser instantáneas. */
+@media (prefers-reduced-motion:reduce){
+  [data-composer-card],[data-dsh-quote-chip-remove],[data-dsh-run-head] [data-dsh-process-chevron],
+  [data-dsh-hero-suggest] button,[data-dsh-hero-recent] button,[data-dsh-summary-options] button,
+  [data-dsh-sidebar-session-tree] summary::before,[data-slot="sidebar.footer.action"] button,
+  [data-slot="conversation.session.header.lineage"] button{transition:none !important}
+}
+/* MOTION 2: apertura suave de capas flotantes en compositor (opacity + transform) sin desplazar el flujo, con respuesta táctil inmediata al pulsar. */
+[data-cldesh-ui-palette]{transition:opacity 150ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-cldesh-ui-palette]{opacity:0}}
+[data-cldesh-ui-palette-panel]{transition:opacity 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-cldesh-ui-palette-panel]{opacity:0;transform:translateY(-4px) scale(0.99)}}
+[data-cldesh-ui-help]{transition:opacity 150ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-cldesh-ui-help]{opacity:0}}
+[data-cldesh-ui-help-panel]{transition:opacity 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-cldesh-ui-help-panel]{opacity:0;transform:translateY(-4px) scale(0.99)}}
+[data-trigger-menu]{transition:opacity 140ms cubic-bezier(0.2,0,0,1),transform 140ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-trigger-menu]{opacity:0;transform:translateY(-3px)}}
+[data-dsh-shot-viewer]{transition:opacity 150ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-dsh-shot-viewer]{opacity:0}}
+[data-dsh-shot-viewer] img{transition:opacity 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-dsh-shot-viewer] img{opacity:0;transform:scale(0.98)}}
+[data-dsh-turn-error],[data-dsh-quote-tray]{transition:opacity 140ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-dsh-turn-error],[data-dsh-quote-tray]{opacity:0}}
+[data-dsh-chapters-panel],[data-dsh-quote-bar],[data-dsh-quote-pop],[data-cldesh-ui-slash-tip],[data-dsh-conn],[data-dsh-summary],[data-dsh-tasks],[data-dsh-error-help]{transition:opacity 140ms cubic-bezier(0.2,0,0,1),translate 140ms cubic-bezier(0.2,0,0,1)}
+@starting-style{[data-dsh-chapters-panel],[data-dsh-quote-bar],[data-dsh-quote-pop],[data-cldesh-ui-slash-tip],[data-dsh-conn],[data-dsh-summary],[data-dsh-tasks],[data-dsh-error-help]{opacity:0;translate:0 -4px}}
+[data-trigger-menu] [id^="dsh-slash-option-command-"]:active,[data-trigger-menu] [id^="dsh-slash-option-skill-"]:active,[data-cldesh-ui-context-menu] [role="menuitem"]:active,[data-question-key] button[class*="_option"]:active,[data-dsh-dialog-close]:active,[data-dsh-summary-close]:active,[data-dsh-conn-close]:active,[data-dsh-shot-viewer-close]:active,[data-cldesh-ui-toast-close]:active,[data-dsh-error-actions] button:active,[data-dsh-summary-options] button:active,[data-dsh-summary-send]:active,.md-code-block [data-code-block-banner] button:active{background:var(--dsw-alias-interactive-bg-active);transition:background-color 80ms linear}
+@media (prefers-reduced-motion:reduce){
+  [data-cldesh-ui-palette],[data-cldesh-ui-palette-panel],[data-cldesh-ui-help],[data-cldesh-ui-help-panel],[data-trigger-menu],[data-dsh-shot-viewer],[data-dsh-shot-viewer] img,[data-dsh-turn-error],[data-dsh-quote-tray],[data-dsh-chapters-panel],[data-dsh-quote-bar],[data-dsh-quote-pop],[data-cldesh-ui-slash-tip],[data-dsh-conn],[data-dsh-summary],[data-dsh-tasks],[data-dsh-error-help]{transition:none !important;transform:none !important;translate:none !important}
+}
+input[type="range"]{
+  appearance:none;
+  accent-color:var(--cldesh-accent-solid);
+  min-height:32px;
+  background:transparent;
+  cursor:pointer;
+  touch-action:pan-y;
+}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:4px;
+  border-radius:var(--cldesh-radius-pill);
+  background:var(--dsw-alias-border-l3);
+}
+input[type="range"]::-webkit-slider-thumb{
+  appearance:none;
+  width:14px;
+  height:14px;
+  margin-top:-5px;
+  border:2px solid var(--dsw-alias-bg-base);
+  border-radius:50%;
+  corner-shape:round;
+  background:var(--cldesh-accent-solid);
+  box-shadow:0 0 0 1px var(--cldesh-accent-solid);
+}
+input[type="range"]::-moz-range-track{
+  height:4px;
+  border-radius:var(--cldesh-radius-pill);
+  background:var(--dsw-alias-border-l3);
+}
+input[type="range"]::-moz-range-progress{
+  height:4px;
+  border-radius:var(--cldesh-radius-pill);
+  background:var(--cldesh-accent-solid);
+}
+input[type="range"]::-moz-range-thumb{
+  width:10px;
+  height:10px;
+  border:2px solid var(--dsw-alias-bg-base);
+  border-radius:50%;
+  corner-shape:round;
+  background:var(--cldesh-accent-solid);
+  box-shadow:0 0 0 1px var(--cldesh-accent-solid);
+}
+/* Indicador de carga: marca ✻ de CLDESH, una vuelta cada 2.4 s; con prefers-reduced-motion queda quieta y visible. */
+@keyframes cldesh-ui-mark{
+  0%{opacity:.55;transform:rotate(0) scale(.94)}
+  50%{opacity:1;transform:rotate(180deg) scale(1)}
+  100%{opacity:.55;transform:rotate(360deg) scale(.94)}
+}
+.cldesh-ui-spinner{
+  display:inline-flex;flex:none;align-items:center;justify-content:center;
+  width:1em;height:1em;font-size:var(--cldesh-spinner-size,13px);line-height:1;
+  color:var(--cldesh-accent-text);font-style:normal;
+}
+.cldesh-ui-spinner::before{
+  content:"✻";display:block;line-height:1;transform-origin:50% 50%;
+  animation:cldesh-ui-mark 2.4s linear infinite;
+}
+@media (prefers-reduced-motion:reduce){
+  .cldesh-ui-spinner::before{animation:none;opacity:1;transform:none}
+}
+
+/* Composer: tarjeta redondeada 16px, borde 1px, anillo de foco naranja */
+[data-composer-card]{
+  border-radius:var(--cldesh-radius-xl) !important;
+  border:1px solid var(--dsw-alias-border-l3) !important;
+  /* El host publica --dsh-composer-card-max-width = columna del chat + 32px. Con un tope fijo de 840px
+     el composer quedaba más angosto que los mensajes y que la línea de estado en pantallas anchas. */
+  max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 48px));
+  box-shadow:0 2px 10px rgba(31,30,29,.035);
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+[data-composer-card]:focus-within{
+  border-color:var(--cldesh-focus) !important;
+  box-shadow:0 0 0 2px var(--cldesh-focus) !important;
+}
+
+/* Marco sobrio de navegación: sidebar clara y encabezado liviano. */
+[data-slot="sidebar"]{
+  background:var(--dsw-specific-sidebar-fill);
+  border-right:1px solid var(--dsw-alias-border-l1);
+  color:var(--dsw-alias-label-primary);
+}
+[data-slot="sidebar"] button{font-family:var(--cldesh-ui-font)}
+[data-slot="sidebar"] button:focus-visible,
+[data-slot="conversation.session.header"] button:focus-visible{
+  outline:2px solid var(--cldesh-focus);
+  outline-offset:2px;
+}
+[data-slot="conversation.session.header"]{
+  min-height:52px;
+  border-bottom:1px solid var(--dsw-alias-border-l1);
+  background:var(--dsw-alias-bg-base);
+}
+[data-slot="conversation.session.header.lineage"]{
+  display:flex;
+  align-items:center;
+  min-width:0;
+  gap:6px;
+  color:var(--dsw-alias-label-secondary);
+  font-size:12px;
+  line-height:18px;
+}
+[data-slot="conversation.session.header.lineage"] button{
+  min-width:0;
+  border-radius:var(--cldesh-radius-sm);
+  color:var(--dsw-alias-label-secondary);
+  font:inherit;
+  transition:background-color .12s ease,color .12s ease;
+}
+[data-slot="conversation.session.header.lineage"] button:hover:not(:disabled){
+  background:var(--dsw-specific-sidebar-nav-item-hover);
+  color:var(--dsw-alias-label-primary);
+}
+
+/* Barra sobre la selección del chat: flota encima del texto, por eso es la única con sombra. */
+[data-dsh-quote-bar],[data-dsh-quote-pop]{
+  position:fixed;z-index:60;pointer-events:auto;
+  background:var(--dsw-specific-menu,var(--dsw-alias-bg-base));
+  border:1px solid var(--dsw-alias-border-l2);
+  box-shadow:var(--cldesh-float-shadow);
+  color:var(--dsw-alias-label-primary);
+  font:13px/1.35 var(--cldesh-ui-font);
+}
+[data-dsh-quote-bar]{display:flex;align-items:center;gap:2px;padding:3px;border-radius:var(--cldesh-radius-lg);white-space:nowrap}
+[data-dsh-quote-bar] button{
+  min-height:30px;padding:0 10px;border:0;border-radius:var(--cldesh-radius-sm);background:transparent;color:inherit;font:inherit;cursor:pointer;
+}
+[data-dsh-quote-bar] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-quote-bar] button:disabled{color:var(--cldesh-muted);cursor:progress}
+[data-dsh-quote-bar-sep]{width:1px;height:16px;background:var(--dsw-alias-border-l2)}
+[data-dsh-quote-pop]{width:min(360px,calc(100vw - 16px));padding:10px 10px 8px 12px;border-radius:var(--cldesh-radius-xl);box-sizing:border-box}
+[data-dsh-quote-pop-text]{
+  margin:0 0 6px;padding:0 0 0 8px;border-left:2px solid var(--dsw-alias-border-l3);
+  color:var(--dsw-alias-label-secondary);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+[data-dsh-quote-pop-row]{display:flex;align-items:flex-end;gap:8px}
+[data-dsh-quote-pop-row] textarea{
+  flex:1;min-width:0;min-height:30px;max-height:120px;padding:6px 0;border:0;outline:0;resize:none;background:transparent;
+  color:inherit;font:14px/1.4 var(--cldesh-ui-font);field-sizing:content;
+}
+[data-dsh-quote-pop-row] textarea::placeholder{color:var(--cldesh-muted)}
+[data-dsh-quote-pop]:has(textarea:focus-visible){border-color:var(--cldesh-focus);box-shadow:0 0 0 1px var(--cldesh-focus)}
+[data-dsh-quote-pop-send]{
+  flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:var(--cldesh-radius-md);cursor:pointer;
+  background:var(--cldesh-accent-solid);color:#fff;
+}
+[data-dsh-quote-pop-send]:hover{background:var(--cldesh-accent-hover)}
+[data-dsh-quote-bar] button:focus-visible,[data-dsh-quote-pop-send]:focus-visible,[data-dsh-quote-chip-remove]:focus-visible,
+[data-dsh-quote-more]:focus-visible,[data-dsh-run-head]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+
+/* Citas pendientes dentro del composer: el ancla del overlay pasa a ocupar lugar solo mientras hay alguna. */
+[data-composer-card] > [class*="_overlayAnchor"]:has([data-dsh-quote-tray]){position:relative;height:auto}
+[data-dsh-quote-tray]{display:flex;flex-direction:column;gap:8px;padding:10px 12px 4px}
+[data-dsh-quote-cards]{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+[data-dsh-quote-chip]{
+  position:relative;flex:none;display:flex;flex-direction:column;justify-content:space-between;gap:8px;
+  width:min(240px,78vw);min-height:92px;padding:9px 10px 8px;box-sizing:border-box;border-radius:var(--cldesh-radius-lg);
+  border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);
+}
+[data-dsh-quote-chip-head]{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+[data-dsh-quote-chip-text]{
+  margin:0;flex:1;min-width:0;padding-left:7px;border-left:2px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-secondary);
+  font-size:12px;line-height:1.35;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+}
+[data-dsh-quote-chip-note],[data-dsh-quote-chip-add]{
+  display:block;width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--dsw-alias-border-l1);
+  border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-layer-2,transparent);color:var(--dsw-alias-label-primary);
+  font:12.5px/1.35 var(--cldesh-ui-font);text-align:left;cursor:pointer;
+  overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+[data-dsh-quote-chip-add]{color:var(--dsw-alias-label-secondary);border-style:dashed}
+[data-dsh-quote-chip-note]:hover,[data-dsh-quote-chip-add]:hover{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l2)}
+[data-dsh-quote-chip-edit]{display:flex;flex-direction:column;gap:5px}
+[data-dsh-quote-chip-input]{
+  width:100%;box-sizing:border-box;min-height:44px;max-height:108px;padding:5px 7px;border:1px solid var(--cldesh-focus);
+  border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);
+  font:12.5px/1.35 var(--cldesh-ui-font);resize:vertical;outline:none;
+}
+[data-dsh-quote-chip-input]:focus-visible{box-shadow:0 0 0 2px var(--cldesh-focus)}
+[data-dsh-quote-chip-edit-actions]{display:flex;justify-content:flex-end;gap:6px}
+[data-dsh-quote-chip-edit-actions] button{
+  min-height:24px;padding:2px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);
+  background:transparent;color:var(--dsw-alias-label-secondary);font:11.5px/1.3 var(--cldesh-ui-font);cursor:pointer;
+}
+[data-dsh-quote-chip-edit-actions] button[data-primary]{
+  border-color:transparent;background:var(--cldesh-accent-solid);color:#fff;
+}
+[data-dsh-quote-chip-edit-actions] button[data-primary]:hover{background:var(--cldesh-accent-hover)}
+[data-dsh-quote-chip-remove]{
+  flex:none;position:relative;width:22px;height:22px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--cldesh-radius-sm);
+  background:transparent;color:var(--dsw-alias-label-secondary);font-size:15px;line-height:1;cursor:pointer;
+  opacity:.9;transition:opacity .12s ease;
+}
+[data-dsh-quote-chip-remove]::after{content:"";position:absolute;inset:-8px}
+[data-dsh-quote-chip]:hover [data-dsh-quote-chip-remove],[data-dsh-quote-chip-remove]:focus-visible{opacity:1}
+[data-dsh-quote-chip-remove]:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-quote-tray-bar]{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font:12px/1.3 var(--cldesh-ui-font);color:var(--dsw-alias-label-secondary)}
+[data-dsh-quote-tray-actions]{display:flex;align-items:center;gap:6px}
+[data-dsh-quote-tray-actions] button{
+  min-height:26px;padding:2px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);
+  background:transparent;color:var(--dsw-alias-label-primary);font:12px/1.3 var(--cldesh-ui-font);cursor:pointer;
+}
+[data-dsh-quote-tray-actions] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-quote-tray-actions] button[data-primary]{border-color:transparent;background:var(--cldesh-accent-solid);color:#fff}
+[data-dsh-quote-tray-actions] button[data-primary]:hover{background:var(--cldesh-accent-hover)}
+[data-dsh-quote-chip-note]:focus-visible,[data-dsh-quote-chip-add]:focus-visible,[data-dsh-quote-tray-actions] button:focus-visible,[data-dsh-quote-chip-edit-actions] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+@media (hover:none){[data-dsh-quote-chip-remove]{opacity:1}}
+/* Con el dedo: la barra de selección (30 px), el envío de la cita (30 px) y la cruz de la cita (22 px)
+   no llegaban a 44 px de toque. */
+@media (pointer:coarse){
+  [data-dsh-quote-bar] button{min-height:44px;padding:0 14px}
+  [data-dsh-quote-pop-send]{width:44px;height:44px}
+  [data-dsh-quote-chip-remove]::after{inset:-11px}
+  [data-dsh-quote-more]{min-height:44px;padding:0 12px}
+  [data-dsh-quote-tray-actions] button,[data-dsh-quote-chip-edit-actions] button{min-height:44px;padding-inline:12px}
+}
+
+/* Cita al comienzo de un mensaje enviado: raya a la izquierda (marca lo citado), cuatro líneas y «Mostrar más». */
+[data-dsh-quote-block]{display:flex;flex-direction:column;gap:8px;margin:2px 0 8px}
+[data-dsh-quote-block][data-only]{margin-bottom:0}
+[data-dsh-quote-pair]{display:flex;flex-direction:column;gap:4px}
+[data-dsh-quote-reply]{margin:0;padding:0 0 0 10px;color:var(--dsw-alias-label-primary);white-space:pre-wrap}
+[data-dsh-quote]{
+  margin:0;padding:0 0 0 10px;border-left:2px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-secondary);
+  white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;
+}
+[data-dsh-quote][data-open]{display:block}
+[data-dsh-quote-more]{
+  align-self:flex-start;margin:-2px 0 0 10px;padding:2px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);
+  background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:12px/1.5 var(--cldesh-ui-font);cursor:pointer;
+}
+[data-dsh-quote-more]:hover{color:var(--dsw-alias-label-primary)}
+
+/* Pasos seguidos de un turno: un resumen que pliega y, abierto, una sola tarjeta con una fila por llamada. */
+[data-dsh-run-head]{
+  display:inline-flex;align-items:center;gap:4px;max-width:100%;margin:0 0 6px;padding:2px 0;border:0;background:transparent;
+  color:var(--dsw-alias-label-secondary);font:13.5px/1.4 var(--cldesh-ui-font);text-align:left;cursor:pointer;
+}
+[data-dsh-run-head]:hover{color:var(--dsw-alias-label-primary)}
+[data-dsh-run-label]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-run-head] [data-dsh-process-chevron]{flex:none;transform:rotate(-90deg);transition:transform var(--cldesh-dur-chevron) ease}
+[data-dsh-run-head][aria-expanded="true"] [data-dsh-process-chevron]{transform:none}
+[data-dsh-run-collapsed] > :not([data-dsh-run-head]):not([data-dsh-run-extra]){display:none !important}
+/* «+9 −1 · Ver cambios» y las miniaturas de capturas, en el mismo renglón que el resumen del grupo. */
+[data-dsh-run-extra]{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 6px 8px;vertical-align:top;font:12.5px/1.4 var(--cldesh-ui-font)}
+[data-dsh-run-collapsed] > [data-dsh-run-extra]{margin-bottom:0}
+/* Bloque plegable del host (0.2.x): su rótulo en inglés se reemplaza por el resumen por tipo (atributo, sin tocar
+   el texto que maneja React) y al lado van los números y «Ver cambios». La marca important de este rótulo queda
+   a propósito: el hijo `_text` del host conserva su tamaño y sin ella se pinta el texto en inglés junto al resumen. */
+[data-dsh-label]{font-size:0 !important;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* El texto del host puede colgar de un hijo con clase propia (su `_text` conserva el tamaño) y se
+   pintaba junto al resumen: dos rótulos en la misma caja («Leyendo el archivo» sobre «Leyó 1 archivo»).
+   El tamaño se anula en todo el subárbol del rótulo; un icono no es un nodo de texto. */
+[data-dsh-label] *{font-size:0 !important}
+[data-dsh-label]::after{content:attr(data-dsh-label);font-size:13.5px;line-height:1.4;display:inline-block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:top}
+/* El host acompaña el rótulo con una copia suya (`data-shimmer-text`) que barre un degradado
+   (TextShimmer: `.sweep` con máscara y `.highlight`, bucle de 1,5 s). Esa copia no cuelga del rótulo,
+   así que el tamaño anulado no la alcanza: sin ajustarla se pintaba encima y desalineada. El decorador
+   le pone el mismo texto que el resumen; aquí se le da el mismo tamaño para que el destello recorra
+   exactamente el texto que se lee. */
+[data-step-process]:has([data-dsh-label]) [data-shimmer-text]{font-size:13.5px;line-height:1.4}
+[data-dsh-step-head]{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;min-width:0;margin:0 0 6px}
+[data-dsh-step-head] > [data-dsh-run-extra]{margin:0 0 0 6px}
+/* Pasos seguidos del host ya fusionados en el primero de la corrida: su resumen va en la primera fila. */
+[data-step-process][data-dsh-group-merged]{display:none !important}
+/* Grupo abierto (data-dsh-open lo pone el decorador según el aria-expanded del botón): el cuerpo
+   se ve entero. Sin esto, un tope heredado dejaba el chevron girado y el contenido invisible. */
+[data-step-process][data-dsh-open] [data-step-process-body]{display:block !important;max-height:none !important;overflow:visible !important}
+[data-dsh-diff]{display:inline-flex;gap:5px;font-family:var(--cldesh-mono);font-size:12px;font-variant-numeric:tabular-nums}
+[data-dsh-diff] [data-add]{color:#2F7A3E}
+[data-dsh-diff] [data-del]{color:#B3261E}
+body[data-ds-dark-theme] [data-dsh-diff] [data-add]{color:#6FC27F}
+body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
+[data-dsh-process] [data-dsh-diff]{flex:none;margin-left:8px}
+[data-dsh-run-changes]{
+  display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);
+  background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;cursor:pointer;
+}
+[data-dsh-run-changes]:hover{color:var(--cldesh-accent-text);border-color:var(--cldesh-accent)}
+[data-dsh-run-changes]:focus-visible,[data-dsh-run-shot]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+[data-dsh-run-shots]{display:inline-flex;align-items:center;gap:6px}
+[data-dsh-run-shot]{display:inline-flex;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base);overflow:hidden;cursor:zoom-in}
+[data-dsh-run-shot] img{display:block;width:56px;height:36px;object-fit:cover}
+[data-dsh-run-shots-more]{color:var(--cldesh-muted);font-size:12px}
+/* Visor de capturas: capa fija sobre el chat, sin tocar el flujo de la conversación.
+   Barra sobria arriba (dimensiones, zoom, copiar, descargar, cerrar) y escenario flexible abajo. */
+[data-dsh-shot-viewer]{position:fixed;inset:0;z-index:var(--cldesh-z-modal);margin:0;inline-size:100%;block-size:100%;max-inline-size:none;max-block-size:none;align-items:center;justify-content:center;padding:clamp(12px,4vw,24px);box-sizing:border-box;border:0;background:transparent}
+[data-dsh-shot-viewer][open]{display:flex}
+[data-dsh-shot-viewer][open]{flex-direction:column;gap:10px}
+[data-dsh-shot-viewer]:modal{overscroll-behavior:contain}
+[data-dsh-shot-viewer]::backdrop{background:rgba(0,0,0,.72);overflow:hidden;overscroll-behavior:contain}
+[data-dsh-shot-toolbar]{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;width:fit-content;max-width:100%;box-sizing:border-box;padding:4px 6px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:13px/1.4 var(--cldesh-ui-font)}
+[data-dsh-shot-dims]{margin-inline-end:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-dsh-shot-toolbar] button,[data-dsh-shot-download]{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);background:transparent;color:inherit;font:inherit;cursor:pointer;text-decoration:none;box-sizing:border-box}
+[data-dsh-shot-toolbar] button:hover:not(:disabled),[data-dsh-shot-download]:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-shot-toolbar] button:disabled{cursor:not-allowed;opacity:.55}
+[data-dsh-shot-toolbar] button:focus-visible,[data-dsh-shot-download]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+[data-dsh-shot-zoom-reset]{min-width:60px;font-variant-numeric:tabular-nums}
+[data-dsh-shot-status]{order:99;flex:1 1 100%;text-align:center}
+[data-dsh-shot-status]:empty{position:absolute;width:1px;height:1px;overflow:hidden}
+[data-dsh-shot-toolbar] :is(button,a){border-color:transparent;min-width:44px}
+[data-dsh-shot-toolbar] [data-dsh-shot-copy]{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-shot-viewer] img{display:block;max-width:min(1100px,100%);max-height:100%;object-fit:contain;background:transparent;cursor:zoom-in}
+[data-dsh-shot-viewer-close]{flex:none;width:40px;height:40px;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:50%;corner-shape:round;background:transparent;color:inherit;font:16px/1 var(--cldesh-ui-font);cursor:pointer}
+[data-dsh-shot-viewer-close]:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-shot-viewer-close]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-shot-stage]{flex:1 1 auto;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+@media (pointer:coarse){[data-dsh-shot-viewer-close]{width:44px;height:44px}[data-dsh-shot-toolbar] button,[data-dsh-shot-download]{min-height:44px}}
+@media (max-width:480px){[data-dsh-shot-toolbar]{padding:8px;gap:6px}[data-dsh-shot-dims]{flex:1 1 100%;margin-inline-end:0}}
+/* Marca sobre la imagen: zona delineada o punto, con nota opcional para el próximo mensaje. */
+[data-dsh-shot-wrap]{position:relative;display:inline-flex;flex:none;max-width:100%;max-height:100%;line-height:0;transform-origin:center center}
+[data-dsh-shot-wrap][data-dsh-shot-zoomed] img{cursor:grab}
+[data-dsh-shot-wrap][data-dsh-shot-zoomed] img:active{cursor:grabbing}
+[data-dsh-shot-mark]{position:absolute;display:none;box-sizing:border-box;border:2px solid #fff;outline:2px solid rgba(0,0,0,.55);background:rgba(217,119,87,.16);pointer-events:none}
+[data-dsh-shot-mark][data-on]{display:block}
+[data-dsh-shot-wrap][data-dsh-marking] img{cursor:crosshair}
+[data-dsh-shot-bar]{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;box-sizing:border-box;max-width:100%;padding:4px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:13px/1.4 var(--cldesh-ui-font)}
+[data-dsh-shot-bar] button{min-height:36px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);background:transparent;color:inherit;font:inherit;cursor:pointer}
+[data-dsh-shot-bar]:not([data-selection]) [data-dsh-shot-mark-toggle][aria-pressed="false"] ~ *{display:none}
+[data-dsh-shot-bar] [data-dsh-shot-note]{box-sizing:border-box;min-width:0;max-width:100%}
+[data-dsh-shot-bar] button[aria-pressed="true"]{background:var(--dsw-alias-interactive-bg-active)}
+[data-dsh-shot-bar] button:disabled{cursor:not-allowed;opacity:.55}
+[data-dsh-shot-bar] input{min-height:36px;min-width:min(220px,60vw);padding:6px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base);color:inherit;font:inherit}
+[data-dsh-shot-bar] button:focus-visible,[data-dsh-shot-bar] input:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+@media (pointer:coarse){[data-dsh-shot-bar] button,[data-dsh-shot-bar] input{min-height:44px}}
+/* «archivo:línea» en las respuestas: se abre en el panel, en esa línea. */
+[data-dsh-fileline]{cursor:pointer;text-decoration:underline;text-decoration-color:var(--cldesh-accent);text-underline-offset:2px}
+[data-dsh-fileline]:hover{color:var(--cldesh-accent-text)}
+[data-dsh-fileline]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px;border-radius:var(--cldesh-radius-xs)}
+@media (pointer:coarse){
+  [data-dsh-run-changes]{min-height:44px;padding:0 12px}
+  [data-dsh-run-shot] img{width:66px;height:44px}
+}
+[data-dsh-run-collapsed] [data-dsh-run-head]{margin-bottom:0}
+[data-dsh-run-hidden]{display:none !important}
+[data-dsh-run="mid"],[data-dsh-run="last"]{margin-top:0 !important;padding-top:0 !important}
+[data-dsh-run] > [data-slot] > [data-chat-call-id]{
+  display:block;padding:8px 14px;border:1px solid var(--dsw-alias-border-l2);border-top-width:0;background:var(--dsw-alias-bg-base);
+}
+[data-dsh-run="solo"] > [data-slot] > [data-chat-call-id]{padding:0;border:0;background:transparent}
+[data-dsh-run="first"] > [data-slot] > [data-chat-call-id]{border-top-width:1px;border-radius:12px 12px 0 0}
+[data-dsh-run="last"] > [data-slot] > [data-chat-call-id]{border-radius:0 0 12px 12px}
+[data-dsh-run]:not([data-dsh-run="solo"]) [data-tool][data-state] [class*="_row"] > [class*="_leading"]{display:none}
+[data-dsh-run]:not([data-dsh-run="solo"]) [data-tool][data-state="error"] [class*="_title"]{color:var(--cldesh-error)}
+
+/* Filas de herramientas: compactas, viñeta redonda; el texto en la letra de la interfaz, el código sigue en mono. */
+[data-tool][data-state]{
+  font-family:var(--cldesh-ui-font);
+  font-size:13.5px;
+}
+[data-tool][data-state] [class*="_title"]{color:var(--dsw-alias-label-secondary)}
+/* Sin la marca important: la especificidad de este selector ya gana a la regla de una sola clase del host y la hoja carga después. */
+[data-tool][data-state] [class*="_row"] > [class*="_leading"] > *{display:none}
+/* La viñeta es un círculo de CSS y no el carácter ⏺: en Windows ese carácter sale como emoji, un cuadrado gris.
+   Mientras corre es un aro que gira (los cargadores son redondos en toda la interfaz). */
+[data-tool][data-state] [class*="_row"] > [class*="_leading"]{display:inline-flex;align-items:center;justify-content:center;width:14px}
+[data-tool][data-state] [class*="_row"] > [class*="_leading"]::before{
+  content:"";
+  box-sizing:border-box;
+  display:inline-block;
+  flex:none;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  corner-shape:round;
+  background:var(--cldesh-accent);
+}
+[data-tool][data-state="running"] [class*="_row"] > [class*="_leading"]::before{
+  content:"✻";width:auto;height:auto;background:transparent;border:0;border-radius:0;
+  font-size:13px;line-height:1;color:var(--cldesh-accent-text);
+  animation:cldesh-ui-mark 2.4s linear infinite;
+}
+[data-tool][data-state="error"] [class*="_row"] > [class*="_leading"]::before{background:var(--cldesh-error)}
+[data-tool][data-state="stopped"] [class*="_row"] > [class*="_leading"]::before{background:var(--dsw-alias-state-warn-primary)}
+/* Rótulo propio de la fila (capítulos): el título ya dice todo, así que el resumen del host y su punto
+   separador no se muestran. El texto sigue en el DOM (la pasada lee de ahí el argumento). */
+[data-tool][data-dsh-row-full] [data-disclosure-row] [data-shimmer-decoration],
+[data-tool][data-dsh-row-full] [data-disclosure-row] [class*="_summary"]{display:none}
+/* `turn_summary` ya tiene su tarjeta dedicada sobre el composer: la fila redundante del flujo se oculta
+   solo cuando terminó sin error. Los errores (el resumen se descarta si la llamada falla) y las filas en
+   curso siguen visibles. */
+[data-chat-flow-kind="tool-call"]:has([data-tool="turn_summary"][data-state]:not([data-state="running"]):not([data-state="error"]):not([data-state="stopped"])){display:none !important}
+@media (prefers-reduced-motion:reduce){
+  [data-tool][data-state="running"] [class*="_row"] > [class*="_leading"]::before{animation:none;opacity:1;transform:none}
+}
+[data-tool][data-state] [class*="_bodyWrap"]{
+  position:relative;
+  margin-left:6px;
+  padding-left:20px;
+}
+[data-tool][data-state] [class*="_bodyWrap"]::before{
+  content:"⎿";
+  position:absolute;
+  left:2px;
+  top:2px;
+  color:var(--cldesh-muted);
+  font-family:var(--cldesh-mono);
+}
+
+/* El icono y el brillo de actividad los conserva el host, incluido el chevrón al abrir el bloque. */
+[data-variant="think"]{
+  font-style:italic;
+  color:var(--cldesh-muted);
+}
+
+/* Mensajes de usuario: burbuja sutil (el color viene de --dsw-specific-bubble) */
+[data-chat-flow-kind="user"]{font-size:inherit}
+[data-dsh-message-origin]{display:block;margin-bottom:4px;color:var(--cldesh-muted);font-size:11px;line-height:16px}
+[data-dsh-message-origin][data-dsh-origin-kind="interface"]{text-align:right}
+[data-dsh-message-origin][data-dsh-origin-kind="external"],[data-dsh-message-origin][data-dsh-origin-kind="context"]{width:fit-content;border-left:2px solid var(--cldesh-accent);padding-left:6px;color:var(--cldesh-accent-text);font-weight:600}
+[data-dsh-activity-button]{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:var(--cldesh-radius-md);padding:6px 10px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;font:inherit;white-space:nowrap}
+[data-dsh-activity-button][data-compact]{width:36px;height:36px;padding:4px;justify-content:center;position:relative}
+[data-dsh-activity-button][data-compact] [data-dsh-activity-count]{position:absolute;right:-4px;top:-5px}
+[data-dsh-activity-count]{border-radius:var(--cldesh-radius-lg);background:var(--cldesh-accent-solid,#B54F2F);color:white;min-width:18px;text-align:center;font-size:11px;padding:0 4px}
+[data-dsh-activity-button]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-dsh-activity-bar]{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 4px;margin-bottom:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+[data-dsh-activity-bar] strong{color:var(--dsw-alias-label-primary);white-space:nowrap}
+[data-dsh-activity-preview]{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+[data-dsh-activity-bar] button{flex-shrink:0;border:0;background:transparent;color:var(--cldesh-accent-text);cursor:pointer;font:inherit}
+[data-cldesh-ui-help-panel][data-dsh-activity-panel]{width:min(900px,calc(100vw - 40px));max-height:calc(100dvh - 40px);display:flex;flex-direction:column;overflow:hidden;padding:22px;background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1,#fff));outline:none}
+[data-cldesh-ui-help-panel][data-dsh-activity-panel]:focus,[data-cldesh-ui-help-panel][data-dsh-activity-panel]:focus-visible{outline:none;box-shadow:none}
+[data-dsh-activity-body]{display:grid;grid-template-columns:minmax(220px,0.82fr) minmax(0,1.18fr);gap:20px;min-height:0;overflow:hidden;margin-top:14px}
+[data-dsh-activity-chats]{display:flex;flex-direction:column;gap:1px;max-height:58vh;overflow:auto;margin:8px 0;padding:0;list-style:none}
+[data-dsh-activity-chat]{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;text-align:left;border:0;border-radius:var(--cldesh-radius-sm);padding:8px 10px;background:transparent;color:inherit;cursor:pointer;overflow:hidden}
+[data-dsh-activity-chat]:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-activity-chat][aria-current="true"]{background:var(--dsw-alias-interactive-bg-hover);color:var(--cldesh-accent-text)}
+[data-dsh-activity-chat] strong{display:block;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;font-size:13px}
+[data-dsh-activity-chat][aria-current="true"] strong{font-weight:650}
+[data-dsh-activity-chat] small{flex:none;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--dsw-alias-label-secondary)}
+[data-dsh-activity-search]{width:100%;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);padding:8px;background:transparent;color:inherit}
+[data-dsh-activity-search]:focus-visible,[data-dsh-access-technical] input:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px;border-color:transparent}
+[data-dsh-activity-detail]{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;border-left:1px solid var(--dsw-alias-border-l2);padding:0 2px 0 20px}
+[data-dsh-activity-detail] details{margin-top:14px;border-top:1px solid var(--dsw-alias-border-l1);padding-top:12px}
+[data-dsh-activity-detail] summary{cursor:pointer;color:var(--dsw-alias-label-secondary)}
+[data-dsh-activity-detail] dl{margin-top:12px}
+[data-dsh-activity-detail] dd{font-size:11px;overflow-wrap:anywhere}
+[data-dsh-activity-panel] button:not([data-dsh-activity-chat]),[data-dsh-agent-access-panel] button{font:inherit;border:0;border-radius:var(--cldesh-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);padding:6px 9px;cursor:pointer}
+[data-dsh-activity-panel] button:not([data-dsh-activity-chat]):hover,[data-dsh-agent-access-panel] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-dsh-activity-panel]:focus,[data-dsh-activity-panel]:focus-visible{outline:none;box-shadow:none}
+[data-dsh-activity-panel] button:focus-visible,[data-dsh-agent-access-panel] button:focus-visible,[data-dsh-agent-access-panel] summary:focus-visible,[data-dsh-activity-detail] summary:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-dialog-close]{display:inline-flex;align-items:center;justify-content:center;font-size:20px!important;line-height:1;width:30px;height:30px;flex:none}
+[data-dsh-open-transcript]{margin-top:16px;border:1px solid var(--dsw-alias-border-l2)!important;color:var(--dsw-alias-label-primary)!important}
+[data-dsh-activity-panel] [data-dsh-activity-detail] h3{margin:0 0 5px;font-size:15px;text-transform:none;letter-spacing:normal;color:var(--dsw-alias-label-primary)}
+[data-dsh-activity-panel] [data-dsh-activity-detail] p{margin:7px 0;font-size:12px;line-height:1.5}
+[data-dsh-activity-detail] code{font-size:11px;user-select:all}
+[data-dsh-activity-detail] ol{padding-left:18px;font-size:12px}
+[data-dsh-activity-detail] li{margin:10px 0}
+[data-dsh-activity-detail] pre{font:inherit;white-space:pre-wrap;max-height:230px;overflow:auto;overscroll-behavior:contain;margin:6px 0;padding:9px 10px;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#f7f6f3);color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;word-break:break-word}
+[data-dsh-activity-identity]{display:grid;gap:7px;padding:11px 12px;margin:10px 0;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base,#f7f6f3)}
+[data-dsh-activity-identity] strong{font-size:12px;color:var(--dsw-alias-label-primary)}
+[data-dsh-activity-identity] span,[data-dsh-activity-identity] small{min-width:0;max-width:100%;font-size:12px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;word-break:break-word}
+[data-dsh-activity-status]{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base,#f7f6f3)}
+[data-dsh-activity-status] [data-dsh-tree-status]{font-size:10px}
+[data-dsh-activity-status] small{margin-left:auto;font-size:12px;color:var(--cldesh-muted);white-space:nowrap}
+[data-dsh-activity-identity] span small{color:var(--cldesh-muted)}
+[data-dsh-activity-markdown]{max-height:260px;overflow:auto;overscroll-behavior:contain;margin:6px 0;padding:8px 12px;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#f7f6f3);font-size:13px;line-height:1.55;color:var(--dsw-alias-label-primary)}
+[data-dsh-activity-markdown] p,[data-dsh-activity-markdown] li{margin:0 0 6px;color:inherit}
+[data-dsh-activity-markdown] [data-dsh-md-heading]{margin:10px 0 4px;font-weight:600}
+[data-dsh-activity-markdown] [data-dsh-md-heading]:first-child{margin-top:0}
+[data-dsh-activity-markdown] ul{margin:0 0 6px;padding-left:18px}
+[data-dsh-activity-markdown] code{font:12px/1.4 var(--cldesh-mono);padding:0 4px;border-radius:var(--cldesh-radius-xs);background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.12))}
+[data-dsh-activity-note]{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5}
+[data-dsh-activity-panel] > [data-dsh-activity-note]{margin:10px 0}
+[data-dsh-tree-status]{display:inline-block;flex:none;font-size:11px;color:var(--cldesh-muted,#66655F)}
+[data-dsh-tree-status="running"]{color:var(--cldesh-accent-text)}
+[data-dsh-tree-status="pending"]{color:var(--cldesh-warn)}
+/* Running y pending no se distinguen solo por color: el glifo cambia de forma (● lleno frente a
+   ◐ medio círculo; el inactivo es ○). El nombre accesible va en el rol img de cada marca. */
+[data-dsh-sidebar-session-tree]{box-sizing:border-box;width:100%;font-size:13px;color:var(--dsw-alias-label-primary);scrollbar-width:thin;overscroll-behavior:contain}
+[data-dsh-sidebar-session-tree] button{border:0;background:transparent;color:inherit;font:inherit;padding:5px 6px;min-height:27px;border-radius:var(--cldesh-radius-sm);cursor:pointer}
+[data-dsh-sidebar-session-tree] button:hover:not(:disabled),[data-dsh-sidebar-session-tree] button[aria-current="page"]{background:var(--dsw-alias-interactive-bg-hover);color:var(--cldesh-accent-text)}
+[data-dsh-sidebar-session-tree] button:focus-visible,[data-dsh-sidebar-session-tree] summary:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+[data-dsh-sidebar-session-tree] summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-width:0}
+[data-dsh-sidebar-session-tree] summary::-webkit-details-marker{display:none}
+[data-dsh-sidebar-session-tree] summary:before{content:"›";flex:none;width:10px;font-size:14px;color:var(--dsw-alias-label-caption);transition:transform var(--cldesh-dur-chevron)}
+[data-dsh-sidebar-session-tree] details[open]>summary::before{transform:rotate(90deg)}
+[data-dsh-sidebar-session-tree] ul ul,[data-dsh-activity-tree] ul ul{border-left:1px solid var(--dsw-alias-border-l2);border-bottom-left-radius:6px}
+[data-dsh-sidebar-session-tree] [data-depth="0"]>details>summary{height:34px}
+[data-dsh-sidebar-session-tree] [data-dsh-sidebar-tree-more]{min-height:24px;padding:3px 6px;color:var(--cldesh-muted);font-size:12px}
+[data-dsh-sidebar-session-tree] [data-dsh-sidebar-tree-more]:hover{color:var(--dsw-alias-label-primary)}
+[data-dsh-sidebar-session-tree] [data-depth="0"]>details>summary button{font-weight:500}
+[data-dsh-sidebar-session-tree] [data-depth]:not([data-depth="0"])>details>summary,[data-dsh-sidebar-session-tree] [data-depth]:not([data-depth="0"])>button{height:32px}
+[data-dsh-sidebar-session-tree] [data-dsh-tree-status]{margin-left:auto}
+[data-dsh-session-fold]>summary{gap:6px;min-height:30px;padding-inline:8px;font-weight:500;border-radius:var(--cldesh-radius-sm)}
+[data-dsh-session-fold]>summary:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-session-fold]>ul{max-height:min(28dvh,220px);overflow:auto;overscroll-behavior:contain}
+@media(pointer:coarse){[data-dsh-session-fold]>summary{min-height:44px}}
+[data-dsh-sidebar-session-tree]{border-top:1px solid var(--dsw-alias-border-l1);padding-top:8px !important}
+[data-dsh-sidebar-session-tree] [data-depth="0"][data-dsh-root-current] > details > ul{border-left:0}
+[data-dsh-sidebar-session-tree] [data-depth="0"][data-dsh-root-current] > details > ul > li{margin-left:0 !important}
+:is([data-dsh-sidebar-session-tree],[data-dsh-workspace-branches]) [data-dsh-tree-status="idle"]{display:none}
+[data-slot="sidebar"]:has([data-dsh-workspace-branches]) [data-dsh-sidebar-session-tree]{display:none}
+[data-slot="sidebar.workspaces"] [data-row-key^="session:"] [class*="_title"]{overflow:clip !important;text-overflow:ellipsis !important;mask-image:none !important;-webkit-mask-image:none !important}
+[data-dsh-workspace-branches]{list-style:none;margin:1px 0 4px;padding:0;display:flex;flex-direction:column;gap:1px}
+[data-dsh-workspace-branches] > li{position:relative;min-width:0;padding-left:22px}
+[data-dsh-workspace-branches] > li::before{content:"";position:absolute;left:15.5px;top:0;bottom:-1px;width:1px;background:var(--dsw-alias-border-l2);pointer-events:none}
+[data-dsh-workspace-branches] > li:last-child::before{bottom:50%}
+[data-dsh-workspace-branches] > li::after{content:"";position:absolute;left:15.5px;top:50%;width:6.5px;height:1px;background:var(--dsw-alias-border-l2);pointer-events:none}
+[data-dsh-workspace-branch-open],[data-dsh-workspace-branch-more] > button{box-sizing:border-box;width:100%;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:18px;min-height:28px;padding:4px 8px 4px 6px;border-radius:var(--cldesh-radius-md);cursor:pointer;display:flex;align-items:center;gap:6px;text-align:left;min-width:0}
+[data-dsh-workspace-branch-more] > button{color:var(--cldesh-muted);font-size:12px}
+[data-dsh-workspace-branch-open]:hover,[data-dsh-workspace-branch-more] > button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-dsh-workspace-branch-open][aria-current="page"],[data-dsh-sidebar-session-tree] button[aria-current="page"]{background:var(--dsw-specific-sidebar-nav-item-active);color:var(--dsw-alias-label-primary);font-weight:650}
+[data-dsh-workspace-branch-open]:active,[data-dsh-sidebar-session-tree] button:active{background:var(--dsw-alias-interactive-bg-active)}
+[data-dsh-workspace-branch-open]:focus-visible,[data-dsh-workspace-branch-more] > button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-1px}
+[data-dsh-branch-label]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-workspace-branch-open] [data-dsh-tree-status]{margin-left:auto}
+.d2hvtW_nodeSettled{opacity:1 !important}
+[data-cldesh-ui-help-panel][data-dsh-agent-access-panel]{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto;overflow-wrap:anywhere;border-radius:var(--cldesh-radius-xl);padding:26px;box-sizing:border-box;background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1,#fff))}
+[data-dsh-agent-access-panel] [data-dsh-access-copy-primary]{background:var(--cldesh-accent-solid,#B54F2F);color:#fff;border:0;border-radius:var(--cldesh-radius-md);padding:10px 14px;font-weight:500}
+[data-dsh-agent-access-panel] [data-dsh-access-copy-primary]:hover{background:var(--cldesh-accent-solid,#B54F2F);color:#fff;filter:brightness(.94)}
+[data-dsh-agent-access-panel] [data-dsh-access-secondary]{padding:9px 10px}
+[data-dsh-access-actions]{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:20px}
+[data-dsh-access-technical]{margin-top:20px;padding-top:15px;border-top:1px solid var(--dsw-alias-border-l2)}
+[data-dsh-access-technical] summary{cursor:pointer;color:var(--dsw-alias-label-secondary);font-size:12px}
+[data-dsh-access-technical] dl{margin:14px 0;gap:8px 12px;font-size:12px}
+[data-dsh-agent-access-panel] [data-dsh-access-technical] dt{font-family:inherit;color:var(--dsw-alias-label-secondary)}
+[data-dsh-agent-access-panel] [data-dsh-access-technical] dd{font-size:11px;overflow-wrap:anywhere}
+[data-dsh-access-technical] input{border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);color:inherit;border-radius:var(--cldesh-radius-sm);padding:8px 10px;font-family:var(--cldesh-mono,monospace)}
+[data-dsh-activity-tree] ul{list-style:none;padding-left:12px;margin:5px 0}
+[data-dsh-activity-tree] button[aria-current="page"]{color:var(--cldesh-accent-text);font-weight:600}
+@media (max-width:650px){
+  [data-cldesh-ui-help-panel][data-dsh-activity-panel]{
+    box-sizing:border-box;min-width:0;width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;
+    max-height:calc(100dvh - 20px);padding:15px;margin:0 auto;
+  }
+  [data-dsh-activity-body]{
+    box-sizing:border-box;width:100%;max-width:100%;min-width:0;grid-template-columns:minmax(0,1fr);
+    gap:12px;margin-top:10px;overflow:auto;
+  }
+  [data-dsh-activity-body] > div,
+  [data-dsh-activity-detail]{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+  [data-dsh-activity-chats]{max-height:30vh}
+  [data-dsh-activity-chat]{min-width:0}
+  [data-dsh-activity-detail]{border-left:0;border-top:1px solid var(--dsw-alias-border-l2);padding:14px 0 0}
+  [data-dsh-activity-bar]{flex-wrap:wrap}
+  [data-dsh-activity-preview]{flex-basis:60%}
+  [data-dsh-access-actions]{align-items:stretch}
+  [data-dsh-access-actions] > button:first-child{flex:1}
+}
+
+[data-dsh-hero-headline] > [class*="_titleGroup"]{display:none}
+[data-phase="hero"] [class*="_previewBadge"]{display:none}
+[data-cldesh-ui-hero]{
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  color:var(--dsw-alias-label-primary);
+}
+[data-cldesh-ui-hero] [data-cldesh-ui-glyph]{color:var(--cldesh-accent-text);line-height:1}
+
+[data-cldesh-ui-mark]{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--cldesh-accent-text);
+  line-height:1;
+  font-weight:600;
+}
+[data-cldesh-ui-name]{
+  font-weight:600;
+  font-size:15px;
+  letter-spacing:-.01em;
+  color:var(--dsw-alias-label-primary);
+}
+
+[data-cldesh-ui-status]{
+  box-sizing:border-box;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0 6px;
+  width:100%;
+  max-width:var(--dsh-composer-card-max-width, 100%);
+  margin:2px auto 0;
+  padding:0 14px;
+  font-size:12px;
+  line-height:18px;
+  color:var(--cldesh-muted);
+  /* Sin recorte en la caja: envuelve por segmento y el anillo de foco de los
+     botones no queda tapado en el borde. */
+  overflow:visible;
+}
+/* Sin lista personalizada: oculta segmentos duplicados por el host y envuelve por segmento. */
+[data-cldesh-ui-status]:not([data-custom]){flex-wrap:wrap;gap:2px 12px}
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="mode"],
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="help"],
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="ctx"]:not(:has([data-warn])),
+[data-cldesh-ui-status]:not([data-custom]) > span[aria-hidden="true"],
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg] > span[aria-hidden="true"]:first-child{display:none}
+[data-cldesh-ui-status][data-custom]{font-family:var(--cldesh-mono)}
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="model"],
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="cache"],
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="hint"],
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="plan"]:not([data-on]),
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="cost"]:not([data-priced]),
+[data-cldesh-ui-status]:not([data-custom]) > [data-seg="esc"]:not([data-running]){display:none}
+[data-composer-stat] [class*="_sep"][aria-hidden="true"]{margin:0 6px}
+button[aria-label$="del contexto usado"] > span:last-child::before{content:"Contexto "}
+@media screen and (max-width:760px){
+  button[data-claude-job-chip][data-claude-job-count] > [class*="_count"]{display:none}
+  button[data-claude-job-chip][data-claude-job-count]::after{content:attr(data-claude-job-count);order:1;margin:0 3px;font-variant-numeric:tabular-nums}
+  button[data-claude-job-chip][data-claude-job-count] > svg:last-child{order:2}
+}
+@media (pointer:coarse){button[data-claude-job-chip]{min-height:44px;min-width:44px;justify-content:center}}
+
+/* El flex envuelve segmentos sin ocultar los que eligió la persona en /statusline. */
+[data-cldesh-ui-status] > [data-seg]{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 1 auto;min-width:0;max-width:100%}
+[data-cldesh-ui-status] > [data-seg] > :is(span,button)[title]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* El loop queda legible en un dock estrecho sin depender de un tooltip ni recortar el foco. */
+[data-cldesh-ui-status] > [data-seg="loop"]{flex:1 1 auto;min-width:min(9ch, 100%);max-width:min(260px, 100%)}
+[data-cldesh-ui-status] > [data-seg="loop"] > :is(span,button):last-child{min-width:0;overflow:visible;white-space:normal;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){
+  /* Sin transición ni animación al actualizar el contador de rondas. */
+  [data-cldesh-ui-status] > [data-seg="loop"],
+  [data-cldesh-ui-status] > [data-seg="loop"] > :is(span,button):last-child{animation:none;transition:none}
+}
+[data-cldesh-ui-status] button{
+  all:unset;
+  cursor:pointer;
+  color:var(--dsw-alias-label-secondary);
+}
+[data-cldesh-ui-status] button:hover:not(:disabled){color:var(--cldesh-accent-text)}
+[data-cldesh-ui-status] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px;border-radius:var(--cldesh-radius-xs)}
+[data-cldesh-ui-status] [data-on]{color:var(--cldesh-accent-text)}
+[data-cldesh-ui-status] [data-warn]{color:var(--cldesh-accent-text);font-weight:600}
+[data-cldesh-ui-status] [data-running]{color:var(--dsw-alias-label-secondary)}
+[data-composer-dock]{flex-wrap:wrap;column-gap:10px;row-gap:2px;min-width:0}
+[data-composer-dock] [data-composer-stat]{flex:none;max-width:100%}
+[data-composer-dock] [data-cldesh-ui-status]{flex:0 1 auto;width:auto;min-width:0;max-width:100%;margin:0;padding:0}
+/* Capítulos (mark_chapter): botón en la cabecera de la conversación (la línea de estado no tiene ancho
+   para un título) y menú como overlay fijo. */
+[data-dsh-chapters-open]{
+  all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;max-width:min(260px, 28vw);height:28px;
+  padding:0 10px;border-radius:var(--cldesh-radius-md);cursor:pointer;font-size:12.5px;color:var(--dsw-alias-label-secondary);
+  border:1px solid var(--dsw-alias-border-l2);
+}
+[data-dsh-chapters-open]:hover,[data-dsh-chapters-open][aria-expanded="true"]{background:var(--dsw-alias-interactive-bg-hover-accent);color:var(--dsw-alias-label-primary)}
+[data-dsh-chapters-open]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-chapters-mark]{flex:none;color:var(--cldesh-accent-text)}
+[data-dsh-chapters-label]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-chapters-count]{font-family:var(--cldesh-mono);font-size:11px;color:var(--cldesh-muted)}
+[data-dsh-chapters]{position:fixed;inset:0;z-index:var(--cldesh-z-menu);pointer-events:auto}
+[data-dsh-chapters-panel]{
+  position:fixed;box-sizing:border-box;width:min(340px, calc(100vw - 16px));max-height:min(50vh, 420px);
+  display:flex;flex-direction:column;overflow:hidden;padding:6px;border-radius:var(--cldesh-radius-xl);
+  border:1px solid var(--dsw-alias-border-l2);background:var(--cldesh-panel-surface);color:var(--dsw-alias-label-primary);
+  box-shadow:var(--cldesh-float-shadow);font-size:13px;line-height:18px;
+}
+[data-dsh-chapters-head]{display:flex;align-items:baseline;justify-content:space-between;padding:4px 8px 6px;font-size:12px;color:var(--cldesh-muted)}
+[data-dsh-chapters-panel] ol{list-style:none;margin:0;padding:0;overflow:auto}
+[data-dsh-chapters-panel] li{--cldesh-chapter-row-size:30px}
+[data-dsh-chapters-panel] [data-dsh-chapter-row][data-summary]{--cldesh-chapter-row-size:48px}
+/* 16 filas de al menos 30 px preceden a la cola; el panel nunca supera 420 px. */
+[data-dsh-chapters-panel] [data-dsh-chapter-row][data-deferred]{content-visibility:auto;contain-intrinsic-size:none auto var(--cldesh-chapter-row-size)}
+[data-dsh-chapters-panel] li button{
+  all:unset;box-sizing:border-box;display:grid;grid-template-columns:1.6em 1fr auto;column-gap:8px;width:100%;
+  min-height:var(--cldesh-chapter-row-size);padding:6px 8px;border-radius:var(--cldesh-radius-md);cursor:pointer;color:var(--dsw-alias-label-secondary);
+}
+[data-dsh-chapters-panel] li button:hover:not(:disabled){background:var(--cldesh-panel-hover);color:var(--dsw-alias-label-primary)}
+[data-dsh-chapters-panel] li button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px;color:var(--dsw-alias-label-primary)}
+[data-dsh-chapters-panel] li button[data-current="true"] [data-dsh-chapter-title]{color:var(--cldesh-accent-text)}
+[data-dsh-chapter-num]{font-family:var(--cldesh-mono);font-size:11px;color:var(--cldesh-muted);text-align:right}
+[data-dsh-chapter-title]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+[data-dsh-chapter-turn]{font-family:var(--cldesh-mono);font-size:11px;color:var(--cldesh-muted)}
+[data-dsh-chapter-summary]{grid-column:2 / 4;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--cldesh-muted)}
+
+/* Cabecera del chat: el título manda. Actividad y Capítulos ocupaban 260 px fijos y, con el panel
+   derecho abierto, dejaban el título en 0 px. Ahora son botones del mismo tamaño que los del host y
+   ceden texto según el ancho real de la fila (no el de la ventana). */
+[data-dsh-title-row]{container-type:inline-size}
+/* Doble atributo: tiene que ganarle al min-width:0 del arreglo (b) de más abajo, que apunta al mismo div. */
+[class*="_titleRow"][class*="_titleRow"] > [class*="_titleCluster"][class*="_titleCluster"]{min-width:min(200px, 45%);flex-shrink:1}
+[class*="_titleRow"] > [class*="_headerUtilities"]{min-width:0;flex-shrink:1}
+[data-dsh-activity-button]:not([data-compact]){height:28px;padding:0 9px;font-size:12.5px;border-color:var(--dsw-alias-border-l2)}
+[data-dsh-activity-button]:not([data-compact])::before{
+  content:"";flex:none;width:14px;height:14px;background:currentColor;
+  -webkit-mask:var(--dsh-activity-icon) center / contain no-repeat;mask:var(--dsh-activity-icon) center / contain no-repeat;
+}
+:root{--dsh-activity-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8h3l2-5 3 10 2-5h3'/%3E%3C/svg%3E")}
+[data-dsh-chapters-open]{height:28px}
+
+/* En la portada, el host lista el borrador como una sesión más («Nueva sesión», seleccionada y sin hora):
+   repetía el botón de arriba y parecía un chat. Una sesión real, aun recién creada, ya trae su hora. */
+[class*="_sessionRow"][aria-selected="true"]:not(:has([class*="_time"])){display:none}
+
+/* Íconos de las secciones de Ajustes de los paquetes del perfil: los mismos que en la barra lateral. */
+[data-dsh-settings-icon] > svg{display:none}
+[data-dsh-settings-icon]::before{
+  content:"";flex:none;width:16px;height:16px;background:currentColor;
+  -webkit-mask:var(--dsh-settings-icon) center / 16px 16px no-repeat;mask:var(--dsh-settings-icon) center / 16px 16px no-repeat;
+}
+[data-dsh-settings-icon="providers"]{--dsh-settings-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='11' r='2.6'/%3E%3Cpath d='M6.9 9.1 13 3M10.6 5.4l1.8 1.8M12.2 3.8l1.4 1.4'/%3E%3C/svg%3E")}
+[data-dsh-settings-icon="subagents"]{--dsh-settings-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='3.5' r='1.8'/%3E%3Ccircle cx='3.5' cy='12.5' r='1.8'/%3E%3Ccircle cx='12.5' cy='12.5' r='1.8'/%3E%3Cpath d='M8 5.3v2.2M8 7.5 4.7 11M8 7.5l3.3 3.5'/%3E%3C/svg%3E")}
+@container (max-width:900px){
+  [data-dsh-chapters-label]{display:none}
+  /* La etiqueta del preset no es un botón y ya se ve en la portada. */
+  [data-slot="conversation.session.header.actions"] [class*="_label"]{display:none !important}
+}
+@container (max-width:640px){
+  [data-dsh-activity-button]:not([data-compact]){width:28px;padding:0;justify-content:center;font-size:0;position:relative}
+  [data-dsh-activity-button]:not([data-compact]) [data-dsh-activity-count]{position:absolute;right:-5px;top:-6px;font-size:10px}
+}
+/* Celular: el panel inferior y la lista de aplicaciones para abrir la carpeta no entran junto al título;
+   siguen en «Más acciones» y en el botón de la carpeta. */
+@container (max-width:420px){
+  [class*="_headerUtilities"] [data-dsh-bottom-toggle],
+  [class*="_headerUtilities"] [class*="_split"] > [class*="_chevron"]{display:none}
+  [class*="_headerUtilities"], [class*="_headerUtilities"] > [data-slot]{gap:4px !important}
+  [class*="_titleRow"][class*="_titleRow"] > [class*="_titleCluster"][class*="_titleCluster"]{min-width:min(200px, 34%)}
+}
+
+@media (max-width:760px){
+  [data-composer-card]{max-width:calc(100vw - 24px);border-radius:var(--cldesh-radius-xl) !important}
+  [data-slot="conversation.session.header"]{min-height:48px;padding-inline:10px}
+  [data-slot="conversation.session.header.lineage"]{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+  [data-cldesh-ui-status]{white-space:normal;line-height:16px;padding-inline:8px}
+  /* El panel de subagentes se achicaba a su contenido y quedaba como una isla centrada. */
+  [data-slot="conversation.composer.dock"] > [data-subagent-dock]{align-self:stretch;width:auto;max-width:none;margin-inline:0}
+  /* En la cabecera angosta el índice de capítulos queda como «§ N». */
+  [data-dsh-chapters-label]{display:none}
+  /* Y se oculta el nombre del preset del agente (es una etiqueta, no un botón): a 375 px mostraba solo
+     «M» y le dejaba 31 px al título del chat («H…»). */
+  [data-slot="conversation.session.header.actions"] [class*="_label"]{display:none !important}
+  /* A 390 px el chat desborda y las filas se cortan sin elipsis. No hay un min-width explícito en
+     el host: el ancho lo impone el contenido. :has() permite subir a los ancestros de las filas
+     plegables y dejar que encogan dentro del viewport. Solo aplica en pantallas angostas. */
+  *:has([data-disclosure-row]){min-width:0 !important;max-width:100vw !important}
+  /* Con los ancestros ya encogidos, la etiqueta larga de una fila todavía se cortaba en el borde:
+     acá va la elipsis sobre el contenido, nunca sobre el icono (clase _leading). */
+  [data-disclosure-row] > :not([class*="_leading"]){
+    min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;
+  }
+  /* El valor de la fila es su propio span, marcado con data-context-source (clase XrJvXW_source).
+     En el bundle del host XrJvXW_source tiene flex:none (flex-shrink:0), lo que impide que encoga
+     dentro del flex de data-disclosure-row; con flex:0 1 auto + min-width:0 encoge con elipsis. */
+  [data-disclosure-row]{max-width:100% !important}
+  [data-disclosure-row] [data-context-source]{
+    flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;
+  }
+  /* El resumen de un grupo de pasos y el rótulo de una fila van en una línea con elipsis: a 390 px su
+     ancho natural empujaba la caja y el resumen terminaba encima de la fila de abajo. */
+  [data-dsh-step-head]{min-width:0 !important;max-width:100% !important;flex-wrap:wrap !important}
+  [data-dsh-step-head] > *{min-width:0 !important;max-width:100% !important}
+  [data-dsh-label]{max-width:100% !important}
+  [data-dsh-inspect-head]{flex-wrap:wrap !important}
+  [data-dsh-inspect-title]{min-width:0 !important;max-width:100% !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+  /* Barra lateral abierta: a 390 px tomaba 280 y le dejaba al chat una columna de 110 (una palabra por
+     renglón, y el botón del panel inferior terminaba encima del logo). Acá se dibuja como cajón encima
+     del chat, que conserva su ancho; un toque afuera la cierra (ver narrowDrawerToggle). */
+  [data-dsh-padre~="shell"][data-rightbar-collapsed="true"]:not([data-sidebar-collapsed="true"]){
+    grid-template-columns:56px minmax(0,1fr) minmax(0,0px) !important;
+  }
+  [data-dsh-padre~="shell"][data-rightbar-collapsed="true"]:not([data-sidebar-collapsed="true"]) > [data-dsh-padre~="sidebar"]{
+    position:relative;z-index:45;overflow:visible !important;
+  }
+  [data-dsh-padre~="shell"][data-rightbar-collapsed="true"]:not([data-sidebar-collapsed="true"]) > [data-dsh-padre~="sidebar"] > [data-slot="sidebar"] > div{
+    position:absolute;inset-block:0;inset-inline-start:0;box-sizing:border-box;min-width:0;
+    width:min(280px, calc(100vw - 56px)) !important;max-width:none !important;
+    background:var(--dsw-specific-sidebar-fill);
+    border-inline-end:1px solid var(--dsw-alias-border-l2);
+    box-shadow:6px 0 20px rgba(0,0,0,.28),0 0 0 100vmax rgba(0,0,0,.4);
+  }
+  [data-slot="sidebar.workspaces"]{min-width:0;max-width:100%;overscroll-behavior-y:contain}
+  [data-dsh-sidebar-session-tree] [data-depth] > details > summary,
+  [data-dsh-sidebar-session-tree] [data-depth] > button{height:auto;min-height:44px}
+  [data-dsh-sidebar-session-tree] button,[data-dsh-sidebar-session-tree] [data-dsh-sidebar-tree-more],
+  [data-dsh-workspace-branch-open],[data-dsh-workspace-branch-more] > button{min-height:44px}
+}
+
+/* Panel de tareas sobre el composer (reemplaza al del host mientras está montado). */
+[data-slot="conversation.input.dock"]:has([data-dsh-tasks]) [data-testid="todo-panel"]{display:none !important}
+[data-slot="conversation.input.dock"]:has([data-dsh-tasks-suppressed]) [data-testid="todo-panel"]{display:none !important}
+[data-dsh-tasks]{
+  box-sizing:border-box;
+  width:100%;
+  max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 48px));
+  margin:0 auto;
+  border:1px solid var(--dsw-alias-border-l2);
+  border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  color:var(--dsw-alias-label-primary);
+  font-size:13px;
+  line-height:20px;
+  overflow:hidden;
+}
+[data-dsh-tasks-bar]{display:flex;align-items:stretch;width:100%}
+[data-dsh-tasks-head]{
+  all:unset;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:1 1 auto;
+  min-width:0;
+  min-height:36px;
+  padding:6px 12px;
+  cursor:pointer;
+  color:var(--dsw-alias-label-secondary);
+}
+[data-dsh-tasks-head]:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-tasks-head]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px;border-radius:var(--cldesh-radius-lg)}
+[data-dsh-tasks-dismiss]{
+  all:unset;
+  box-sizing:border-box;
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:32px;
+  min-height:36px;
+  cursor:pointer;
+  color:var(--cldesh-muted);
+  border-left:1px solid var(--dsw-alias-border-l1);
+}
+[data-dsh-tasks-dismiss]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-dsh-tasks-dismiss]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px;border-radius:0 var(--cldesh-radius-lg) var(--cldesh-radius-lg) 0}
+[data-dsh-tasks-badge]{flex:none;font-size:11px;line-height:16px;padding:1px 7px;border-radius:var(--cldesh-radius-pill);corner-shape:round;border:1px solid var(--dsw-alias-border-l2);color:var(--cldesh-muted)}
+[data-dsh-tasks-title]{font-weight:600;color:var(--dsw-alias-label-primary);flex:none}
+[data-dsh-tasks-count]{font-size:12px;font-variant-numeric:tabular-nums;flex:none;color:var(--cldesh-muted)}
+[data-dsh-tasks-peek]{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
+[data-dsh-tasks-chevron]{flex:none;margin-left:auto;color:var(--cldesh-muted)}
+/* Lista como la de CLDESH: círculo lleno con tilde para lo hecho, aro redondo para lo pendiente,
+   marca ✻ para lo activo y aro punteado redondo para lo detenido; `corner-shape:round` neutraliza el
+   superellipse global del host para que ningún círculo se dibuje como cuadrado. */
+[data-dsh-tasks-list]{
+  margin:0;
+  padding:4px 14px 10px;
+  list-style:none;
+  max-height:min(260px, 34vh);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+[data-dsh-tasks-list] > li{display:flex;align-items:flex-start;gap:10px;padding:5px 0}
+[data-dsh-task-glyph]{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:20px}
+[data-dsh-task-check]{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base, #fff)}
+[data-dsh-task-ring]{box-sizing:border-box;width:16px;height:16px;border-radius:50%;corner-shape:round;border:1.5px solid var(--cldesh-muted)}
+/* «En curso» ya no es un aro que gira: es la marca ✻ del indicador único (ver .cldesh-ui-spinner). */
+[data-dsh-task-ring="active"]{width:16px;height:16px;border:0;border-radius:0;--cldesh-spinner-size:13px}
+[data-dsh-task-ring="stopped"]{border-radius:50%;corner-shape:round;border:1.5px dashed var(--cldesh-accent);opacity:.7}
+[data-dsh-tasks-list] > li[data-status="completed"] [data-dsh-task-text]{color:var(--dsw-alias-label-secondary)}
+[data-dsh-tasks-list] > li[data-status="in_progress"] [data-dsh-task-text]{font-weight:600;color:var(--dsw-alias-label-primary)}
+[data-dsh-task-text]{min-width:0;overflow-wrap:anywhere}
+/* La marca quieta (prefers-reduced-motion) la resuelve .cldesh-ui-spinner: no hace falta otra regla acá. */
+
+/* Ayuda bajo un turno fallido: qué pasó en español y cómo resolverlo. */
+[data-dsh-error-help]{
+  box-sizing:border-box;
+  margin:6px 0 4px 18px;
+  padding:10px 12px;
+  border:1px solid var(--dsw-alias-border-l2);
+  border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  color:var(--dsw-alias-label-secondary);
+  font-size:13px;
+  line-height:19px;
+}
+[data-dsh-error-help] p{margin:0}
+[data-dsh-error-help] strong{color:var(--dsw-alias-label-primary);font-weight:600}
+[data-dsh-error-actions]{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+[data-dsh-error-actions] button{
+  appearance:none;min-height:28px;padding:3px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--cldesh-radius-md);
+  background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;cursor:pointer;
+}
+[data-dsh-error-actions] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-error-actions] button[data-primary="true"]{border-color:var(--cldesh-accent-solid,#B54F2F);background:var(--cldesh-accent-solid,#B54F2F);color:#fff}
+[data-dsh-error-actions] button[data-primary="true"]:hover{background:var(--cldesh-accent-hover)}
+[data-dsh-error-actions] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+/* Modelo y esfuerzo del turno: una línea de contexto bajo la respuesta, sin caja ni botón. */
+[data-dsh-turn-model]{
+  margin:4px 0 2px 2px;
+  color:var(--cldesh-muted);
+  font-size:12px;
+  line-height:18px;
+  overflow-wrap:anywhere;
+}
+/* Filas técnicas (prompt del sistema, contexto inyectado): menos peso visual sin bajar de AA. Con `.72`
+   el label secundario compuesto daba 3,46:1 sobre blanco; `.9` queda en 5,2:1. */
+[data-chat-flow-kind="system-prompt"], [data-chat-flow-kind="context"]{opacity:.9}
+[data-chat-flow-kind="system-prompt"]:hover, [data-chat-flow-kind="context"]:hover, [data-chat-flow-kind="context"]:focus-within{opacity:1}
+
+/* Portada: inicio rápido debajo del composer (solo en la portada). */
+[data-dsh-hero-start]{display:none}
+[data-phase="hero"] [data-dsh-hero-start]{
+  order:10;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  box-sizing:border-box;
+  width:100%;
+  max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 48px));
+  margin:14px auto 0;
+  color:var(--dsw-alias-label-secondary);
+  font-size:13px;
+  line-height:19px;
+}
+/* Las cinco sugerencias entran en un renglón con la tarjeta de 712 px; antes la quinta quedaba sola abajo. */
+[data-dsh-hero-suggest]{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+[data-dsh-hero-suggest] button{
+  appearance:none;display:inline-flex;align-items:center;min-height:32px;padding:5px 11px;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-pill);background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;cursor:pointer;
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease;
+}
+[data-dsh-hero-suggest] button:hover:not(:disabled){border-color:var(--cldesh-accent);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover-accent)}
+[data-dsh-hero-suggest] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+/* Con el dedo, 32 px de alto no alcanzan: a 390 px las sugerencias quedaban por debajo de 44. */
+@media (pointer:coarse), (max-width:760px){
+  [data-dsh-hero-suggest] button{min-height:44px;padding-inline:14px}
+}
+/* Ajustes: las secciones que dibujan los plugins son ítems de grilla con min-width:auto. Un texto largo
+   (la tarjeta de niveles de razonamiento) las estiraba a 743 px dentro de una columna de 564 y los
+   interruptores quedaban fuera de la ventana. */
+[data-shortcut-modal="settings"] [class*="_options"] > div > *,
+[data-shortcut-modal="settings"] [class*="_options"] > div > div > *{min-width:0 !important;max-width:100% !important}
+[data-shortcut-modal="settings"] [class*="_options"] select{min-width:0 !important;max-width:100% !important}
+/* Etiquetas largas del menú de Ajustes («Configuración de plugins Qizi»): en dos renglones, no cortadas. */
+[data-shortcut-modal="settings"] [class*="_navLabel"]{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;line-height:1.25}
+/* Ajustes en pantalla angosta: el menú (188 px fijos) y el contenido iban lado a lado y al contenido le
+   quedaban 139 px, con interruptores fuera de la ventana. Acá el menú pasa arriba como una tira que se
+   desplaza y el contenido usa todo el ancho. */
+@media (max-width:760px){
+  [data-shortcut-modal="settings"]{
+    box-sizing:border-box;flex-direction:column !important;width:100vw !important;max-width:none !important;
+    height:100dvh !important;max-height:none !important;border-radius:0 !important;
+    padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  }
+  [data-shortcut-modal="settings"] > nav{width:auto;max-width:none;flex:none;gap:4px;padding:8px 0 0;border-block-end:1px solid var(--dsw-alias-border-l2)}
+  [data-shortcut-modal="settings"] [class*="_navTitle"]{padding-inline:12px}
+  [data-shortcut-modal="settings"] [class*="_navList"]{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:4px;padding:4px 10px;scroll-padding-inline:10px;overscroll-behavior-x:contain}
+  [data-shortcut-modal="settings"] [class*="_navCell"]{flex:none;width:auto;max-inline-size:80%;height:auto;min-height:44px;padding-block:6px}
+  [data-shortcut-modal="settings"] [class*="_navCell"][aria-current="true"]{scroll-initial-target:nearest}
+  [data-shortcut-modal="settings"] [class*="_navLabel"]{min-inline-size:0;overflow-wrap:anywhere}
+  [data-shortcut-modal="settings"] > [class*="_content"]{width:auto;min-width:0;flex:1 1 auto;min-height:0}
+  [data-shortcut-modal="settings"] > [class*="_content"] > [class*="_options"]{width:auto;min-width:0;overscroll-behavior-y:contain}
+  [data-shortcut-modal="settings"] button[class*="_close"]{min-width:44px;min-height:44px}
+}
+@media (prefers-reduced-motion:no-preference){
+  [data-shortcut-modal="settings"]{transition:opacity 140ms ease-out,translate 140ms ease-out;opacity:1;translate:0}
+  @starting-style{[data-shortcut-modal="settings"]{opacity:0;translate:0 4px}}
+}
+[data-dsh-hero-note]{margin:-8px 0 0;text-align:center;font-size:12px;color:var(--cldesh-muted,#66655F)}
+[data-dsh-hero-recent]{
+  --cldesh-recent-card:3.75rem;
+  --cldesh-recent-gap:.5rem;
+  min-block-size:calc(1rem + 2 * (var(--cldesh-recent-card) + var(--cldesh-recent-gap)));
+}
+[data-dsh-hero-recent] h3{margin:0 0 var(--cldesh-recent-gap);font-size:12px;line-height:1rem;font-weight:600;letter-spacing:.02em;color:var(--cldesh-muted,#66655F)}
+[data-dsh-hero-recent-status]{margin:0;color:var(--cldesh-muted);font-size:13px}
+[data-dsh-hero-recent] ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cldesh-recent-gap)}
+[data-dsh-hero-recent] button{
+  all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:2px;width:100%;min-block-size:var(--cldesh-recent-card);line-height:1rem;padding:8px 12px;cursor:pointer;
+  border:1px solid var(--dsw-alias-border-l1);border-radius:var(--cldesh-radius-lg);background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  transition:border-color .12s ease,background-color .12s ease;
+}
+[data-dsh-hero-recent] button:hover:not(:disabled){border-color:var(--dsw-alias-border-l3);background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-hero-recent] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+/* Bloque y no flex: con flex el texto queda en un ítem anónimo y `text-overflow` no pone los puntos
+   suspensivos (con el panel derecho abierto el título se cortaba a secas). */
+[data-dsh-hero-title]{display:block;min-width:0;color:var(--dsw-alias-label-primary);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* La marca ✻ también dice «en curso» y «pasos anteriores»; el tamaño lo fija el indicador único. */
+[data-dsh-hero-live]{--cldesh-spinner-size:11px;display:inline-block;margin-right:6px;vertical-align:-1px}
+[data-dsh-hero-meta]{font-size:12px;color:var(--cldesh-muted,#66655F);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-hero-keys]{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;padding-inline:12px;text-align:center;font-size:12px;color:var(--cldesh-muted,#66655F)}
+/* Sin teclado físico (teléfono, tableta) los atajos Ctrl+P o Shift+Tab no se pueden usar: no se muestran. */
+@media (hover:none) and (pointer:coarse){[data-dsh-hero-keys]{display:none}}
+/* En estrecho el composer va con 16 px de margen a cada lado y «Recientes» quedaba pegado a la barra. */
+@media (max-width:760px){[data-dsh-hero-recent]{padding-inline:16px}}
+/* El atajo del botón «Nueva sesión» del host se revela al pasar el ratón con 4.10:1; con el color de
+   etiqueta primaria queda en 10.97. */
+[class*="newSessionShortcut"] kbd{color:var(--dsw-alias-label-primary)}
+[data-dsh-hero-keys] kbd{
+  display:inline-block;min-width:16px;padding:0 5px;border:1px solid var(--dsw-alias-border-l2);border-bottom-width:2px;border-radius:var(--cldesh-radius-xs);
+  background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));font-family:var(--cldesh-mono);font-size:11px;line-height:17px;text-align:center;color:var(--dsw-alias-label-secondary);
+}
+@media (max-width:640px){
+  [data-dsh-hero-recent]{min-block-size:calc(1rem + 4 * (var(--cldesh-recent-card) + var(--cldesh-recent-gap)))}
+  [data-dsh-hero-recent] ul{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Aviso de conexión / reinicio: píldora arriba al centro, sin tapar el composer. */
+[data-dsh-conn]{
+  position:fixed;
+  top:12px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:1300;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  max-width:min(560px, calc(100vw - 32px));
+  padding:8px 10px 8px 14px;
+  border:1px solid var(--dsw-alias-border-l2);
+  border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  color:var(--dsw-alias-label-primary);
+  box-shadow:var(--cldesh-float-shadow);
+  font-size:13px;
+  line-height:18px;
+  pointer-events:auto;
+}
+[data-dsh-conn="failed"], [data-dsh-conn="history"]{border-color:var(--cldesh-error)}
+[data-dsh-conn-spin]{--cldesh-spinner-size:14px}
+[data-dsh-conn-icon]{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;corner-shape:round;font-size:11px;font-weight:700;color:#fff;background:var(--dsw-alias-state-success-primary, #2E7D3E)}
+[data-dsh-conn="failed"] [data-dsh-conn-icon], [data-dsh-conn="history"] [data-dsh-conn-icon]{background:var(--cldesh-error)}
+[data-dsh-conn-text]{display:flex;flex-direction:column;min-width:0}
+[data-dsh-conn-text] strong{font-weight:600}
+[data-dsh-conn-time]{font-family:var(--cldesh-mono);font-size:12px;font-weight:400;color:var(--cldesh-muted)}
+[data-dsh-conn-detail]{font-size:12px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-conn-action]{flex:none;appearance:none;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--cldesh-radius-md);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;padding:3px 10px;cursor:pointer}
+[data-dsh-conn-action]:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-conn-close]{all:unset;flex:none;width:22px;height:22px;border-radius:var(--cldesh-radius-sm);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--cldesh-muted)}
+[data-dsh-conn-close]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+
+/* Tarjeta de fin de turno (turn_summary), como el cuadro de «próximo paso» de CLDESH: el resumen, una
+   pregunta y respuestas como botones (la primera, oscura, es la recomendada). */
+[data-dsh-summary]{
+  --dsh-summary-tone:var(--dsw-alias-label-primary);
+  box-sizing:border-box;
+  width:100%;
+  max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 48px));
+  margin:0 auto;
+  padding:10px 10px 10px 14px;
+  border:1px solid var(--dsw-alias-border-l2);
+  border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  color:var(--dsw-alias-label-primary);
+  font-size:13px;
+  line-height:19px;
+}
+[data-dsh-summary="partial"]{--dsh-summary-tone:var(--cldesh-warn)}
+[data-dsh-summary="blocked"]{--dsh-summary-tone:var(--cldesh-accent-text)}
+[data-dsh-summary-head]{display:flex;align-items:flex-start;gap:10px}
+[data-dsh-summary-recap]{
+  all:unset;box-sizing:border-box;display:block;flex:1 1 auto;min-width:0;margin:0;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;
+  white-space:pre-wrap;max-height:150px;overflow-y:auto;cursor:pointer;text-align:left;font:inherit;
+}
+[data-dsh-summary-recap]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px;border-radius:var(--cldesh-radius-sm)}
+[data-dsh-summary][data-expanded="true"] [data-dsh-summary-recap]{max-height:320px}
+[data-dsh-summary]:not([data-expanded="true"]) [data-dsh-summary-recap]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-dsh-summary-recap]::before{content:'▸ ';font-weight:600}
+[data-dsh-summary][data-expanded="true"] [data-dsh-summary-recap]::before{content:'▾ '}
+[data-dsh-summary-ask][hidden]{display:none}
+[data-dsh-summary]:not([data-expanded="true"],[data-dsh-summary="blocked"]){padding:6px 10px;background:transparent;border-color:transparent}
+[data-dsh-summary-recap]:hover{color:var(--dsw-alias-label-primary)}
+/* En ventanas bajas el resumen conserva desplazamiento propio para poder leerlo entero. */
+@media (max-height:820px){[data-dsh-summary-recap]{max-height:96px}}
+[data-dsh-summary-status]{font-weight:600;color:var(--dsh-summary-tone)}
+[data-dsh-summary-close]{all:unset;flex:none;width:24px;height:24px;margin:-3px -3px 0 0;border-radius:var(--cldesh-radius-sm);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;color:var(--cldesh-muted)}
+[data-dsh-summary-close]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-dsh-summary-close]:focus-visible{outline:2px solid var(--cldesh-focus)}
+/* Pregunta y respuestas en un renglón; los botones bajan solos cuando no entran. */
+[data-dsh-summary-ask]{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:8px 0 0}
+[data-dsh-summary-question]{flex:1 1 220px;min-width:0;margin:0;font-weight:600;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}
+[data-dsh-summary-options]{display:flex;flex-wrap:wrap;gap:6px}
+[data-dsh-summary-options] button{
+  appearance:none;min-height:28px;padding:3px 12px;border:0;border-radius:var(--cldesh-radius-md);
+  background:var(--dsw-alias-bg-layer-2, rgba(127,127,127,.12));color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background-color .12s ease,opacity .12s ease;
+}
+[data-dsh-summary-options] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-summary-options] button[data-primary="true"]{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base, #fff)}
+[data-dsh-summary-options] button[data-primary="true"]:hover{opacity:.88;background:var(--dsw-alias-label-primary)}
+[data-dsh-summary-options] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-summary-custom]{display:flex;flex:1 1 100%;align-items:center;gap:6px;margin-top:2px}
+[data-dsh-summary-input]{
+  flex:1 1 auto;min-width:0;height:28px;padding:0 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);
+  background:var(--dsw-alias-bg-base, transparent);color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;outline:none;
+}
+/* Foco sólido con --cldesh-focus, como el disparador del selector de modelos; el halo translúcido no llega a 3:1. */
+[data-dsh-summary-input]:focus{border-color:var(--cldesh-focus)}
+[data-dsh-summary-send]{
+  appearance:none;height:28px;padding:0 12px;border:0;border-radius:var(--cldesh-radius-md);
+  background:var(--cldesh-accent-solid, #b54f2f);color:#fff;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;
+}
+[data-dsh-summary-send]:hover{background:var(--cldesh-accent-hover)}
+/* Deshabilitado (enviando, sin texto): se nota que no responde en vez de parecer roto. */
+[data-dsh-summary-send]:disabled,[data-dsh-summary-options] button:disabled,[data-dsh-error-actions] button:disabled,
+[data-dsh-quote-pop-send]:disabled,[data-dsh-conn-action]:disabled{opacity:.55;cursor:not-allowed}
+[data-dsh-summary-send]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-summary-input]:focus-visible{border-color:var(--cldesh-focus);box-shadow:0 0 0 2px var(--cldesh-focus)}
+[data-dsh-summary-note]{flex-basis:100%;margin:0;font-size:12px;color:var(--cldesh-muted)}
+
+/* Pliegue de cada turno terminado («Leyó 3 archivos, editó 2 archivos…»): mismo aspecto que el del host,
+   que reemplaza. */
+[data-dsh-process]{box-sizing:border-box;display:flex;align-items:center;width:100%;min-width:0;min-height:34px;padding:5px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-lg);background:none;color:var(--dsw-alias-label-secondary);cursor:pointer;text-align:left;font:inherit}
+[data-dsh-process][data-dsh-process-subtle]{width:fit-content;min-height:24px;padding:2px 6px;border-color:transparent;color:var(--cldesh-muted)}
+[data-dsh-process][data-dsh-process-subtle] [data-dsh-process-label]{font-size:12px;line-height:18px}
+[data-dsh-process]:not([data-open]){margin:8px 0 8px}
+[data-dsh-process]:hover{color:var(--dsw-alias-label-primary)}
+[data-dsh-process]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px;border-radius:var(--cldesh-radius-xs)}
+[data-dsh-process-label]{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;line-height:24px}
+[data-dsh-process-chevron]{flex:none;width:16px;height:16px;margin-left:6px;color:var(--cldesh-muted);transform:rotate(-90deg);transition:transform var(--cldesh-dur-chevron)}
+[data-dsh-process][data-open] [data-dsh-process-chevron]{transform:rotate(0)}
+@media (prefers-reduced-motion:reduce){[data-dsh-process-chevron]{transition:none}}
+/* Mantiene visibles los párrafos del asistente entre llamadas de herramienta; solo pliega herramientas y contexto. */
+[data-turn-process-member][hidden]:has([class*="AssistantMarkdown"]):not(:has([data-tool])){display:block !important;content-visibility:visible !important}
+html:not([data-dsh-transcript="normal"]) [data-chat-flow-kind="context"][data-dsh-context="machine"]{display:none}
+[data-chat-flow-kind="turn-process"][hidden]:has([data-dsh-live]){display:block !important;content-visibility:visible !important}
+html:not([data-dsh-transcript="normal"]) [data-dsh-live-folded]{display:none}
+[data-dsh-live-dot]{margin-right:8px;--cldesh-spinner-size:12px}
+
+/* Apila las acciones inyectadas en el pie de la barra lateral para evitar desborde a 255 px. */
+[data-dsh-padre~="sidebar-footer"]{
+  flex-direction:column !important;
+  align-items:stretch !important;
+  flex-wrap:nowrap !important;
+  gap:2px !important;
+  height:auto !important;
+  min-height:0 !important;
+}
+[data-slot="sidebar.footer.action"] > div{margin-top:0 !important}
+[data-slot="sidebar.footer.action"] button{transition:background-color .12s ease}
+[data-slot="sidebar.footer.action"] button:hover:not(:disabled){background:var(--dsw-specific-sidebar-nav-item-hover) !important}
+[data-slot="sidebar.footer.action"] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
+div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{align-items:center !important}
+
+/* «Espacios de trabajo» se cortaba en «trabajx»: el host limita la etiqueta al 45% y sin elipsis. */
+[data-slot="sidebar.workspaces"] [class*="_sectionLabel"]{
+  max-width:none !important;
+  flex:1 1 auto;
+  min-width:0;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+/* Anchos intermedios: el panel de subagentes se achicaba a su contenido y quedaba centrado; ahora toma el
+   ancho de la tarjeta del composer, que deja 16 px a cada lado. (≤760 y ≥1100 tienen su propia regla.) */
+@media (min-width:761px) and (max-width:1099.98px){
+  [data-slot="conversation.composer.dock"] > [data-subagent-dock]{align-self:stretch;width:auto;max-width:none;margin-inline:16px}
+}
+
+/* Las cifras vuelven al abrir el detalle. Los indicadores sin diálogo conservan su texto. */
+:is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"]{
+  min-inline-size:44px;justify-content:center;cursor:pointer;
+}
+:is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"][aria-expanded="false"] > span:last-child{display:none}
+:is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
+@media (pointer:coarse){:is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"]{min-block-size:44px}}
+
+/* Escritorio: con espacio de sobra, los topes pensados para paneles angostos cortaban el título de la
+   sesión (220px), el modelo del encabezado (180px) y el modo de acceso del composer (220px). */
+@media (min-width:1100px){
+  [data-slot="conversation.session.header"] nav [class*="_crumbCurrent"]{max-width:min(460px, 32vw) !important}
+  /* Alinea la línea de estado y las estadísticas del host en una sola fila bajo el composer. */
+  [data-dsh-padre~="composer"][data-dsh-padre~="stats"]{
+    display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;align-items:center;column-gap:12px;
+    padding-inline:max(16px, calc((100% - var(--dsh-composer-card-max-width, 840px)) / 2)) !important;
+  }
+  [data-dsh-padre~="composer"][data-dsh-padre~="stats"] > [data-composer-card]{flex:0 0 100%;max-width:100%;margin-inline:0}
+  [data-dsh-padre~="composer"][data-dsh-padre~="stats"] > [data-slot="conversation.composer.dock"] > *{flex:0 0 100%;order:3}
+  [data-dsh-padre~="composer"][data-dsh-padre~="stats"] > [data-slot="conversation.composer.dock"] > [data-cldesh-ui-status][data-cldesh-ui-status]{flex:1 1 0;order:1;min-width:0;max-width:none;margin:4px 0 0}
+  [data-dsh-padre~="composer"][data-dsh-padre~="stats"] > [data-slot="conversation.composer.dock"] > [data-composer-stats][data-composer-stats]{flex:0 1 auto;order:2;width:auto !important;max-width:100%;margin:4px 0 0 auto}
+  [data-slot="conversation.session.header.actions"] [class*="_label"]{max-width:min(340px, 22vw) !important}
+  [data-composer-card] [class*="_modes"] button{max-width:340px !important}
+  [data-slot="conversation.hero.agentPreset"] [class*="_seat"]{max-width:min(100%, 420px) !important}
+}
+
+[data-cldesh-ui-help]{
+  position:fixed;
+  inset:0;
+  z-index:var(--cldesh-z-modal);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(20,20,19,.35);
+  pointer-events:auto;
+}
+body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
+[data-cldesh-ui-help-panel]{
+  box-sizing:border-box;
+  width:min(560px, calc(100vw - 32px));
+  max-height:calc(100vh - 64px);
+  max-height:calc(100dvh - 64px);
+  overflow:auto;
+  padding:20px 22px;
+  border-radius:var(--cldesh-radius-xl);
+  border:1px solid var(--dsw-alias-border-l2);
+  background:var(--cldesh-panel-surface);
+  color:var(--dsw-alias-label-primary);
+  box-shadow:0 12px 40px rgba(0,0,0,.18);
+  font-size:13px;
+  line-height:20px;
+}
+[data-cldesh-ui-help-panel] h2{margin:0 0 4px;font-size:16px;font-weight:600}
+/* Sin anillo en el contenedor: al abrir, el foco va al botón de cerrar y el anillo queda en los controles. */
+[data-cldesh-ui-help-panel]:focus,[data-cldesh-ui-help-panel]:focus-visible{outline:none;box-shadow:none}
+[data-cldesh-ui-help-head]{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+[data-cldesh-ui-help-head] [data-dsh-dialog-close]{
+  margin:-6px -8px 0 0;padding:0;border:0;border-radius:var(--cldesh-radius-md);background:transparent;
+  color:var(--dsw-alias-label-secondary);cursor:pointer;
+}
+[data-cldesh-ui-help-head] [data-dsh-dialog-close]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-cldesh-ui-help-panel] h3{margin:16px 0 6px;font-size:13px;font-weight:600;line-height:18px;letter-spacing:normal;text-transform:none;color:var(--dsw-alias-label-secondary)}
+[data-cldesh-ui-help-panel] dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}
+[data-cldesh-ui-help-panel] dt{font-family:var(--cldesh-mono);color:var(--cldesh-accent-text)}
+[data-cldesh-ui-help-panel] dd{margin:0;min-width:0;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+/* Celular: con «/keybindings» en la primera columna, la descripción quedaba cortada fuera del panel. */
+@media (max-width:760px){
+  [data-cldesh-ui-help-panel][data-cldesh-ui-help-dialog]{padding:16px}
+  [data-cldesh-ui-help-panel][data-cldesh-ui-help-dialog] dl{grid-template-columns:minmax(0,1fr);gap:0}
+  [data-cldesh-ui-help-panel][data-cldesh-ui-help-dialog] dd{margin:0 0 8px}
+}
+[data-cldesh-ui-help-panel] p{margin:0;color:var(--cldesh-muted)}
+/* Novedades (/novedades y «Ver novedades»): mismo overlay que la ayuda, panel más ancho
+   para tarjetas de dos columnas. Sin keyframes ni color de texto propio: hereda los tokens. */
+[data-cldesh-ui-help-panel][data-dsh-news-panel]{width:min(760px, calc(100vw - 32px))}
+[data-dsh-news-section]{margin-top:18px}
+[data-dsh-news-section][data-pending]{padding:12px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-lg);background:var(--dsw-alias-bg-base)}
+[data-dsh-news-section]:first-of-type{margin-top:12px}
+[data-dsh-news-section] h3{margin:0 0 4px}
+[data-dsh-news-intro]{margin:0 0 10px;font-size:13px;line-height:19px;color:var(--dsw-alias-label-secondary)}
+[data-dsh-news-cards]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+[data-dsh-news-card]{box-sizing:border-box;display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--cldesh-radius-lg);background:var(--dsw-specific-menu, var(--dsw-alias-bg-base))}
+[data-dsh-news-card] h4{margin:0;font-size:13px;font-weight:600;line-height:18px;color:var(--dsw-alias-label-primary)}
+[data-dsh-news-card] p{font-size:12.5px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+[data-dsh-news-card] button{
+  align-self:flex-start;margin-top:auto;min-height:32px;padding:5px 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-pill);
+  background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));color:var(--cldesh-accent-text);font:inherit;font-size:12.5px;cursor:pointer;
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease;
+}
+[data-dsh-news-card] button:hover:not(:disabled){border-color:var(--cldesh-accent);background:var(--dsw-alias-interactive-bg-hover-accent)}
+[data-dsh-news-card] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-news-panel] button[data-dsh-dialog-close]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+@media (max-width:640px){[data-dsh-news-cards]{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){[data-dsh-news-card] button{min-height:44px;padding-inline:14px}}
+@media (prefers-reduced-motion:reduce){
+  [data-dsh-news-panel],[data-dsh-news-panel] button{transition:none !important;transform:none !important}
+}
+/* Portada: «Ver novedades» junto a las sugerencias, con la misma píldora. */
+[data-dsh-hero-news]{display:flex;justify-content:center}
+[data-dsh-hero-news] button{
+  appearance:none;display:inline-flex;align-items:center;min-height:32px;padding:5px 11px;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-pill);background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  color:var(--cldesh-accent-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease;
+}
+[data-dsh-hero-news] button:hover:not(:disabled){border-color:var(--cldesh-accent);background:var(--dsw-alias-interactive-bg-hover-accent)}
+[data-dsh-hero-news] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+@media (pointer:coarse), (max-width:760px){[data-dsh-hero-news] button{min-height:44px;padding-inline:14px}}
+
+/* Paleta de comandos (Ctrl+P / Cmd+P) */
+[data-cldesh-ui-palette]{
+  position:fixed;
+  inset:0;
+  z-index:var(--cldesh-z-palette);
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding-top:12vh;
+  /* El token del host es opaco en modo oscuro y tapaba la app entera: velo translúcido. */
+  background:rgba(0,0,0,.36);
+  pointer-events:auto;
+}
+[data-cldesh-ui-palette-panel]{
+  box-sizing:border-box;
+  width:min(540px, calc(100vw - 32px));
+  max-height:min(440px, calc(100vh - 96px));
+  max-height:min(440px, calc(100dvh - 96px));
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border-radius:var(--cldesh-radius-xl);
+  border:1px solid var(--dsw-alias-border-l2);
+  background:var(--cldesh-panel-surface);
+  color:var(--dsw-alias-label-primary);
+  box-shadow:var(--cldesh-float-shadow);
+  font-size:13px;
+  line-height:20px;
+}
+[data-cldesh-ui-palette-input]{
+  box-sizing:border-box;
+  width:100%;
+  padding:12px 16px;
+  border:0;
+  border-bottom:1px solid var(--dsw-alias-border-l2);
+  background:var(--dsw-specific-input-major);
+  color:var(--dsw-alias-label-primary);
+  font-family:var(--cldesh-mono);
+  font-size:13px;
+  outline:none;
+}
+[data-cldesh-ui-palette-input]:focus-visible{
+  outline:2px solid var(--cldesh-focus);
+  outline-offset:-2px;
+}
+[data-cldesh-ui-palette-list]{
+  margin:0;
+  padding:6px;
+  list-style:none;
+  overflow-y:auto;
+}
+[data-cldesh-ui-palette-item]{
+  display:flex;
+  align-items:baseline;
+  gap:12px;
+  padding:8px 12px;
+  border-radius:var(--cldesh-radius-lg);
+  cursor:pointer;
+  color:var(--dsw-alias-label-secondary);
+}
+/* El puntero y las flechas no comparten tono: con el mouse quieto sobre una fila, había dos filas iguales
+   resaltadas y no se sabía cuál ejecutaba Enter. */
+[data-cldesh-ui-palette-item]:hover{
+  background:var(--dsw-alias-interactive-bg-hover);
+  color:var(--dsw-alias-label-primary);
+}
+[data-cldesh-ui-palette-item][data-active="true"]{
+  background:var(--cldesh-panel-active);
+  color:var(--dsw-alias-label-primary);
+  box-shadow:inset 2px 0 0 var(--cldesh-accent);
+}
+[data-cldesh-ui-palette-cmd]{
+  font-family:var(--cldesh-mono);
+  font-weight:600;
+  color:var(--cldesh-accent-text);
+  white-space:nowrap;
+  flex:0 0 auto;
+  min-width:9.5em;
+}
+/* Siempre a la izquierda: con text-align:right las descripciones cortas quedaban a la derecha
+   y las largas (cortadas con …) a la izquierda, alternando fila por fila. */
+[data-cldesh-ui-palette-desc]{
+  flex:1;
+  min-width:0;
+  text-align:left;
+  color:var(--cldesh-muted);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+[data-cldesh-ui-palette-empty]{
+  padding:16px;
+  text-align:center;
+  color:var(--cldesh-muted);
+}
+[data-cldesh-ui-palette-notice]{
+  margin:6px 6px 0;
+  padding:7px 10px;
+  border-radius:var(--cldesh-radius-md);
+  background:var(--dsw-alias-bg-layer-2);
+  color:var(--dsw-alias-label-secondary);
+  font-size:12px;
+  line-height:17px;
+}
+[data-cldesh-ui-palette-notice][data-status="error"]{border-left:3px solid var(--cldesh-error)}
+/* La paleta tarda en leer el catálogo del host: en vez de un renglón solo de texto, lleva la marca ✻. */
+[data-cldesh-ui-palette-notice][data-status="loading"]{display:flex;align-items:center;gap:6px}
+[data-cldesh-ui-palette-notice] [data-cldesh-ui-palette-spin]{--cldesh-spinner-size:12px}
+
+/* Pestaña de preguntas (la usa /restart).
+   Decisiones, con su motivo (R-31):
+   - Alto: `min(78vh, 640px)` y `overflow:hidden`: el host ya scrollea el cuerpo, y el scroll propio de la
+     tarjeta se comía la rueda del chat. Con `92vh` en pantallas altas se comía media pantalla; con `60vh`
+     del host las dos acciones caían bajo el pliegue. Este tope entra con el detalle del /restart.
+   - Filete de 1 px en vez de sombra grande: la tarjeta está elevada sobre el chat, y el filete la ata a la
+     superficie en lugar de hacerla flotar (R-12).
+   - La marca ✻ en el encabezado es la identidad de CLDESH, no adorno: dice de qué app es este diálogo.
+   - Los títulos del detalle pasan a etiqueta (11 px, versalitas, atenuado, con filete): son tres bloques
+     de información y así se leen como tales, no como tres párrafos en negrita.
+   - En las preguntas de varias opciones, la primera es la recomendada y lleva el acento. La tarjeta de
+     /restart se marca con `data-cldesh-ui-restart` desde `decorateQuestionCards`: ahí «Cancelar» queda
+     neutra y «Reiniciar ahora» toma el tono de advertencia, porque el color marca la consecuencia (R-01).
+   - Radios `--cldesh-radius-*` del sistema: nada de píldoras (R-11). Sin animación de entrada: MOTION 1. */
+[data-question-key] > section{max-height:min(78vh, 640px);overflow:hidden;border:1px solid var(--cldesh-hairline, rgba(127,127,127,.28));border-radius:var(--cldesh-radius-md);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+/* Encabezado: marca + etiqueta, y un filete que separa del cuerpo. */
+[data-question-key] section > :first-child{position:relative;padding-bottom:8px;border-bottom:1px solid var(--cldesh-hairline, rgba(127,127,127,.2));margin-bottom:10px;font-size:11px;letter-spacing:.02em;color:var(--cldesh-muted)}
+/* La marca va DELANTE de la etiqueta, como dice el comentario de arriba. Antes iba absoluta con
+   `top:20px` dentro de un encabezado de ~21 px: el glifo empezaba sobre el filete y lo cruzaba. */
+[data-question-key] section > :first-child::before{content:"✻";margin-right:5px;color:var(--cldesh-accent-text);font-size:12px}
+/* La pregunta: único punto focal, por tamaño y peso. Apunta al `h2` de `_headingBlock`, no a un hijo
+   posicional: `section > :nth-child(2)` también le pegaba al cuerpo de la tarjeta. */
+[data-question-key] [class*="_headingBlock"] h2{margin:0 0 6px;font-size:15.5px;font-weight:600;line-height:1.35;letter-spacing:0;text-transform:none;color:inherit}
+[data-question-key] section p,
+[data-question-key] section ul,
+[data-question-key] section ol{margin:4px 0}
+[data-question-key] section p{font-size:13px;line-height:1.5}
+[data-question-key] section li{margin:3px 0;line-height:1.45;font-size:13px}
+[data-question-key] section li::marker{color:var(--cldesh-muted);font-size:.85em}
+/* La pregunta vive en `_headingBlock`: es el título y el único punto focal, con su caja normal. */
+[data-question-key] [class*="_headingBlock"]{margin:0 0 6px}
+[data-question-key] [class*="_headingBlock"] :is(strong,h1,h2,h3,span){font-size:15.5px;font-weight:600;line-height:1.35;letter-spacing:0;text-transform:none;color:inherit}
+/* Etiquetas de bloque del detalle (Se corta / Se conserva / Después): 12 px atenuadas, sin mayúsculas. */
+[data-question-key] [class*="_detail"] :is(strong,h1,h2,h3){display:block;margin:12px 0 3px;font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:none;color:var(--cldesh-muted)}
+/* Lo técnico del detalle (pid, puerto, ruta del registro) en mono: es un dato, no prosa. */
+[data-question-key] section code{font-family:var(--cldesh-mono);font-size:11.5px;background:var(--dsw-alias-bg-layer-2, rgba(127,127,127,.12));border-radius:var(--cldesh-radius-xs);padding:1px 4px}
+/* Las opciones son la decisión: fila completa clickeable, con filete propio y foco visible. */
+[data-question-key] button[class*="_option"]{width:100%;text-align:left;justify-content:flex-start;gap:8px;padding:9px 11px;border:1px solid var(--cldesh-hairline, rgba(127,127,127,.28));border-radius:var(--cldesh-radius-sm);transition:border-color .12s ease, background-color .12s ease}
+[data-question-key] button[class*="_option"]:hover{background:var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08));border-color:var(--cldesh-accent-ring)}
+[data-question-key] button[class*="_option"]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+/* En las preguntas de varias opciones, la primera es la recomendada: acento en el filete y en la etiqueta. */
+[data-question-key]:not([data-cldesh-ui-restart]) button[class*="_option"]:first-of-type{border-color:var(--cldesh-accent-ring)}
+[data-question-key]:not([data-cldesh-ui-restart]) button[class*="_option"]:first-of-type [class*="_optionLabel"]{color:var(--cldesh-accent-text)}
+/* /restart: «Cancelar» va primera y queda neutra; «Reiniciar ahora» va última y lleva la advertencia. */
+[data-question-key][data-cldesh-ui-restart] button[class*="_option"]:last-of-type{border-color:var(--cldesh-warn)}
+[data-question-key][data-cldesh-ui-restart] button[class*="_option"]:last-of-type [class*="_optionLabel"]{color:var(--cldesh-warn)}
+/* En /restart la caja de texto libre sobra: son dos respuestas y el campo invitaba a escribir cuando la
+   decisión estaba arriba. Se oculta solo en esa tarjeta. */
+[data-question-key][data-cldesh-ui-restart] [class*="_customRow"]{display:none}
+@media (prefers-reduced-motion:reduce){
+  [data-question-key] button[class*="_option"]{transition:none}
+}
+/* Celular: la descripción baja debajo del comando en vez de quedar en tres letras y «…». */
+@media (max-width:760px){
+  [data-cldesh-ui-palette]{padding-top:max(16px, 6vh)}
+  [data-cldesh-ui-palette-panel]{width:calc(100vw - 16px);max-height:calc(100dvh - 32px)}
+  [data-cldesh-ui-palette-item]{flex-direction:column;align-items:stretch;gap:0}
+  [data-cldesh-ui-palette-cmd]{min-width:0}
+  [data-cldesh-ui-palette-desc]{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+}
+
+/* (a) Evitar corrimiento horizontal (scrollLeft de 47px) en la vista de chat y limitar handles de ancho */
+[data-dsh-padre~="shell"],
+[data-dsh-padre~="main"],
+[data-slot="main.conversation"] > [data-phase],
+[data-phase][data-dsh-con-scroll],
+[data-phase] > [data-dsh-padre~="scroll"],
+[data-conversation-scroll]{
+  overflow-x:clip !important;
+  max-width:100%;
+}
+[data-slot="main.conversation"] > [data-phase],
+[data-phase][data-dsh-con-scroll]{
+  --dsh-chat-content-width:var(--dsh-chat-user-width, min(clamp(680px, calc(var(--dsh-conversation-column-width, 0px) * .64), 920px), calc(100% - 32px)));
+}
+[data-width-handle="right"]{
+  left:min(calc(50% + var(--dsh-chat-content-width) / 2 + 24px), calc(100% - 20px)) !important;
+  max-width:calc(100% - 50% - var(--dsh-chat-content-width) / 2 - 24px);
+  overflow:hidden !important;
+}
+[data-width-handle="left"]{
+  right:min(calc(50% + var(--dsh-chat-content-width) / 2 + 24px), calc(100% - 20px)) !important;
+  max-width:calc(100% - 50% - var(--dsh-chat-content-width) / 2 - 24px);
+  overflow:hidden !important;
+}
+
+/* (b) Encabezado en panel angosto: truncar "N background jobs" con ellipsis antes de superponerse al botón de carpeta */
+[data-slot="conversation.session.header"] > header > div:first-child{
+  min-width:0;
+  gap:8px;
+}
+[data-slot="conversation.session.header"] > header > div:first-child > div:first-child{
+  min-width:0;
+  overflow:hidden;
+}
+[data-slot="conversation.session.header"] [data-dsh-padre~="header-actions"],
+[data-slot="conversation.session.header.actions"],
+[data-slot="conversation.session.header.actions"] > div,
+[data-slot="conversation.session.header.actions"] button{
+  min-width:0 !important;
+  max-width:100%;
+  flex-shrink:1 !important;
+}
+[data-slot="conversation.session.header.actions"] button{
+  overflow:hidden;
+}
+[data-slot="conversation.session.header.actions"] button > span{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+/* (c) Barra lateral: evitar que quede a medio cerrar o desplazada a la izquierda tras crear una sesión nueva */
+[data-dsh-padre~="sidebar"],
+[data-slot="sidebar"] > div{
+  overflow-x:clip !important;
+}
+div:not([data-sidebar-collapsed]) > [data-dsh-padre~="sidebar"] > [data-slot="sidebar"] > div{
+  width:100% !important;
+  max-width:100% !important;
+}
+div[data-sidebar-collapsed] > [data-dsh-padre~="sidebar"] > [data-slot="sidebar"] > div{
+  max-width:100% !important;
+}
+
+/* (d) Ocultar el contador "N background jobs" cuando todos los jobs terminaron (liveCount === 0, sin StateDot) */
+[data-slot="conversation.session.header.actions"] > div:has(> button[aria-expanded="false"]:not(:has(> :nth-child(3)))){
+  display:none !important;
+}
+
+/* (e) Panel derecho como panel lateral normal sin cubrir el chat en pantalla completa. Salvo el
+   Navegador (dsh-browser): en una ventana angosta la columna le dejaba ~135 px y la página quedaba
+   ilegible; ahí conserva la pantalla completa del host (se cierra con su propio botón). */
+[data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]{
+  z-index:10;
+  box-sizing:border-box;
+}
+[data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]:not(:has([data-dockkit-pane-active] [data-dsh-browser])){
+  position:fixed !important;
+  top:0 !important;
+  bottom:0 !important;
+  left:auto !important;
+  right:0 !important;
+  width:min(400px, 45vw) !important;
+  max-width:calc(100vw - 260px) !important;
+  border-left:.5px solid var(--dsw-alias-border-l4) !important;
+}
+
+/* (e2) Browser Skill: usa sus hooks públicos de observación, no clases CSS con hash.
+   La cabecera conserva el estado que publica el plugin; la captura y las sesiones
+   tienen áreas propias y el contenido puede encogerse dentro de la columna lateral. */
+.bsk-obs{
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+}
+body .bsk-obs{
+  --background:var(--dsw-specific-sidebar-fill);
+  --foreground:var(--dsw-alias-label-primary);
+  --card:var(--dsw-specific-menu);
+  --card-foreground:var(--dsw-alias-label-primary);
+  --muted-foreground:var(--dsw-alias-label-secondary);
+  --border:var(--dsw-alias-border-l2);
+  --input:var(--dsw-alias-border-l2);
+  --accent:var(--dsw-specific-sidebar-nav-item-hover);
+  --ring:var(--dsw-alias-brand-primary);
+}
+.bsk-obs [data-testid="obs-header"]{
+  flex:0 0 auto;
+  min-height:40px;
+  gap:8px;
+  padding:7px 12px;
+  border-bottom:1px solid var(--dsw-alias-border-l4, var(--border));
+}
+.bsk-obs [data-testid="obs-header"] + div{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:160px;
+  padding:12px;
+}
+.bsk-obs [data-testid="obs-header"] + div > div:only-child{
+  max-width:min(320px, 100%);
+  padding:10px 14px;
+  border:1px solid var(--dsw-alias-border-l4, var(--border));
+  border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu);
+  text-align:center;
+  line-height:1.5;
+}
+.bsk-obs [data-testid="obs-strip"]{
+  flex:0 0 auto;
+  min-height:44px;
+  gap:8px;
+  padding:7px 10px;
+  border-top:1px solid var(--dsw-alias-border-l4, var(--border));
+}
+.bsk-obs [data-testid="obs-strip"] > *{min-width:0}
+.bsk-obs [data-testid="obs-header"] button:focus-visible,
+.bsk-obs [data-testid="obs-strip"] button:focus-visible{
+  outline:2px solid var(--dsw-alias-border-focus, var(--ring));
+  outline-offset:2px;
+}
+@media (max-width:720px){
+  [data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]:not(:has([data-dockkit-pane-active] [data-dsh-browser])){
+    width:100vw !important;
+    max-width:100vw !important;
+  }
+  .bsk-obs [data-testid="obs-header"] + div{min-height:120px;padding:8px}
+}
+
+/* (f) Menú "/" de CLDESH: columna angosta solo con nombres; la descripción de la fila
+   activa sale en un globo oscuro al costado ([data-cldesh-ui-slash-tip], ver efecto "slash tooltip").
+   Solo para "/": el host da el mismo prefijo de id a todas las filas (dsh-slash-option-<fuente>-<n>), y las
+   de "@" (fuente reference: rutas, carpetas, sesiones con su antigüedad) conservan el diseño del host.
+   Las fuentes de "/" son command y skill (SLASH_OPTION en JS). Los títulos son hermanos de las filas
+   dentro del listbox (el de sección va justo antes de su primera fila; el de grupo trae data-source):
+   nada de «menú:has(fila) título», que con un chat largo costaba ~8 ms por cambio del DOM cada regla. */
+[data-trigger-menu]:has([id^="dsh-slash-option-command-"], [id^="dsh-slash-option-skill-"]){
+  right:auto !important;
+  width:300px !important;
+  max-width:calc(100% - 8px) !important;
+  border-radius:var(--cldesh-radius-lg) !important;
+  padding:4px !important;
+  border:.5px solid var(--dsw-alias-border-l2, rgba(31,30,29,.15)) !important;
+}
+[data-trigger-menu] > [role="listbox"]:has(> [id^="dsh-slash-option-command-"], > [id^="dsh-slash-option-skill-"]){
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  padding-bottom:8px;
+}
+/* El desvanecido solo cuando hay recorte de verdad (el host marca [data-overflow-below] en el menú):
+   antes era incondicional y cortaba la última fila (`antislop-layoutmobile`) incluso sin overflow. */
+[data-trigger-menu][data-overflow-below="true"] > [role="listbox"]:has(> [id^="dsh-slash-option-command-"], > [id^="dsh-slash-option-skill-"]){
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);
+  mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);
+}
+[data-trigger-menu] [id^="dsh-slash-option-command-"],
+[data-trigger-menu] [id^="dsh-slash-option-skill-"]{
+  min-height:24px !important;
+  padding:2px 8px !important;
+  border-radius:var(--cldesh-radius-sm) !important;
+  font-size:13.5px !important;
+  line-height:20px !important;
+  gap:6px !important;
+}
+[data-trigger-menu] [id^="dsh-slash-option-command-"] [class*="_itemName"],
+[data-trigger-menu] [id^="dsh-slash-option-skill-"] [class*="_itemName"]{
+  max-width:none !important;
+  flex:1 1 auto !important;
+  /* El nombre técnico no se corta a mitad: si no entra, quiebra en otro renglón. */
+  white-space:normal !important;
+  overflow-wrap:anywhere;
+  text-overflow:clip !important;
+}
+/* El alias del host (20 % del ancho) se comía el nombre en «/»: la descripción ya va en el globo. */
+[data-trigger-menu] [id^="dsh-slash-option-command-"] [class*="_itemAlias"],
+[data-trigger-menu] [id^="dsh-slash-option-skill-"] [class*="_itemAlias"]{display:none !important}
+[data-trigger-menu] [id^="dsh-slash-option-command-"] [class*="_itemDescription"],
+[data-trigger-menu] [id^="dsh-slash-option-skill-"] [class*="_itemDescription"]{display:none !important}
+[data-trigger-menu] [role="listbox"] > [class*="_groupTitle"][data-source="command"],
+[data-trigger-menu] [role="listbox"] > [class*="_groupTitle"][data-source="skill"],
+[data-trigger-menu] [role="listbox"] > [class*="_sectionTitle"]:has(+ [id^="dsh-slash-option-command-"]),
+[data-trigger-menu] [role="listbox"] > [class*="_sectionTitle"]:has(+ [id^="dsh-slash-option-skill-"]){
+  flex:none !important;
+  position:relative;
+  padding:6px 8px 3px !important;
+  font-size:11.5px !important;
+  line-height:16px !important;
+}
+/* Grupo «Habilidades» tras los comandos: separador sutil arriba para que respire y no se solape. */
+[data-trigger-menu] [role="listbox"] > [class*="_groupTitle"][data-source="skill"]:not(:first-child){
+  margin-top:6px;
+  padding-top:8px;
+  border-top:.5px solid var(--dsw-alias-border-l1, rgba(31,30,29,.12));
+}
+[data-trigger-menu] [role="listbox"] > [class*="_sectionTitle"]:not(:first-child):has(+ [id^="dsh-slash-option-command-"]),
+[data-trigger-menu] [role="listbox"] > [class*="_sectionTitle"]:not(:first-child):has(+ [id^="dsh-slash-option-skill-"]){margin-top:6px !important}
+/* Pie con las teclas: el menú es una columna flex, así que ::after queda abajo, fuera del scroll. */
+[data-trigger-menu]:has([id^="dsh-slash-option-command-"], [id^="dsh-slash-option-skill-"])::after{
+  content:"↑↓ moverse · Tab completar · Enter enviar · Esc cerrar";
+  /* El host le da position:absolute y fondo transparente a ese ::after: sin esto el pie quedaba encima
+     del último ítem de la lista mientras se desplazaba. */
+  position:static !important;
+  inset:auto !important;
+  background:inherit;
+  flex:none;
+  padding:5px 8px 3px;
+  margin-top:2px;
+  border-top:.5px solid var(--dsw-alias-border-l1, rgba(31,30,29,.12));
+  color:var(--cldesh-muted, var(--dsw-alias-label-tertiary, #73726C));
+  font-size:11px;
+  line-height:15px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+[data-cldesh-ui-slash-tip]{
+  position:fixed;
+  z-index:var(--cldesh-z-palette);
+  max-width:280px;
+  padding:6px 9px;
+  border-radius:var(--cldesh-radius-sm);
+  background:#1F1E1D;
+  color:#FAF9F5;
+  font-size:12.5px;
+  line-height:17px;
+  font-weight:500;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);
+  pointer-events:none;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+[data-cldesh-ui-slash-tip][hidden]{display:none}
+body[data-ds-dark-theme] [data-cldesh-ui-slash-tip]{
+  background:#30302E;
+  color:#FAF9F5;
+  border:.5px solid rgba(250,249,245,.14);
+  box-shadow:0 8px 24px rgba(0,0,0,.42);
+}
+[data-cldesh-ui-slash-tip] [data-tip-usage]{
+  font-family:var(--cldesh-mono);
+  font-size:11.5px;
+  font-weight:600;
+  margin-bottom:3px;
+}
+[data-cldesh-ui-slash-tip] [data-tip-desc]{
+  font-weight:400;
+  display:-webkit-box;
+  -webkit-line-clamp:10;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+[data-cldesh-ui-slash-tip] [data-tip-examples]{
+  margin-top:5px;
+  padding-top:5px;
+  border-top:1px solid rgba(250,249,245,.18);
+  font-family:var(--cldesh-mono);
+  font-size:11px;
+  font-weight:400;
+  opacity:.85;
+}
+body[data-ds-dark-theme] [data-cldesh-ui-slash-tip] [data-tip-examples]{border-top-color:rgba(250,249,245,.14)}
+
+/* (g) El marco de columnas no se puede desplazar. El panel derecho oculto (445px) sobresale de su
+   columna de 0px y, con overflow:hidden, el navegador scrolleaba el marco al reubicar el foco
+   (p. ej. al pausar un /goal): la barra lateral y el chat quedaban corridos a la izquierda.
+   overflow:clip (en ambos ejes: clip+hidden se computa como hidden) impide ese scroll. */
+[data-dsh-padre~="center-col"]{overflow:clip !important}
+
+/* (h) Pestañas del panel derecho: el host desvanece los últimos 30px del título (máscara, para la
+   cruz en absoluto) aunque el título entre, y se leía «Navega…», «Tarea…». Con ese lugar reservado
+   la pestaña crece lo justo; si llega a su ancho máximo, la máscara vuelve a marcar el recorte. */
+[data-dockkit-tab]:has(> [data-dockkit-tab-close]) > [data-dockkit-tab-title]{padding-right:30px}
+
+/* Ronda 154. */
+/* (i) Columnas de los «dl» de Actividad y Acceso. Sus reglas propias (60 y 95 px) nunca se aplicaron: la del
+   panel de ayuda, que comparten, venía después con la misma especificidad. Se queda el ancho del rótulo
+   (max-content se veía bien: «Carpeta» mide 53 px), con tope para un rótulo largo, y en un teléfono el
+   valor baja debajo del rótulo. */
+[data-cldesh-ui-help-panel] :is([data-dsh-activity-detail],[data-dsh-access-technical]) dl{grid-template-columns:fit-content(40%) minmax(0,1fr)}
+@media (max-width:480px){
+  [data-cldesh-ui-help-panel] :is([data-dsh-activity-detail],[data-dsh-access-technical]) dl{grid-template-columns:minmax(0,1fr);gap:0}
+  [data-cldesh-ui-help-panel] :is([data-dsh-activity-detail],[data-dsh-access-technical]) dd{margin:0 0 8px}
+}
+
+/* (j) Plegables propios con el mismo chevron que el árbol de la barra («›» que gira), no el triángulo del
+   navegador, que en Windows sale grande y desalineado con el texto. */
+:is([data-dsh-activity-detail],[data-dsh-access-technical]) details > summary,[data-dsh-access-technical] > summary,[data-dsh-error-diagnostic] > summary{list-style:none;display:flex;align-items:center;gap:6px;width:fit-content;border-radius:var(--cldesh-radius-xs)}
+:is([data-dsh-activity-detail],[data-dsh-access-technical]) details > summary::-webkit-details-marker,[data-dsh-access-technical] > summary::-webkit-details-marker,[data-dsh-error-diagnostic] > summary::-webkit-details-marker{display:none}
+:is([data-dsh-activity-detail],[data-dsh-access-technical]) details > summary::before,[data-dsh-access-technical] > summary::before,[data-dsh-error-diagnostic] > summary::before{content:"›";display:inline-block;width:10px;font-size:15px;line-height:1;color:var(--cldesh-muted);transition:transform var(--cldesh-dur-chevron)}
+:is([data-dsh-activity-detail],[data-dsh-access-technical]) details[open] > summary::before,[data-dsh-access-technical][open] > summary::before,[data-dsh-error-diagnostic][open] > summary::before{transform:rotate(90deg)}
+[data-dsh-activity-detail] details + :not(details){margin-top:14px}
+@media (prefers-reduced-motion:reduce){:is([data-dsh-activity-detail],[data-dsh-access-technical],[data-dsh-error-diagnostic]) summary::before{transition:none}}
+
+/* (k) Error al final de un turno: tarjeta con raya roja en vez de un párrafo suelto con estilos en línea. */
+[data-dsh-turn-error]{margin:12px 0;padding:10px 14px;border:1px solid var(--dsw-alias-border-l2);border-left:3px solid var(--cldesh-error);border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-layer-1,transparent);overflow-wrap:anywhere}
+[data-dsh-turn-error] > p{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;color:var(--dsw-alias-label-primary)}
+[data-dsh-turn-error-icon]{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;border-radius:50%;corner-shape:round;background:var(--cldesh-error);color:#fff;font-size:12px;font-weight:700;line-height:1}
+body[data-ds-dark-theme] [data-dsh-turn-error-icon]{color:#1F1E1D}
+[data-dsh-error-diagnostic]{margin-top:6px}
+[data-dsh-error-diagnostic] > summary{font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer}
+[data-dsh-error-diagnostic] > summary:hover{color:var(--dsw-alias-label-primary)}
+[data-dsh-error-diagnostic] pre{margin:8px 0 0;padding:8px 10px;max-height:220px;overflow:auto;overscroll-behavior:contain;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#f7f6f3);color:var(--dsw-alias-label-secondary);font:12px/1.5 var(--cldesh-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* (l) Jerarquía del texto de las respuestas: el host separa cada título con 32 px arriba y 16 abajo, así
+   que un «###» seguido de una lista se leía como un hueco. Escala más corta, el h2 con una línea fina que
+   marca la sección y lo que sigue a un título pegado a él. Solo dentro del chat. */
+[data-chat-flow] [class*="_markdown_"] h1{margin:28px 0 12px}
+[data-chat-flow] [class*="_markdown_"] h2{margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+[data-chat-flow] [class*="_markdown_"] h3{margin:20px 0 8px}
+[data-chat-flow] [class*="_markdown_"] h4{margin:16px 0 6px}
+[data-chat-flow] [class*="_markdown_"] :is(h1,h2,h3,h4) + :is(p,ul,ol,pre,blockquote,.md-code-block){margin-top:0}
+[data-chat-flow] [class*="_markdown_"] > :first-child{margin-top:0}
+/* Citas: raya del color de marca y texto secundario; el host dejaba 0 de margen abajo y la cita se pegaba
+   al párrafo siguiente. */
+[data-chat-flow] [class*="_markdown_"] blockquote{margin:14px 0;padding:2px 0 2px 14px;border-left:3px solid var(--cldesh-accent);color:var(--dsw-alias-label-secondary)}
+[data-chat-flow] [class*="_markdown_"] blockquote > :first-child{margin-top:0}
+[data-chat-flow] [class*="_markdown_"] blockquote > :last-child{margin-bottom:0}
+/* Código en línea: el host lo dibuja como inline-flex, que no se parte; una ruta larga desbordaba el chat a
+   375 px. Como texto en línea corta donde haga falta. */
+[data-chat-flow] [class*="_markdown_"] :not(pre) > code{display:inline;white-space:break-spaces;overflow-wrap:anywhere;padding:1px 5px;border-radius:var(--cldesh-radius-xs);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+/* (m) Bloques de código: copiar y ajustar línea con el anillo de foco propio (el del host es de 1 px en el
+   color de negocio), el desplazamiento horizontal sin arrastrar el chat y tabulaciones de 2. */
+.md-code-block [data-code-block-banner] button{color:var(--dsw-alias-label-secondary);border-radius:var(--cldesh-radius-xs)}
+.md-code-block [data-code-block-banner] button:hover:not(:disabled){color:var(--dsw-alias-label-primary)}
+.md-code-block [data-code-block-banner] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+.md-code-block [data-code-block-banner] button[aria-pressed="true"]{color:var(--cldesh-accent-text)}
+.md-code-block pre{tab-size:2;-moz-tab-size:2;overscroll-behavior-x:contain;scrollbar-width:thin}
+
+/* (n) Tablas: borde y radio propios, encabezado con fondo, números del mismo ancho (columnas alineadas),
+   fila bajo el puntero marcada y celdas más angostas en un teléfono (el host fija 100 px como mínimo). */
+[data-chat-flow] [class*="_tableScroll_"]{width:fit-content;max-width:100%;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);margin:14px 0}
+[data-chat-flow] [class*="_tableScroll_"] table{font-variant-numeric:tabular-nums}
+[data-chat-flow] [class*="_tableScroll_"] th{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.08));font-weight:600;padding:8px 14px}
+[data-chat-flow] [class*="_tableScroll_"] td{padding:8px 14px}
+[data-chat-flow] [class*="_tableScroll_"] :is(th,td):first-child{padding-left:14px}
+[data-chat-flow] [class*="_tableScroll_"] :is(th,td):last-child{padding-right:14px}
+[data-chat-flow] [class*="_tableScroll_"] tr:last-child > td{border-bottom:0}
+[data-chat-flow] [class*="_tableScroll_"] tbody tr:hover > td{background:var(--dsw-alias-interactive-bg-hover)}
+[data-chat-flow] [class*="_tableScroll_"]:focus-visible{box-shadow:none;outline:2px solid var(--cldesh-focus);outline-offset:2px}
+@media (max-width:760px){
+  [data-chat-flow] [class*="_tableScroll_"] :is(th,td){min-width:72px;padding:7px 10px}
+  [data-chat-flow] [class*="_tableScroll_"] :is(th,td):first-child{padding-left:10px}
+}
+
+/* (o) Aviso breve (flash): flota arriba a la derecha, con cruz para cerrarlo; en un teléfono va abajo, sobre
+   el cuadro de texto, de borde a borde. */
+[data-cldesh-ui-toast]{
+  position:fixed;z-index:var(--cldesh-z-toast);top:64px;right:16px;
+  box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;
+  max-width:min(420px,calc(100vw - 32px));padding:9px 6px 9px 12px;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1,#fff));color:var(--dsw-alias-label-primary);
+  box-shadow:var(--cldesh-float-shadow);font-size:13px;line-height:19px;pointer-events:auto;
+  animation:claude-toast-in .16s ease-out;
+}
+[data-cldesh-ui-toast="error"]{border-left:3px solid var(--cldesh-error)}
+[data-cldesh-ui-toast-icon]{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;corner-shape:round;background:var(--cldesh-accent-solid);color:#fff;font-size:11px;font-weight:700;line-height:1}
+[data-cldesh-ui-toast="error"] [data-cldesh-ui-toast-icon]{background:var(--cldesh-error)}
+body[data-ds-dark-theme] [data-cldesh-ui-toast="error"] [data-cldesh-ui-toast-icon]{color:#1F1E1D}
+[data-cldesh-ui-toast-text]{flex:1;min-width:0;overflow-wrap:anywhere}
+[data-cldesh-ui-toast-close]{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin:-2px 0;padding:0;border:0;border-radius:var(--cldesh-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font-size:17px;line-height:1;cursor:pointer}
+[data-cldesh-ui-toast-close]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+@keyframes claude-toast-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){[data-cldesh-ui-toast]{animation:none}}
+@media (max-width:760px){
+  [data-cldesh-ui-toast]{top:auto;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 140px);max-width:none}
+}
+
+/* (p) Paleta: grupos («Recientes» / «Todos los comandos»), tramo buscado subrayado, atajo de la fila y un pie
+   con las teclas y la cantidad, como el menú «/». */
+[data-cldesh-ui-palette-group]{list-style:none;padding:8px 12px 4px;font-size:12px;font-weight:600;line-height:16px;letter-spacing:normal;text-transform:none;color:var(--dsw-alias-label-secondary)}
+[data-cldesh-ui-palette-group]:not(:first-child){margin-top:4px;padding-top:10px;border-top:1px solid var(--dsw-alias-border-l1)}
+[data-cldesh-ui-palette-match]{background:transparent;color:inherit;text-decoration:underline 2px var(--cldesh-accent);text-underline-offset:3px}
+[data-cldesh-ui-palette-key],[data-cldesh-ui-palette-foot] kbd{font:11px/16px var(--cldesh-mono);padding:0 5px;border:1px solid var(--dsw-alias-border-l2);border-bottom-width:2px;border-radius:var(--cldesh-radius-xs);background:var(--dsw-alias-bg-layer-2,transparent);color:var(--dsw-alias-label-secondary);white-space:nowrap}
+[data-cldesh-ui-palette-key]{flex:none;align-self:center}
+[data-cldesh-ui-palette-foot]{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 14px;border-top:1px solid var(--dsw-alias-border-l2);font-size:11px;line-height:18px;color:var(--cldesh-muted)}
+[data-cldesh-ui-palette-foot] kbd{margin-right:4px}
+[data-cldesh-ui-palette-count]{margin-left:auto;font-variant-numeric:tabular-nums}
+@media (hover:none){[data-cldesh-ui-palette-foot] > span:not([data-cldesh-ui-palette-count]){display:none}}
+@media (max-width:760px){[data-cldesh-ui-palette-key]{display:none}}
+
+/* (q) Línea de estado y píldoras del host: números del mismo ancho, para que «12,3 k tok» o «48 %» no hagan
+   saltar lo que sigue mientras el turno corre. */
+[data-cldesh-ui-status],[data-composer-dock] [data-composer-stat]{font-variant-numeric:tabular-nums}
+
+/* (r) Panel lateral «Inicio» del host: la lista va centrada con `justify-content:center` dentro de un cuerpo
+   con `overflow:hidden`; con la ventana baja se cortaba la primera entrada y las últimas («Navegador de
+   CLDESH», «Más herramientas») quedaban fuera sin poder desplazarse. `safe center` no deja que se salga
+   por arriba y el propio bloque desplaza. */
+[class*="_tabBody"] [class*="_guide"]{justify-content:safe center;height:100%;overflow-y:auto;overscroll-behavior:contain;padding-block:12px}
+
+/* (s) Menú contextual propio (clic derecho): mismos tokens certificados AA que el aviso breve y la
+   paleta; respeta `prefers-reduced-motion` como el resto de las capas. */
+[data-cldesh-ui-context-menu]{
+  position:fixed;z-index:var(--cldesh-z-palette);min-width:220px;max-width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow-y:auto;
+  padding:4px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1,#fff));color:var(--dsw-alias-label-primary);
+  box-shadow:var(--cldesh-float-shadow);font-size:13px;line-height:19px;
+  animation:claude-toast-in .12s ease-out;
+}
+[data-cldesh-ui-context-menu][hidden]{display:none}
+[data-cldesh-ui-context-menu] [role="separator"]{height:1px;margin:4px 6px;background:var(--dsw-alias-border-l1)}
+[data-cldesh-ui-context-menu] [role="menuitem"]{
+  display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:30px;
+  padding:4px 8px;border:0;border-radius:var(--cldesh-radius-sm);background:transparent;
+  color:inherit;font:inherit;text-align:left;cursor:pointer;
+}
+[data-cldesh-ui-context-menu] [role="menuitem"][data-danger]{color:var(--dsw-alias-label-danger,#c62828)}
+[data-cldesh-ui-context-menu] [role="menuitem"]:hover,[data-cldesh-ui-context-menu] [role="menuitem"][data-active="true"]{background:var(--dsw-alias-interactive-bg-hover)}
+[data-cldesh-ui-context-menu] [role="menuitem"]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
+@media (pointer:coarse){[data-cldesh-ui-context-menu] [role="menuitem"]{min-height:44px;padding-inline:12px}}
+@media (prefers-reduced-motion:reduce){[data-cldesh-ui-context-menu]{animation:none}}
+
+/* (t) Imágenes del chat tipo chatbot: redondeadas, borde sutil y centradas; el clic abre el visor.
+   Sin :has() a propósito (la prueba de CSS lo prohíbe en el chat): el JS marca [data-dsh-img-pair] en
+   el párrafo con dos o más imágenes y ese párrafo se vuelve grilla de 2 columnas. */
+[data-chat-flow] [class*="_markdown_"] img:not([width="16"]):not([width="20"]):not([width="24"]){
+  max-width:100%;height:auto;border-radius:var(--cldesh-radius-md);border:1px solid var(--dsw-alias-border-l1);
+  box-shadow:0 1px 4px rgba(31,30,29,.08);cursor:zoom-in;background:var(--dsw-alias-bg-layer-2,transparent);
+}
+[data-chat-flow] [class*="_markdown_"] p[data-dsh-img-pair]{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;
+}
+[data-chat-flow] [class*="_markdown_"] p[data-dsh-img-pair] img{width:100%;margin:0}
+@media (max-width:600px){
+  [data-chat-flow] [class*="_markdown_"] p[data-dsh-img-pair]{grid-template-columns:1fr}
+}
+
+/* (u) Ajustes: selects nativos con esquema oscuro en tema oscuro y margen inferior en el panel desplazable. */
+body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:dark}
+[data-shortcut-modal="settings"] [class*="_content_"],[data-shortcut-modal="settings"] [class*="_scroll_"]{padding-bottom:28px}
+
+@media (forced-colors: active){
+  body,body[data-ds-dark-theme]{--cldesh-focus:Highlight}
+  [data-cldesh-ui-palette-panel],[data-cldesh-ui-help-panel],[data-dsh-chapters-panel],
+  [data-cldesh-ui-palette-input],[data-dsh-sidebar-session-tree],[data-slot="sidebar"] > div{border-color:CanvasText}
+  [data-cldesh-ui-palette-item][data-active="true"]{outline:1px solid Highlight;outline-offset:-1px}
+  [data-dsh-workspace-branches] > li::before{width:0;border-inline-start:1px solid GrayText}
+  [data-dsh-workspace-branches] > li::after{height:0;border-block-start:1px solid GrayText}
+}
+
+/* Pantallas táctiles: todo lo que se toca llega a 44 px (WCAG 2.5.5). Juntos al final para que ganen a
+   los tamaños de escritorio de cada sección sin repetir media queries. */
+@media (pointer:coarse){
+  [data-dsh-dialog-close]{width:44px;height:44px}
+  [data-dsh-activity-button][data-compact]{width:44px;height:44px}
+  [data-dsh-activity-chat]{min-height:44px}
+  [data-dsh-sidebar-session-tree] button,[data-dsh-sidebar-session-tree] [data-dsh-sidebar-tree-more],[data-dsh-workspace-branch-open],[data-dsh-workspace-branch-more] > button{min-height:44px}
+  [data-dsh-sidebar-session-tree] [data-depth] > details > summary,[data-dsh-sidebar-session-tree] [data-depth] > button{height:auto;min-height:44px}
+  [data-dsh-conn-action]{min-height:44px;padding:0 14px}
+  [data-dsh-conn-close],[data-dsh-summary-close]{width:44px;height:44px}
+  [data-dsh-summary-options] button,[data-dsh-summary-send],[data-dsh-error-actions] button{min-height:44px;padding-inline:14px}
+  [data-dsh-summary-input]{height:44px}
+  [data-dsh-summary-send]{height:auto}
+  [data-dsh-tasks-head]{min-height:44px}
+  [data-dsh-tasks-dismiss]{width:44px;min-height:44px}
+  [data-dsh-chapters-open]{height:44px}
+  [data-dsh-chapters-panel] li{--cldesh-chapter-row-size:44px}
+  [data-dsh-chapters-panel] [data-dsh-chapter-row][data-summary]{--cldesh-chapter-row-size:48px}
+  [data-dsh-chapters-panel] li button{align-items:center}
+  [data-cldesh-ui-palette-item]{padding-block:12px}
+  [data-trigger-menu] [id^="dsh-slash-option-command-"],
+  [data-trigger-menu] [id^="dsh-slash-option-skill-"]{min-height:44px !important}
+  /* 44 px reales: el relleno con margen negativo que había se recortaba contra el `overflow:hidden` de
+     la línea y el botón quedaba en ~18 px de alto tocable. */
+  [data-cldesh-ui-status] button{min-height:44px;padding:0 4px;margin:0}
+  [data-dsh-process]{min-height:44px}
+  [data-dsh-run-head]{min-height:44px;min-width:44px}
+  [data-dsh-activity-button]:not([data-compact]){height:auto;min-height:44px;min-width:44px;padding:0}
+  [data-cldesh-ui-toast-close]{width:44px;height:44px;margin:-10px -4px -10px 0}
+  .md-code-block [data-code-block-banner] button{min-width:44px;min-height:44px}
+}
+
+/* (u) Chat lateral: fila propia con el AGENTE (preset) y el MODELO del hilo, encima del campo de
+   escritura. El panel del paquete hereda el agente del chat padre sin ofrecer cambiarlo y su botón de
+   modelo abre una lista plana de todo el catálogo (sin búsqueda ni favoritos): esa fila lo reemplaza.
+   El pill nativo se oculta SOLO bajo el compositor que lleva la fila (`data-cldesh-sidechat="1"`): si
+   la fila se retira (ruta del servidor aún no montada, sin reinicio), el botón nativo vuelve a verse. */
+[data-cldesh-sidechat="1"] [data-cldesh-sidechat-native]{display:none !important}
+[data-cldesh-sidechat-bar]{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;box-sizing:border-box;
+  min-width:0;margin:0 0 6px;padding:0 0 6px;
+  border-bottom:1px solid var(--dsw-alias-border-l1);
+}
+[data-cldesh-sidechat-bar] button{
+  display:inline-flex;align-items:center;gap:5px;box-sizing:border-box;
+  min-width:0;max-width:100%;height:26px;padding:0 9px;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-pill);
+  background:transparent;color:var(--dsw-alias-label-secondary);
+  font:inherit;font-size:12px;line-height:16px;
+  cursor:pointer;text-align:left;
+  transition:background-color .12s ease,color .12s ease,border-color .12s ease;
+}
+[data-cldesh-sidechat-bar] button:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-cldesh-sidechat-bar] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+[data-cldesh-sidechat-bar] button[aria-haspopup="menu"]{cursor:pointer}
+[data-cldesh-sidechat-text]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-cldesh-sidechat-chevron]{flex:none;color:var(--cldesh-muted);font-size:11px;line-height:1}
+
+/* Menú de las dos píldoras: mismas capas, radios y tokens que el menú contextual propio. */
+[data-cldesh-sidechat-menu]{
+  position:fixed;z-index:var(--cldesh-z-menu);box-sizing:border-box;
+  min-width:264px;max-width:min(360px,calc(100vw - 16px));max-height:min(60vh,420px);
+  overflow-y:auto;overscroll-behavior:contain;padding:4px;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1,#fff));color:var(--dsw-alias-label-primary);
+  box-shadow:var(--cldesh-float-shadow);font-size:13px;line-height:19px;
+  animation:claude-toast-in .12s ease-out;
+}
+[data-cldesh-sidechat-menu][hidden]{display:none}
+[data-cldesh-sidechat-search]{
+  position:sticky;top:0;z-index:1;box-sizing:border-box;width:100%;height:30px;margin:0 0 4px;
+  padding:0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);
+  background:var(--dsw-alias-bg-base);color:inherit;font:inherit;
+}
+[data-cldesh-sidechat-search]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:0}
+[data-cldesh-sidechat-heading]{padding:6px 8px 2px;font-size:11px;line-height:15px;color:var(--cldesh-muted)}
+[data-cldesh-sidechat-note]{padding:6px 8px;font-size:12px;line-height:17px;color:var(--cldesh-muted)}
+[data-cldesh-sidechat-menu] [role="separator"]{height:1px;margin:4px 6px;background:var(--dsw-alias-border-l1)}
+[data-cldesh-sidechat-menu] [role="menuitem"],[data-cldesh-sidechat-menu] [role="menuitemradio"]{
+  display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;min-height:30px;
+  padding:4px 8px;border:0;border-radius:var(--cldesh-radius-sm);
+  background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;
+}
+[data-cldesh-sidechat-menu] [role="menuitem"]:hover:not(:disabled),[data-cldesh-sidechat-menu] [role="menuitemradio"]:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+[data-cldesh-sidechat-menu] [role="menuitemradio"][aria-checked="true"]{color:var(--cldesh-accent-text)}
+[data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]):disabled{color:var(--cldesh-muted);cursor:not-allowed}
+[data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]):focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
+[data-cldesh-sidechat-mark]{flex:none;width:14px;font-size:12px;color:var(--cldesh-accent-text)}
+[data-cldesh-sidechat-label]{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-cldesh-sidechat-detail]{flex:0 1 auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cldesh-muted);font-size:11px;line-height:15px}
+@media (pointer:coarse){
+  [data-cldesh-sidechat-bar] button{min-height:44px;height:auto;padding:0 12px}
+  [data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]){min-height:44px;padding-inline:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  [data-cldesh-sidechat-bar] button{transition:none}
+  [data-cldesh-sidechat-menu]{animation:none}
+}
+
+/* (v) Barra lateral: jerarquía y densidad. Objetivo: que de arriba abajo se lea «marca → acción
+   principal → chats → gestión → cuenta», sin cambiar el orden del DOM (el tabulador tiene que seguir
+   yendo de arriba abajo como se ve) y devolviéndole alto a la lista de chats:
+   1. Las tres filas de gestión (Plugins, Tareas automáticas, Más plugins) bajan de peso y cierran su
+      zona con una línea, así dejan de competir con «Nueva sesión».
+   2. El pie pasa de cuatro filas de 42 px a una grilla de dos columnas de 30 px: el mismo acceso, la
+      mitad del alto, y el árbol del chat ocupa el ancho completo arriba.
+   3. Todo el contenido comparte el mismo borde izquierdo (el host metía 4 px extra en la zona de
+      espacios de trabajo). */
+[data-slot="sidebar"] > div > nav{
+  margin-top:2px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--dsw-alias-border-l1);
+}
+[data-slot="sidebar"] > div > nav button{
+  min-height:30px;
+  color:var(--dsw-alias-label-secondary);
+  transition:background-color .12s ease,color .12s ease;
+}
+[data-slot="sidebar"] > div > nav button:hover:not(:disabled){
+  background:var(--dsw-specific-sidebar-nav-item-hover);
+  color:var(--dsw-alias-label-primary);
+}
+[data-slot="sidebar"] > div > nav button:focus-visible{outline-offset:-2px}
+[data-slot="sidebar"] > div > div:has(> [data-slot="sidebar.workspaces"]){padding-left:0 !important}
+[data-slot="sidebar"] > div > div:has(> [data-slot="sidebar.workspaces"]) > [data-slot="sidebar.workspaces"]{padding-inline:0 !important}
+
+/* Pie en dos columnas (ver 2 arriba). El host fija alto y márgenes en línea en cada acción, así que
+   esas dos propiedades se pisan con `!important`; el resto se hereda. */
+[data-dsh-padre~="sidebar-footer"]{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  grid-auto-rows:minmax(30px,auto) !important;
+  flex-wrap:nowrap !important;
+  gap:2px !important;
+  align-items:stretch !important;
+  height:auto !important;
+  min-height:0 !important;
+  padding-top:8px;
+  border-top:1px solid var(--dsw-alias-border-l1);
+}
+/* El slot del pie es `display:contents`: sus hijos son los elementos de la grilla. Si se convirtiera
+   en bloque, la columna de una sola celda aplastaría todo el pie (el árbol pasaba a 120 px). */
+[data-slot="sidebar.footer.action"]{display:contents !important}
+[data-slot="sidebar.footer.action"] > div{
+  display:block !important;
+  width:100% !important;
+  height:auto !important;
+  margin:0 !important;
+}
+[data-slot="sidebar.footer.action"] > [data-dsh-sidebar-session-tree]{
+  grid-column:1 / -1;
+  min-width:0;
+  padding:0 0 4px !important;
+  border-top:0 !important;
+}
+[data-slot="sidebar.footer.action"] button{
+  width:100% !important;
+  height:30px !important;
+  /* Las acciones traen `min-height:42px` en línea: sin esto, el mínimo gana sobre el alto y cada
+     fila queda en 42 aunque la grilla mida 30 (botones desalineados, unos sí y otros no). */
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 8px !important;
+  gap:6px !important;
+  border-radius:var(--cldesh-radius-md) !important;
+}
+[data-slot="sidebar.footer.action"] button span{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:12px !important;
+  line-height:16px !important;
+}
+/* Barra colapsada: una sola columna de iconos, sin etiquetas. */
+div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-columns:minmax(0,1fr) !important}
+@media (pointer:coarse){
+  [data-slot="sidebar"] > div > nav button{min-height:44px}
+  [data-dsh-padre~="sidebar-footer"] > div{height:auto !important}
+  [data-dsh-padre~="sidebar-footer"]{grid-auto-rows:minmax(44px,auto) !important}
+  [data-slot="sidebar.footer.action"] button{height:44px !important}
+  [data-slot="sidebar.footer.action"] button span{font-size:13px !important}
+}
+
+/* (w) Controles nuevos de fluidez, búsqueda y recuperación de estados vacíos o de error. */
+[data-cldesh-ui-help-filter]{
+  display:block;width:100%;box-sizing:border-box;min-height:36px;margin:0 0 12px;padding:6px 10px;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);
+  background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;
+}
+[data-cldesh-ui-help-filter]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+[data-cldesh-ui-help-cmd]{
+  display:inline-flex;align-items:center;padding:2px 6px;border:1px solid transparent;border-radius:var(--cldesh-radius-xs);
+  background:transparent;color:var(--cldesh-accent-text);font:inherit;font-family:var(--cldesh-mono);font-size:12.5px;
+  cursor:pointer;text-align:left;
+}
+[data-cldesh-ui-help-cmd]:hover{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l2)}
+[data-cldesh-ui-help-cmd]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+[data-cldesh-ui-help-empty]{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;color:var(--cldesh-muted);font-size:13px}
+[data-cldesh-ui-help-empty] button,[data-cldesh-ui-palette-empty] button,[data-dsh-hero-inline-action],[data-dsh-error-copy],[data-dsh-inline-error] button,[data-dsh-activity-empty] button,[data-dsh-sidebar-tree-empty] button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:3px 10px;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);
+  background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer;
+}
+[data-cldesh-ui-help-empty] button:hover,[data-cldesh-ui-palette-empty] button:hover,[data-dsh-hero-inline-action]:hover,[data-dsh-error-copy]:hover,[data-dsh-inline-error] button:hover,[data-dsh-activity-empty] button:hover,[data-dsh-sidebar-tree-empty] button:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-cldesh-ui-help-empty] button:focus-visible,[data-cldesh-ui-palette-empty] button:focus-visible,[data-dsh-hero-inline-action]:focus-visible,[data-dsh-error-copy]:focus-visible,[data-dsh-inline-error] button:focus-visible,[data-dsh-activity-empty] button:focus-visible,[data-dsh-sidebar-tree-empty] button:focus-visible,[data-cldesh-ui-palette-clear]:focus-visible,[data-dsh-quote-pop-close]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+[data-cldesh-ui-palette-search]{position:relative;display:flex;align-items:center}
+[data-cldesh-ui-palette-search] [data-cldesh-ui-palette-input]{flex:1 1 auto;padding-right:36px}
+[data-cldesh-ui-palette-clear]{
+  position:absolute;right:8px;display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;padding:0;border:0;border-radius:var(--cldesh-radius-sm);
+  background:transparent;color:var(--dsw-alias-label-secondary);font-size:16px;line-height:1;cursor:pointer;
+}
+[data-cldesh-ui-palette-clear]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-cldesh-ui-palette-empty]{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+[data-dsh-error-copy]{margin-top:8px}
+[data-dsh-quote-pop-head]{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
+[data-dsh-quote-pop-head] [data-dsh-quote-pop-text]{margin-bottom:0;flex:1 1 auto;min-width:0}
+[data-dsh-quote-pop-close]{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;
+  border-radius:var(--cldesh-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font-size:16px;line-height:1;cursor:pointer;
+}
+[data-dsh-quote-pop-close]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-dsh-inline-error]{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media (pointer:coarse){
+  [data-cldesh-ui-help-cmd],[data-cldesh-ui-help-empty] button,[data-cldesh-ui-palette-empty] button,[data-dsh-hero-inline-action],[data-dsh-error-copy],[data-dsh-inline-error] button,[data-dsh-activity-empty] button,[data-dsh-sidebar-tree-empty] button{min-height:44px;padding-inline:12px}
+  [data-cldesh-ui-palette-clear],[data-dsh-quote-pop-close]{width:44px;height:44px}
+  [data-cldesh-ui-palette-search] [data-cldesh-ui-palette-input]{padding-right:52px}
+}

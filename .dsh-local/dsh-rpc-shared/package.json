@@ -1,0 +1,6 @@
+{
+  "name": "dsh-rpc-shared",
+  "private": true,
+  "type": "module",
+  "description": "Transporte RPC compartido por los paneles propios (no es un bundle: se importa por ruta relativa)."
+}

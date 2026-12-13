@@ -1,0 +1,3 @@
+- insert:
+    - id: permission-rules
+      name: dsh-permission-rules

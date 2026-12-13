@@ -1,0 +1,5 @@
+# Skills y comandos de proyectos hechos con Claude Code (.claude/skills, .claude/commands) como un
+# proveedor más del registro de skills del host. Plano HOST: vale para todos los chats.
+- insert:
+    - id: dsh-workspace-compat
+      name: dsh-workspace-compat

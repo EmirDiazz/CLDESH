@@ -1,0 +1,16 @@
+- insert:
+    - id: dsh-extra-tools
+      name: dsh-extra-tools
+    # Herramientas diferidas (ronda 106): los esquemas de uso raro salen del pedido hasta que el agente los
+    # carga con tool_search. `enabled: false` (o borrar la fila) vuelve a mandar todos.
+    - id: dsh-extra-tools-deferred
+      name: dsh-extra-tools/deferred
+      config:
+        enabled: true
+    # /jobs: la persona ve, lee y detiene los trabajos en segundo plano del chat (lib/jobs.js).
+    - id: dsh-extra-tools-jobs
+      name: dsh-extra-tools/jobs
+    # Carencias de herramientas (ronda 155): el comando /gaps y las rutas del panel «Carencias»
+    # (lib/tool-gaps-panel.js). La captura automática y report_tool_gap van con la fila dsh-extra-tools.
+    - id: dsh-extra-tools-gaps
+      name: dsh-extra-tools/gaps

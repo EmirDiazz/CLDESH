@@ -1,0 +1,32 @@
+{
+  "name": "fp-check",
+  "repository": "https://github.com/trailofbits/skills",
+  "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+  "sourcePath": "plugins/fp-check/skills/fp-check",
+  "author": "Trail of Bits",
+  "license": "CC-BY-SA-4.0",
+  "licenseFile": "LICENSE",
+  "installedAt": "2026-11-26",
+  "localChanges": [
+    "Added disable-model-invocation: true so verification runs on explicit user request.",
+    "Removed Claude-specific allowed-tools header and agents/openai.yaml.",
+    "Replaced {baseDir}/references/ placeholders with relative references/ paths across SKILL.md and references/*.md.",
+    "Mapped plugin agent roles and Task/Bash/AskUserQuestion references to CLDESH tools (read, grep, glob, pwsh, todo_write, task_board, subagent_explore, authorized_subagent, ask_user_question, report_findings).",
+    "Replaced em dashes in SKILL.md for CLDESH formatting consistency."
+  ],
+  "upstreamSha256": {
+    "LICENSE": "fcc8a87920214067b4f9f81aceec79d4593e70184c25fe81f0e880ab30347856",
+    "SKILL.md": "d207c410783445bafc96bf6bc3221f02babbb80bfc7d021ffc9f97c8c06707de"
+  },
+  "installedSha256": {
+    "assets/trail-of-bits-mark.svg": "471d8587dce637c2603fa29b91aa73a6b5414bfd109cf38d1262c712213703cb",
+    "LICENSE": "fcc8a87920214067b4f9f81aceec79d4593e70184c25fe81f0e880ab30347856",
+    "references/bug-class-verification.md": "b687b0fddb945354175b653a86653087110717ffe21f0bb6b8ce95535643fdde",
+    "references/deep-verification.md": "0f2560ec636f3f55be6ec186f2d98d693e948a83de91abd4b93b0b2a3df70ba7",
+    "references/evidence-templates.md": "340346b9c6b3b43aa7edc71ff09351c910bc8aefec62647d2284bdf637a59e3d",
+    "references/false-positive-patterns.md": "868c4e3f794c95a11c177ff4999c30eb71ebafcbc0e30ab826761b0d17b17a7e",
+    "references/gate-reviews.md": "de4fd3680496b6f622b25dd5d8459eee1fe95e2cf61aa533c5ff86c548d6acc9",
+    "references/standard-verification.md": "b081c3155c4da14a6b2d68219473738abbbe35cb0aee9f5f51f5c1b76c6f2c0e",
+    "SKILL.md": "0daa92c9a4dc1fa5635bd7fba4665fcf07cbbbdd7f17a7f4a3dd6260c775f5f2"
+  }
+}

@@ -1,0 +1,23 @@
+{
+    "name":  "dsh-permission-rules",
+    "version":  "0.1.0-local",
+    "private":  true,
+    "type":  "module",
+    "description":  "Reglas de permisos por herramienta (allow/deny/ask) y /allow, /deny, /ask.",
+    "main":  "./lib/index.js",
+    "exports":  {
+                    ".":  "./lib/index.js",
+                    "./package.json":  "./package.json"
+                },
+    "files":  [
+                  "lib"
+              ],
+    "scripts":  {
+                    "test":  "node --test test/*.test.mjs"
+                },
+    "dsh":  {
+                "bundle":  {
+                               "patch":  "./cordis.patch.yml"
+                           }
+            }
+}

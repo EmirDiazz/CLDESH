@@ -1,0 +1,6 @@
+# Mount the host half so the Loader owns a resolvable row for this package.
+# The client module system locates `package.json` through this row's module
+# location, which is how the browser half (declared as `dsh.client`) is served.
+- insert:
+    - id: dsh-subagent-metrics
+      name: dsh-subagent-metrics

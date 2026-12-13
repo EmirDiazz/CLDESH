@@ -1,0 +1,147 @@
+========================================================================
+  CLDESH: perfil multiagente completo con motor 0.2.x
+========================================================================
+
+Qué incluye este paquete:
+  - Interfaz CLDESH (`dsh-cldesh-ui`) en español con paleta Ctrl+P,
+    barra de estado en vivo, pliegue de pasos, estilos de salida (`/output-style`),
+    resumen de consumo (`/cost`, `/usage`, `/prices`) y modo seguro (`dsh-safe-mode`).
+  - Selector de modelos (`dsh-model-picker`), proveedores OAuth/API (`dsh-providers`),
+    rotación de claves (`dsh-model-rotation`) y respaldo explícito (`dsh-model-fallback`).
+  - Modelos de chat gratuitos de OpenCode (`dsh-opencode-models`), separados de los subagentes ACP.
+  - Orquestación multiagente (`dsh-subagent-routing`, `dsh-subagent-metrics`,
+    `dsh-native-agents`, `dsh-api-agents`, `dsh-external-agents`):
+      * Claude Code nativo (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.1)
+      * Codex nativo (gpt-6-astra, gpt-5.6-sol, gpt-5.6-luna)
+      * Agentes API (Gemini 4 Argon / 3.8 Flash / 2.5 Pro, Zenmux, OpenRouter)
+      * Agente externo Cline CLI por ACP (`subagent_cline`)
+      * Puente MCP para conectar un agente externo hacia DSH (`dsh-agy-bridge`, `/agy`);
+        la dirección es siempre agente externo -> DSH
+  - Herramientas:
+      * Shell PowerShell persistente por sesión (PTY) y trabajos en segundo plano, con el
+        panel «Shells y trabajos» para ver su salida y detenerlos
+      * Navegador interno headless aislado por chat (`dsh-browser`) con panel en vivo
+      * Office integrado (`dsh-office`: Word, Excel y PowerPoint en vivo)
+      * Listado, búsqueda y lectura de archivos de Google Drive para escritorio (`dsh-drive`)
+      * Widgets HTML/SVG aislados (`show_widget`) y apertura de paneles (`show_pane`)
+      * Sesiones entre chats (`start_session`, `list_sessions`, `send_session_message`, `search_sessions`)
+      * Reglas de permisos (`dsh-permission-rules`, `/allow`, `/ask`, `/deny`, `/rules`)
+      * Puntos de restauración y revisión de cambios (`dsh-checkpoints`, `dsh-diff-review`, `dsh-git-worktree`)
+      * Compatibilidad con skills y comandos `.claude/` (`dsh-workspace-compat`)
+      * Barra de acciones sobre el texto seleccionado del chat (citar en el composer o abrir
+        un chat lateral con la cita) y llamadas seguidas agrupadas en una tarjeta con resumen
+      * Skills preinstaladas: `antislop` (UI, código, prosa, accesibilidad, contraste) y `thermos`
+
+  El paquete incluye `pnpm-lock.yaml`: la instalación usa exactamente las versiones que ya
+  se probaron en este perfil, en vez de resolver versiones nuevas al instalar.
+  El host DSH (0.2.x) se instala DENTRO del perfil (`node_modules\@deepseek-ai\dsh`):
+  no hace falta instalar `@deepseek-ai/dsh` global, y si ya tienes uno no se toca.
+
+------------------------------------------------------------------------
+  1. INSTALACIÓN AUTOMÁTICA (recomendada)
+------------------------------------------------------------------------
+  1. Descomprime todo este ZIP en cualquier carpeta.
+  2. Haz clic derecho sobre `INSTALAR.ps1` -> "Ejecutar con PowerShell"
+     (o abre PowerShell en esta carpeta y ejecuta):
+
+       powershell -ExecutionPolicy Bypass -File .\INSTALAR.ps1
+
+  El instalador:
+    - Verifica Node.js (22 o más nuevo) y pnpm (si falta, lo instala con `npm install -g pnpm`)
+    - Copia el perfil a `%USERPROFILE%\.dsh\profiles\web` (si ya existía, lo mueve a
+      `web.respaldo-<fecha>`)
+    - Ajusta las rutas a tu usuario de Windows y a tu ejecutable de Python
+    - Instala el host DSH y enlaza los paquetes locales con `pnpm install --frozen-lockfile`
+      (con `pnpm-lock.yaml`, sin subir versiones; necesita Internet)
+    - Descarga y verifica por SHA-256 los motores Office (WordCraft, GridCraft,
+      DeckCraft) y Cline CLI
+    - Crea los accesos directos en el Escritorio (`CLDESH` y `CLDESH (acceso total)`)
+    - Comprueba con el host del perfil que el perfil y el preset carguen sin errores
+
+  Opciones del instalador:
+    - `-SinOffice`: omite la descarga de WordCraft/GridCraft/DeckCraft
+    - `-SinCline`: omite la descarga de Cline CLI
+    - `-SinAccesoDirecto`: no crea accesos directos en el Escritorio
+
+------------------------------------------------------------------------
+  2. CONFIGURAR TUS CUENTAS (no vienen incluidas por seguridad)
+------------------------------------------------------------------------
+  El paquete NO incluye claves, sesiones ni datos de quien lo armó. Configura lo que uses:
+
+  A) Dentro de CLDESH -> Ajustes -> Modelos (o el botón «Proveedores» de la barra lateral):
+     - Conecta tus cuentas o carga las API keys de los proveedores que utilices.
+
+  B) Agentes nativos por suscripción (opcionales):
+     - Claude Code:
+         npm install -g @anthropic-ai/claude-code
+         claude login
+     - OpenAI Codex:
+         npm install -g @openai/codex
+         codex login
+
+  C) Variables de entorno opcionales (PowerShell):
+     - Gemini directo (AI Studio):
+         [Environment]::SetEnvironmentVariable('GEMINI_API_KEY', 'AIza...', 'User')
+     - Zenmux:
+         [Environment]::SetEnvironmentVariable('ZENMUX_API_KEY', 'sk-...', 'User')
+     - Gemini por Vertex AI: el id de TU proyecto de Google Cloud
+         [Environment]::SetEnvironmentVariable('GOOGLE_CLOUD_PROJECT', 'tu-proyecto', 'User')
+     - Cortar subagentes que se quedan sin avanzar (apagado por defecto; en milisegundos).
+       Ojo: un subagente que espera un comando largo también cuenta como detenido.
+         [Environment]::SetEnvironmentVariable('DSH_SUBAGENT_INACTIVITY_MS', '600000', 'User')
+
+------------------------------------------------------------------------
+  3. ARRANCAR CLDESH
+------------------------------------------------------------------------
+  Usa el acceso directo `CLDESH` del Escritorio o ejecuta:
+
+    powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.dsh\profiles\web\Start-MultiAgent.ps1"
+
+  Primer arranque:
+    - La primera vez aparece un aviso de pruebas internas del host DSH, en inglés:
+      pulsa el botón «Continue» para entrar.
+    - La interfaz arranca en inglés: el español NO se activa solo. Elígelo en
+      Ajustes -> General -> Idioma -> «Español».
+    - Después configura tus cuentas (apartado 2).
+
+  Los dos accesos directos:
+    - `CLDESH`: modo normal (sandbox `workspace-write`). Los agentes escriben solo dentro
+      de la carpeta del proyecto y te piden aprobación cuando necesitan salir de ese
+      límite. Úsalo por defecto.
+    - `CLDESH (acceso total)`: arranca con DSH_PERMISSION_MODE=danger-full-access.
+      Los agentes trabajan SIN sandbox y SIN pedir aprobación: pueden leer, escribir y
+      ejecutar en todo tu equipo. Úsalo solo cuando sepas lo que le pediste.
+    - Los dos usan el mismo perfil y los mismos chats, y no pueden estar abiertos a la
+      vez. Si abres uno con el otro ya abierto, el lanzador pregunta si reiniciarlo en el
+      modo pedido (la respuesta en curso de un chat se corta); si no sabe con qué modo
+      arrancó, abre el que ya está. Para volver al modo normal,
+      cierra CLDESH desde el icono de la bandeja («Cerrar CLDESH y salir») y abre `CLDESH`.
+
+  Guía completa de uso y comportamiento de agentes:
+    %USERPROFILE%\.dsh\profiles\web\GUIA-MULTIAGENTE.md
+    %USERPROFILE%\.dsh\profiles\web\AGENTS.md
+
+------------------------------------------------------------------------
+  4. SI ALGO FALLA
+------------------------------------------------------------------------
+  - «La ejecución de scripts está deshabilitada»: ejecuta el instalador con
+      powershell -ExecutionPolicy Bypass -File .\INSTALAR.ps1
+  - Node.js viejo: instala Node 22 LTS desde https://nodejs.org y vuelve a correr el instalador.
+  - Falla `pnpm install`: revisa la conexión a Internet y vuelve a correr el instalador
+    (mueve otra vez el perfil anterior a `web.respaldo-<fecha>`, no lo borra).
+  - El puerto 3080 está ocupado por otro programa: arranca en otro puerto con
+      powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.dsh\profiles\web\Start-MultiAgent.ps1" -Port 3090
+  - La página muestra «Failed to load plugins»: el modo seguro recarga sin el plugin que
+    falló y te avisa cuál fue; al reiniciar CLDESH se vuelve a intentar lo normal.
+  - Registro del arranque por acceso directo: `%LOCALAPPDATA%\dsh-cldesh\dsh.log`.
+  - Volver al perfil anterior: cierra CLDESH, borra `%USERPROFILE%\.dsh\profiles\web` y
+    renombra `web.respaldo-<fecha>` a `web`.
+
+------------------------------------------------------------------------
+  5. DESINSTALAR
+------------------------------------------------------------------------
+  1. Cierra CLDESH.
+  2. Borra los accesos directos `CLDESH` y `CLDESH (acceso total)` del Escritorio.
+  3. Borra la carpeta `%USERPROFILE%\.dsh\profiles\web` (y los `web.respaldo-*` que no quieras).
+  Tus chats y ajustes viven en `%USERPROFILE%\.dsh` (carpetas `sessions`, `storages` y
+  `settings.yaml`): bórralos solo si ya no los quieres.

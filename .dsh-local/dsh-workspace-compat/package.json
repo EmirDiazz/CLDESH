@@ -1,0 +1,23 @@
+{
+  "name": "dsh-workspace-compat",
+  "version": "0.1.0-local",
+  "description": "Carga las skills y los comandos de proyectos de Claude Code (.claude/skills y .claude/commands).",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.2"
+  }
+}

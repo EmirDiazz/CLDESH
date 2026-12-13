@@ -1,0 +1,122 @@
+# Rows appended to the multi-agent preset's plugin list by
+# scripts/build-multi-agent.mjs. The host already owns the `subagents` service,
+# its `spawn` in-process provider, and the native providers named below.
+#
+# DSH-loop agents on fixed API routes. Gemini and Claude go through Zenmux,
+# whose key is configured; `subagent` can still pick google/gemini-4-argon
+# once GEMINI_API_KEY exists.
+- id: tool-subagent-gemini
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Delegate to Gemini 3.1 Pro (google/gemini-3.1-pro-preview via Zenmux API) running on the DSH agent loop with this preset''s tools.'
+    provider: spawn
+    toolName: subagent_gemini
+    backgroundMode: continuable
+    agentOptions:
+      provider: zenmux
+      model: google/gemini-3.1-pro-preview
+    maxDepth: 3
+- id: tool-subagent-claude-api
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Delegate to Claude Opus 5 (anthropic/claude-opus-5 via Zenmux API, billed per token) running on the DSH agent loop with this preset''s tools.'
+    provider: spawn
+    toolName: subagent_claude_api
+    backgroundMode: continuable
+    agentOptions:
+      provider: zenmux
+      model: anthropic/claude-opus-5
+    maxDepth: 3
+# Native one-shot sessions with a pinned model (providers in dsh-native-agents).
+- id: tool-subagent-codex-sol
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Delegate to Codex with model gpt-5.6-sol (official CLI, ChatGPT subscription).'
+    provider: codex-sol
+    toolName: subagent_codex_sol
+    backgroundMode: one-shot
+    maxDepth: provider-managed
+- id: tool-subagent-codex-luna
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Delegate to Codex with model gpt-5.6-luna (official CLI, ChatGPT subscription; the cheap, fast Codex route).'
+    provider: codex-luna
+    toolName: subagent_codex_luna
+    backgroundMode: one-shot
+    maxDepth: provider-managed
+- id: tool-subagent-claude-opus
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Delegate to Claude Code with Claude Opus 5.5 (official CLI, Claude subscription; the most capable and most expensive route: ask the human first unless they named it).'
+    provider: claude-opus
+    toolName: subagent_claude_opus
+    backgroundMode: one-shot
+    maxDepth: provider-managed
+- id: tool-subagent-claude-sonnet
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Delegate to Claude Code with Claude Sonnet 5.5 (official CLI, Claude subscription).'
+    provider: claude-sonnet
+    toolName: subagent_claude_sonnet
+    backgroundMode: one-shot
+    maxDepth: provider-managed
+- id: tool-subagent-claude-haiku
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Delegate to Claude Code with Claude Haiku 5.5 (official CLI, Claude subscription; the cheap, fast Claude route).'
+    provider: claude-haiku
+    toolName: subagent_claude_haiku
+    backgroundMode: one-shot
+    maxDepth: provider-managed
+- id: tool-subagent-claude-fable
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Delegate to Claude Code with Claude Fable 5.1 (official CLI, Claude subscription).'
+    provider: claude-fable
+    toolName: subagent_claude_fable
+    backgroundMode: one-shot
+    maxDepth: provider-managed
+# Typed, read-only subagents: the tool allowlist is enforced by the runtime, not by the prompt.
+- id: tool-subagent-explore
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Read-only explorer on this agent''s model: finds code or facts with read, grep, glob and web tools and returns file:line references. It cannot edit or run commands.'
+    provider: spawn
+    toolName: subagent_explore
+    backgroundMode: continuable
+    persona: You are a read-only explorer. Find the code or facts asked for, cite file:line, and return a short factual summary. Do not edit anything.
+    toolFilter:
+      allow: [read, grep, glob, web_fetch, web_search]
+    maxDepth: 3
+- id: tool-subagent-plan
+  name: dsh-extra-tools/subagent
+  config:
+    summary: 'Read-only planner on this agent''s model: reads the relevant code and returns an ordered plan with files to change, risks and tests. It cannot edit or run commands.'
+    provider: spawn
+    toolName: subagent_plan
+    backgroundMode: continuable
+    persona: You are a planner. Read the relevant code and return a concrete, ordered plan with files to change, risks, and tests. Do not edit anything.
+    toolFilter:
+      allow: [read, grep, glob, web_fetch, web_search]
+    maxDepth: 3
+
+# Filas manuales de `dsh-extra-tools` (22/10/2026). Estaban SOLO en el preset vivo, así que una
+# reconstrucción con scripts/build-multi-agent.mjs las borraba: se perdían las descripciones
+# mejoradas de read/write/edit, el grep nuevo con runRipgrep y la extracción web con river.
+# `tool-fs-search` y `tool-web` llevan config propio; copiarla acá es lo que hace que el rebuild
+# respete el comportamiento verificado del perfil.
+- id: tool-fs
+  name: dsh-extra-tools/fs
+- id: tool-fs-search
+  name: dsh-extra-tools/search
+  config:
+    sampleOverCapGlobResults: false
+- id: tool-web
+  name: dsh-extra-tools/web
+  config:
+    fetch: true
+    searchTimeoutMs: 60000
+    maxPageChars: 40000
+    extractModel:
+      provider: river
+      model: deepseek-ai/DeepSeek-V4.1-Flash-1017

@@ -1,0 +1,10 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Los parches se verifican por hash SHA-256 en pnpm-lock.yaml: Git no debe
+# alterar sus bytes (ni fines de línea) en ningún checkout.
+*.patch -text
+patches/** -text
+
+# Scripts de PowerShell: CRLF en Windows (PowerShell 5.1).
+*.ps1 text eol=crlf

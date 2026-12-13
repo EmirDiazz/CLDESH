@@ -1,0 +1,15 @@
+{
+  "name": "dsh-safe-mode",
+  "version": "0.1.0-local",
+  "description": "Si un plugin impide cargar la interfaz, recarga sin él y avisa.",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

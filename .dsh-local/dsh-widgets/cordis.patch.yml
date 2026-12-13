@@ -1,0 +1,5 @@
+# Visualizaciones en el chat (show_widget): plano HOST, registra la herramienta en cada chat al crearse
+# (como dsh-office). El dibujo lo hace lib/client.js en un iframe aislado.
+- insert:
+    - id: dsh-widgets
+      name: dsh-widgets

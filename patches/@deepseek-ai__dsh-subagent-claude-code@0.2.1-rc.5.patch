@@ -1,0 +1,65 @@
+diff --git a/lib/index.js b/lib/index.js
+index c502fa0..c017ec6 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -137,6 +137,17 @@ const CLAUDE_CODE_PERMISSION_MODES = [
+ /** Safe default for unattended Claude Code runs. */
+ const DEFAULT_CLAUDE_CODE_PERMISSION_MODE = "dontAsk";
+ const SUPPORTED_UNATTENDED_DIALOG_KINDS = ["refusal_fallback_prompt"];
++function sanitizeSdkDetail(raw) {
++	if (typeof raw !== "string") return void 0;
++	const cleaned = raw
++		.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")
++		.replace(/\b(https?:\/\/)[^\s/@]+(?::[^\s/@]*)?@/gi, "$1[REDACTED]@")
++		.replace(/((?:["']?)\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|id[_-]?token|token|client[_-]?secret|secret|password|passwd|authorization|proxy-authorization)(?:["']?)\s*[:=]\s*)(?:"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|[^\r\n]+)/gi, "$1[REDACTED]")
++		.replace(/\b(?:sk-ant-[A-Za-z0-9_-]+|sk-[A-Za-z0-9_-]{12,}|(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\b/gi, "[REDACTED]")
++		.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ")
++		.replace(/\s+/g, " ").trim();
++	return cleaned.length === 0 ? void 0 : cleaned.slice(0, 300);
++}
+ function failureDiagnostic(facts) {
+ 	const fields = [
+ 		"product: Claude Code",
+@@ -147,6 +158,8 @@ function failureDiagnostic(facts) {
+ 	if (exitCode !== null && exitCode !== void 0) fields.push(`exit code: ${exitCode}`);
+ 	const signal = facts.outcome?.signal;
+ 	if (signal !== null && signal !== void 0) fields.push(`signal: ${signal}`);
++	const detail = facts.detail; // Already sanitized at the SDK boundary; preserve separate diagnostics.
++	if (detail !== void 0) fields.push(`detail: ${detail}`);
+ 	return `Product subagent failure (${fields.join("; ")})`;
+ }
+ var ClaudeCodeFailure = class extends Error {
+@@ -209,18 +222,18 @@ function textTask(prompt) {
+ * @returns exact final text for a successful, non-error result.
+ */
+ function successfulResult(message) {
+-	if (message.subtype !== "success") {
+-		const category = sdkFailureCategory(message.subtype);
+-		const detail = category === "unknown" ? void 0 : message.errors.join("; ");
++	const rawDetail = typeof message?.result === "string" && message.result.trim().length > 0
++		? message.result
++		: Array.isArray(message?.errors) ? message.errors.filter((error) => typeof error === "string").join("\n") : void 0;
++	const detail = sanitizeSdkDetail(rawDetail);
++	const category = message?.subtype !== "success" ? sdkFailureCategory(message?.subtype) : "invalid-result";
++	if (message?.subtype !== "success" || message.is_error || typeof message.result !== "string" || message.result.trim().length === 0) {
+ 		throw new ClaudeCodeFailure({
+ 			stage: "query-run",
+-			category
+-		}, detail === void 0 || detail.length === 0 ? void 0 : new Error(detail));
++			category,
++			...(detail === void 0 ? {} : { detail })
++		}, detail === void 0 ? void 0 : new Error(detail));
+ 	}
+-	if (message.is_error || message.result.trim().length === 0) throw new ClaudeCodeFailure({
+-		stage: "query-run",
+-		category: "invalid-result"
+-	});
+ 	return message.result;
+ }
+ /**
+@@ -551,4 +564,4 @@ function apply(ctx, config) {
+ 	ctx.subagents.registerProvider(new ClaudeCodeProvider(resolved.providerName, ctx, resolved));
+ }
+ //#endregion
+-export { Config, apply, inject, name };
++export { Config, apply, inject, name, sanitizeSdkDetail, successfulResult };

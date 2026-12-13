@@ -1,0 +1,35 @@
+{
+  "name": "dsh-office",
+  "version": "0.1.0-local",
+  "description": "Word, Excel y PowerPoint en el chat con panel editable (WordCraft, GridCraft y DeckCraft).",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./catalog": "./lib/catalog.js",
+    "./targets": "./lib/targets.js",
+    "./extract": "./lib/extract.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@deepseek-ai/dsh-tools": "0.2.1-rc.5",
+    "@deepseek-ai/schemastery": "~3.18.5"
+  }
+}

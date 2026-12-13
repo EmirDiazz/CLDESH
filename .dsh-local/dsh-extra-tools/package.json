@@ -1,0 +1,55 @@
+{
+  "name": "dsh-extra-tools",
+  "version": "0.2.0-local",
+  "description": "Herramientas ampliadas: lectura y edición, búsqueda, shell persistente, web, subagentes y modo plan.",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./notebook": "./lib/notebook.js",
+    "./search": "./lib/search.js",
+    "./pwsh": "./lib/pwsh.js",
+    "./web": "./lib/web.js",
+    "./fs": "./lib/fs.js",
+    "./subagent": "./lib/subagent.js",
+    "./title": "./lib/title.js",
+    "./deferred": "./lib/deferred.js",
+    "./compaction": "./lib/compaction.js",
+    "./jobs": "./lib/jobs.js",
+    "./gaps": "./lib/tool-gaps-panel.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@deepseek-ai/dsh-tools": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-tool-fs-search": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-tool-pwsh": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-tool-pwsh-persistent": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-tool-web": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-tool-fs": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-tool-subagent": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-timeout": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-compaction-basic": "0.2.1-rc.5"
+  }
+}

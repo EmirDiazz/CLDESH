@@ -1,0 +1,6 @@
+# Google Drive para escritorio como herramientas drive_* (plano HOST, como dsh-office): registra las
+# herramientas en cada chat al crearse, su control en tools/pre-execute (reglas + confirmación) y /drive.
+# Escritura apagada por defecto (writes: false). Las raíces extra van en Ajustes → Plugins → dsh-drive.
+- insert:
+    - id: dsh-drive
+      name: dsh-drive

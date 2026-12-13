@@ -1,0 +1,3 @@
+name: Multiagente
+description: Agente completo con archivos, PowerShell, búsqueda, Skills, MCP, trabajos y subagentes. Delegación nativa a Claude Code (nativo/Opus/Sonnet/Haiku) y Codex (Astra/Sol/Luna), agentes API (Gemini y Claude vía Zenmux) y cualquier ruta permitida con `subagent`.
+order: 0

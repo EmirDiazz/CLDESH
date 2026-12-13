@@ -1,0 +1,7 @@
+# WordCraft, GridCraft y DeckCraft (ArtCraft) dentro de DSH: herramientas word/excel/powerpoint para
+# cada chat y el panel que abre .docx/.xlsx/.pptx en la versión web de cada app. Plano HOST: registra
+# las herramientas en cada agente al crearse (como session-tools) y sus rutas HTTP en la conexión.
+# Las apps se instalan con scripts/install-craft.ps1 (quedan en .dsh-local/vendor/craft).
+- insert:
+    - id: dsh-office
+      name: dsh-office

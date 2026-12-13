@@ -1,0 +1,67 @@
+# Host providers only. The selected Agent Preset controls which agents may call them.
+# Native product settings select authentication, skills, MCP servers, and agents.
+#
+# Codex: the bundled runtime is pinned to codex-cli 0.153.4. Newer models chosen in
+# ~/.codex/config.toml by the Codex desktop app (e.g. gpt-6.1-sol) are rejected by
+# that runtime, so every Codex instance pins a model it accepts.
+#
+# Claude Code: the default instance follows native settings; the others pin the
+# explicit Claude 5.x model ids (the bundled 2.1.263 binary predates the 5.5 aliases). Authentication is the unmodified Claude Code binary's
+# own login. To bill a Console API key instead (Anthropic's recommended path for
+# harnesses built on the Agent SDK), define DSH_CLAUDE_CODE_API_KEY yourself before
+# starting DSH; it is passed to the child as ANTHROPIC_API_KEY. Never put the value here.
+- insert:
+    - id: subagent-codex
+      name: '@deepseek-ai/dsh-subagent-codex'
+      config:
+        permissionMode: approve-for-me
+        model: gpt-6-astra
+    - id: subagent-codex-sol
+      name: '@deepseek-ai/dsh-subagent-codex'
+      config:
+        providerName: codex-sol
+        permissionMode: approve-for-me
+        model: gpt-5.6-sol
+    - id: subagent-codex-luna
+      name: '@deepseek-ai/dsh-subagent-codex'
+      config:
+        providerName: codex-luna
+        permissionMode: approve-for-me
+        model: gpt-5.6-luna
+    # Instancia por defecto: lleva model explícito (el mismo de la fila Sonnet)
+    # porque readPins descarta filas sin model y el guard la negaba como
+    # Unpinned. Sin este pin, subagent_claude_code queda sin delegación.
+    - id: subagent-claude-code
+      name: '@deepseek-ai/dsh-subagent-claude-code'
+      config:
+        permissionMode: auto
+        model: claude-sonnet-5-5
+        env: !!js "process.env.DSH_CLAUDE_CODE_API_KEY ? { ANTHROPIC_API_KEY: process.env.DSH_CLAUDE_CODE_API_KEY } : {}"
+    - id: subagent-claude-opus
+      name: '@deepseek-ai/dsh-subagent-claude-code'
+      config:
+        providerName: claude-opus
+        permissionMode: auto
+        model: claude-opus-5-5
+        env: !!js "process.env.DSH_CLAUDE_CODE_API_KEY ? { ANTHROPIC_API_KEY: process.env.DSH_CLAUDE_CODE_API_KEY } : {}"
+    - id: subagent-claude-sonnet
+      name: '@deepseek-ai/dsh-subagent-claude-code'
+      config:
+        providerName: claude-sonnet
+        permissionMode: auto
+        model: claude-sonnet-5-5
+        env: !!js "process.env.DSH_CLAUDE_CODE_API_KEY ? { ANTHROPIC_API_KEY: process.env.DSH_CLAUDE_CODE_API_KEY } : {}"
+    - id: subagent-claude-haiku
+      name: '@deepseek-ai/dsh-subagent-claude-code'
+      config:
+        providerName: claude-haiku
+        permissionMode: auto
+        model: claude-haiku-5-5
+        env: !!js "process.env.DSH_CLAUDE_CODE_API_KEY ? { ANTHROPIC_API_KEY: process.env.DSH_CLAUDE_CODE_API_KEY } : {}"
+    - id: subagent-claude-fable
+      name: '@deepseek-ai/dsh-subagent-claude-code'
+      config:
+        providerName: claude-fable
+        permissionMode: auto
+        model: claude-fable-5-1
+        env: !!js "process.env.DSH_CLAUDE_CODE_API_KEY ? { ANTHROPIC_API_KEY: process.env.DSH_CLAUDE_CODE_API_KEY } : {}"

@@ -1,0 +1,15 @@
+{
+  "name": "dsh-opencode-models",
+  "version": "0.1.0-local",
+  "description": "Los modelos gratuitos de OpenCode como modelos de chat de CLDESH (proveedor «OpenCode gratis»).",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./server": "./lib/server.js",
+    "./transcript": "./lib/transcript.js",
+    "./adapter": "./lib/adapter.js",
+    "./package.json": "./package.json"
+  }
+}

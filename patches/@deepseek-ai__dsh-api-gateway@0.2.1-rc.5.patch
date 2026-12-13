@@ -1,0 +1,43 @@
+diff --git a/lib/client.browser.js b/lib/client.browser.js
+--- a/lib/client.browser.js
++++ b/lib/client.browser.js
+@@ -555,15 +555,20 @@
+ 						this.lost(socket, error);
+ 						if (socket.readyState < 2) socket.close();
+ 					};
+-					const closed = () => {
++					const closed = (event) => {
+ 						socket.removeEventListener("open", opened);
+ 						socket.removeEventListener("error", failed);
+ 						socket.removeEventListener("message", received);
++						const code = Number.isInteger(event?.code) ? event.code : null;
++						const wasClean = event?.wasClean === true;
++						if (!settled || this.socket === socket || this.socket === void 0)
++							console.warn("[api-gateway] WebSocket cerrado", { code, wasClean, beforeOpen: !settled });
++						const closeDetails = code === null ? "" : ` (code ${code}, clean ${wasClean})`;
+ 						if (!settled) {
+-							rejectCandidate(new RemoteStreamCarrierError("api gateway: Remote stream WebSocket closed before opening"));
++							rejectCandidate(new RemoteStreamCarrierError("api gateway: Remote stream WebSocket closed before opening" + closeDetails));
+ 							return;
+ 						}
+-						this.lost(socket);
++						this.lost(socket, new RemoteStreamCarrierError("api gateway: Remote stream WebSocket closed" + closeDetails));
+ 					};
+ 					const received = (event) => {
+ 						this.receive(socket, event.data);
+@@ -863,8 +868,14 @@
+ 					for (const controller of active.values()) controller.abort(/* @__PURE__ */ new Error("client api: Remote event generation ended"));
+ 					await Promise.allSettled(tasks);
+ 				}
+-				if (failed.signal.aborted) throw toError(failed.signal.reason, "client api: Remote event result delivery failed");
++				if (failed.signal.aborted) {
++					console.warn("[api-gateway] Falló la entrega de un resultado del canal de eventos");
++					throw toError(failed.signal.reason, "client api: Remote event result delivery failed");
++				}
+ 				if (signal.aborted) return;
++				if (!(streamError instanceof RemoteStreamCarrierError)) {
++					console.warn("[api-gateway] Terminó el canal de eventos sin un error de WebSocket", { failed: streamFailed });
++				}
+ 				if (streamFailed) throw streamError;
+ 				throw new Error("client api: forwarded Remote event stream ended unexpectedly");
+ 			}

@@ -1,0 +1,9 @@
+{
+  "version": "3.0.73",
+  "package": "@cline/cli-windows-x64",
+  "integrity": "sha512-tV9aojQDpEXBRGHAhnBhXFuIpFZXx9eDPm/PADNAwJb8sUdqJX0YPPkaOKe1Sj1NmyyYTBeSYk91W44g6Yif6w==",
+  "binarySha256": "ebf74e8bb04a99d0098ccc446f9b11cf50e6c6ff994c4d1e87aa57e22bd8e051",
+  "license": "Apache-2.0",
+  "licenseUrl": "https://github.com/cline/cline/blob/main/LICENSE",
+  "docsUrl": "https://docs.cline.bot/usage/acp"
+}

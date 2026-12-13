@@ -1,0 +1,6 @@
+# Herramientas de chats entre sí (start_session, list_sessions, send_session_message).
+# Plano HOST: necesitan `agents.create`/`agents.resume` sin dueño, para que el chat nuevo sea
+# un chat de primer nivel (como /fork) y no un subagente del que lo pidió.
+- insert:
+    - id: session-tools
+      name: dsh-session-tools

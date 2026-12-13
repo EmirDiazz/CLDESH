@@ -1,0 +1,21 @@
+{
+  "name": "vercel-react-best-practices",
+  "repository": "https://github.com/vercel-labs/agent-skills",
+  "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+  "sourcePath": "skills/react-best-practices",
+  "license": "MIT",
+  "installedAt": "2026-11-26",
+  "localChanges": [
+    "Omitted compiled AGENTS.md and README.md to preserve progressive disclosure via rules/*.md and avoid duplicate context bloat.",
+    "Removed trailing pointer to omitted AGENTS.md in SKILL.md."
+  ],
+  "upstreamSha256": {
+    "SKILL.md": "3286ace648b4d740317b9c1cb7fbd38600eaacc62a8b57ea5e06fd2992b5582e",
+    "metadata.json": "1874ee16ee8ec9be9058dd31e0be60f9117ae1ac33986b258bac3923b5dd395f"
+  },
+  "ruleCount": 72,
+  "installedSha256": {
+    "SKILL.md": "8296cff02940e54073e6f781f6f2b927f4f88eb219019d9ce17de1d8977f2743",
+    "metadata.json": "1874ee16ee8ec9be9058dd31e0be60f9117ae1ac33986b258bac3923b5dd395f"
+  }
+}

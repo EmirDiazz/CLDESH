@@ -1,0 +1,65 @@
+{
+  "name": "dsh-subagent-routing",
+  "version": "0.1.0",
+  "description": "Rutas de subagentes por modelo, permisos de anidado y comandos /status, /cost, /context y /fork.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./tools": "./lib/tool.js",
+    "./wait-agent": "./lib/wait-agent.js",
+    "./lifecycle": "./lib/lifecycle.js",
+    "./control-plane": "./lib/control-plane.js",
+    "./slash-commands": "./lib/slash-commands.js",
+    "./usage-accounting": "./lib/usage-accounting.js",
+    "./context-metrics": "./lib/context-metrics.js",
+    "./session-fork": "./lib/session-fork.js",
+    "./skills-discovery": "./lib/skills-discovery.js",
+    "./workspace-tools": "./lib/workspace-tools.js",
+    "./task-board": "./lib/task-board.js",
+    "./worktrees": "./lib/worktrees.js",
+    "./monitor-output": "./lib/monitor-output.js",
+    "./native-resume": "./lib/native-resume.js",
+    "./cross-review": "./lib/cross-review.js",
+    "./delete-route": "./lib/delete-route.js",
+    "./tools-f4": "./lib/tools-f4.js",
+    "./commands-f7-f9": "./lib/commands-f7-f9.js",
+    "./fusion-f8-f10": "./lib/fusion-f8-f10.js",
+    "./bridge-model-policy": "./lib/bridge-model-policy.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-connection"
+      ]
+    }
+  },
+  "dependencies": {
+    "dsh-provider-logos": "link:../dsh-provider-logos"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@deepseek-ai/cosmokit": "^1.8.6",
+    "@deepseek-ai/dsh-tools": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-scope": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-subagent": "0.2.1-rc.5",
+    "@deepseek-ai/schemastery": "~3.18.5"
+  }
+}

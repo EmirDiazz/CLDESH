@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/storytold",
+  "apps": {
+    "wordcraft": { "version": "0.10.0", "label": "WordCraft", "office": "Word", "extensions": ["docx", "odt", "rtf"] },
+    "gridcraft": { "version": "0.11.1", "label": "GridCraft", "office": "Excel", "extensions": ["xlsx", "csv", "tsv", "ods"] },
+    "deckcraft": { "version": "0.10.0", "label": "DeckCraft", "office": "PowerPoint", "extensions": ["pptx"] }
+  }
+}

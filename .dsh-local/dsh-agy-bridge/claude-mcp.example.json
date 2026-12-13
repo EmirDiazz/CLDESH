@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "dsh": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["{{USERPROFILE_JSON}}\\.dsh\\profiles\\web\\.dsh-local\\dsh-agy-bridge\\server.mjs"],
+      "env": {
+        "DSH_WEB_URL": "http://127.0.0.1:3080"
+      }
+    }
+  }
+}

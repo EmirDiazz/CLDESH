@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-model-fallback
+      name: dsh-model-fallback

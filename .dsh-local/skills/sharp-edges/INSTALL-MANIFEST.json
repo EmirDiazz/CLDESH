@@ -1,0 +1,40 @@
+{
+  "name": "sharp-edges",
+  "repository": "https://github.com/trailofbits/skills",
+  "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+  "sourcePath": "plugins/sharp-edges/skills/sharp-edges",
+  "author": "Trail of Bits",
+  "license": "CC-BY-SA-4.0",
+  "licenseFile": "LICENSE",
+  "installedAt": "2026-11-26",
+  "localChanges": [
+    "Added disable-model-invocation: true so security audits run on explicit user request.",
+    "Removed Claude-specific allowed-tools header and agents/openai.yaml.",
+    "Replaced sharp-edges-analyzer agent reference with CLDESH tools (read, grep, glob, subagent_explore, report_findings)."
+  ],
+  "upstreamSha256": {
+    "LICENSE": "fcc8a87920214067b4f9f81aceec79d4593e70184c25fe81f0e880ab30347856",
+    "SKILL.md": "3e2d2c7137a4c2920b8c6ba966599cb023bd9cd2897f2444fe1027ef49f68fa4"
+  },
+  "installedSha256": {
+    "assets/trail-of-bits-mark.svg": "471d8587dce637c2603fa29b91aa73a6b5414bfd109cf38d1262c712213703cb",
+    "LICENSE": "fcc8a87920214067b4f9f81aceec79d4593e70184c25fe81f0e880ab30347856",
+    "references/auth-patterns.md": "82c8a34b333569b7a959b1c89588f7f4f35694791e94c2572785347f0f684c15",
+    "references/case-studies.md": "c37a26a9ef07b5a2f8d05ad2aab200c6c3edcb0b4092150b44d06ac7c40a29f5",
+    "references/config-patterns.md": "a083a3d8a04dc6c1758fc9ba069df388525c67c46d562ae47e3d99dd47228961",
+    "references/crypto-apis.md": "68ce266af1344f46de3ac2b21db7c3e8e9193dc6edb23ef723cbed9aa5439fa7",
+    "references/lang-c.md": "a20e264fbd276ce69706b89540bac5caeb0e4d058aff0028fb765a979bbaf8d2",
+    "references/lang-csharp.md": "e5d27a9b5c224455679b55873c6d5529ea9e85483a064fa0f22be64523240eb3",
+    "references/lang-go.md": "0f7b5041258db8dffe4e32ba874fbd12f20e4cc034089a6cef3f87906d9f1912",
+    "references/lang-java.md": "d6933c64f24d3d74ef6dcd09b64212f0d20cd8165bc940a6996355f3c82f121d",
+    "references/lang-javascript.md": "150899651fd15a8705b82a3900de0f9b8eea7fd27903e0e7e972b8e3f60adedd",
+    "references/lang-kotlin.md": "1bfde8d81258d8378dfb8ba4bd8b8012e7fae75cf0c3e8ea39ec4b3c23313f5f",
+    "references/lang-php.md": "c0db9d912d800f82295fc2ec06021e5719a274ff210d9100b6ae2b36d96dd597",
+    "references/lang-python.md": "e3c9e39cd61943d8a50d0ec5b9a7c23c6cf4e0ac0f59355b3d33dc92a68277d4",
+    "references/lang-ruby.md": "8e02eefda7997c7ac3bab158da1d2b35be11111af04591ca447f0d73450a1e52",
+    "references/lang-rust.md": "40d2ca013920d2d7e6c49cba8ff22553781175f8065a978b4ceb6d6fde89205d",
+    "references/lang-swift.md": "c1a4ebb1c3d5a67029b389d7cfeceaa460e22e324dfce7d8806a517138d13b47",
+    "references/language-specific.md": "dda9c1fc177c23d6b94f2e0f525bcea326ca933bbb9c32f8c25fabfea9065b62",
+    "SKILL.md": "23f2b58763c99d6df872c4fd62a8e45c683b02cd7d46f80d85bf3672b4b2244e"
+  }
+}

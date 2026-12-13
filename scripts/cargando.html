@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es" data-etapa="proceso">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Abriendo CLDESH…</title>
+<!--
+  Pantalla de carga del acceso directo (launch-dsh.ps1). La ventana se abre en el acto con esta página, en
+  vez de quedar sin nada (o en negro) mientras CLDESH arranca. El lanzador escribe en `dest` (un .js local)
+  la etapa real del arranque (`window.__dshEtapa`: proceso, puerto, token), el error (`window.__dshError` y
+  el final del registro en `window.__dshDetalle`) o el aviso de que ya abrió la ventana real
+  (`window.__dshAbierta`): con ese aviso esta página se cierra sola.
+  Esta página NUNCA navega a DSH: la cookie de DSH es SameSite=Strict y una navegación que empieza en
+  file:// no la manda en la redirección de `/?token=…` a `/`, así que DSH contestaba «authentication
+  required» aunque el token fuera bueno (reproducido en Chrome; abrir la ventana directo sí funciona).
+  Si el lanzador no escribe nada (se cayó), pasado `grace` desde que el puerto responde se avisa acá.
+  Parámetros: ?port=3080&dest=<file:///…/cargando-destino.js>&log=<registro de errores>&grace=<ms, 45000>
+              &perfil=<nombre>&modo=<normal|acceso total>&tipico=<segundos que suele tardar>
+  Tema: sigue al sistema; `&tema=claro|oscuro` lo fija (sirve para revisar los dos).
+-->
+<style>
+  /* Mismos tokens que el tema de la app (dsh-cldesh-ui): papel cálido, tinta casi negra, terracota. */
+  :root{--bg:#F5F4EF;--fg:#1F1E1D;--muted:#66655F;--line:#DEDBD2;--card:#FFFFFF;--accent:#B54F2F;--error:#BF4D43;--ok:#4C7A4F;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]){--bg:#262624;--fg:#F0EEE6;--muted:#9C9A92;--line:#3D3C38;--card:#30302E;--accent:#D97757;--error:#F08A76;--ok:#8DBF8F;color-scheme:dark}}
+  :root[data-tema="oscuro"]{--bg:#262624;--fg:#F0EEE6;--muted:#9C9A92;--line:#3D3C38;--card:#30302E;--accent:#D97757;--error:#F08A76;--ok:#8DBF8F;color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{min-height:100%;margin:0}
+  body{display:grid;place-items:center;min-height:100vh;padding:24px 16px;background:var(--bg);color:var(--fg);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{width:100%;max-width:440px;display:flex;flex-direction:column;gap:20px}
+  .marca{margin:0;font-size:30px;font-weight:650;letter-spacing:.02em;line-height:1}
+  .marca span{color:var(--accent)}
+  h1{margin:0;font-size:17px;font-weight:600}
+  .pasos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+  .paso{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:12px;color:var(--muted)}
+  .punto{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;line-height:1}
+  .paso[data-estado="hecho"]{color:var(--fg)}
+  .paso[data-estado="hecho"] .punto{border-color:var(--ok);color:var(--ok)}
+  .paso[data-estado="hecho"] .punto::before{content:"✓";font-weight:700}
+  .paso[data-estado="actual"]{color:var(--fg);font-weight:600}
+  .paso[data-estado="actual"] .punto{border-color:var(--line);border-top-color:var(--accent);animation:girar .8s linear infinite}
+  .tiempo{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+  .aviso{margin:0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px}
+  .aviso strong{display:block}
+  .aviso[hidden]{display:none}
+  .error{display:none;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--error);border-radius:12px;background:var(--card)}
+  .error h2{margin:0;font-size:16px;color:var(--error)}
+  .error p{margin:0}
+  .error pre{margin:0;max-height:180px;overflow:auto;padding:10px;border-radius:8px;background:var(--bg);font:12px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word}
+  .error pre:empty{display:none}
+  .error code{font:12.5px/1.4 var(--mono);overflow-wrap:anywhere}
+  .acciones{display:flex;flex-wrap:wrap;gap:8px}
+  .boton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);
+    background:transparent;color:var(--fg);font:inherit;font-weight:500;text-decoration:none;cursor:pointer}
+  .boton.primario{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+  .boton:hover{border-color:var(--muted)}
+  .boton:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  body.falla .pasos,body.falla .tiempo,body.falla #lento{display:none}
+  body.falla .error{display:flex}
+  body.lista .pasos,body.lista #lento{display:none}
+  @keyframes girar{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.paso[data-estado="actual"] .punto{animation:none;border-color:var(--accent)}}
+  @media (max-width:480px){.marca{font-size:26px}.acciones .boton{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<main>
+  <p class="marca" aria-hidden="true">CL<span>DE</span>SH</p>
+  <h1 id="titulo">Abriendo CLDESH…</h1>
+  <ol class="pasos" aria-label="Etapas del arranque">
+    <li class="paso" data-paso="proceso"><span class="punto" aria-hidden="true"></span><span>Arrancando el servidor</span></li>
+    <li class="paso" data-paso="puerto"><span class="punto" aria-hidden="true"></span><span>Cargando los complementos</span></li>
+    <li class="paso" data-paso="token"><span class="punto" aria-hidden="true"></span><span>Abriendo la ventana</span></li>
+  </ol>
+  <p class="tiempo"><span id="tiempo">0 s</span><span id="tipico"></span></p>
+  <p class="solo-lector" id="anuncio" aria-live="polite"></p>
+  <p class="aviso" id="lento" hidden>Está tardando más que de costumbre. Con la máquina ocupada puede llevar varios minutos; esta ventana sigue esperando.</p>
+  <p class="aviso" id="modo" hidden><strong>Modo acceso total</strong>Los agentes trabajan sin sandbox y sin pedir aprobación. Para volver al modo normal, cierra CLDESH desde la bandeja (Cerrar CLDESH y salir) y ábrelo con el acceso directo «CLDESH».</p>
+  <section class="error" role="alert" aria-labelledby="error-titulo">
+    <h2 id="error-titulo">CLDESH no respondió</h2>
+    <p id="error-texto">El servidor no terminó de arrancar.</p>
+    <pre id="error-detalle" aria-label="Final del registro"></pre>
+    <p id="error-log-wrap">Registro: <code id="error-log"></code></p>
+    <p id="error-paso">Para reintentar, abre CLDESH otra vez desde el acceso directo o la bandeja.</p>
+    <div class="acciones">
+      <a class="boton primario" id="abrir-log" href="#" target="_blank" rel="noopener">Abrir el registro</a>
+      <button class="boton" type="button" id="copiar">Copiar la ruta</button>
+      <button class="boton" type="button" id="cerrar">Cerrar esta ventana</button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const port = Number(params.get('port')) || 3080;
+  const dest = params.get('dest') || '';
+  const errorLog = params.get('log') || '';
+  const grace = Number(params.get('grace')) || 45000;
+  const typical = Number(params.get('tipico')) || 0;
+  const tema = params.get('tema');
+  if (tema === 'claro' || tema === 'oscuro') document.documentElement.dataset.tema = tema;
+  if (params.get('modo') === 'acceso total') document.getElementById('modo').hidden = false;
+  const started = Date.now();
+  // Un poco más que la espera del lanzador (300 s): el error lo da él, que sabe si CLDESH se cerró o sigue arrancando.
+  const LIMIT_MS = 330000;
+  const STAGES = ['proceso', 'puerto', 'token'];
+  const LABELS = { proceso: 'Arrancando el servidor', puerto: 'Cargando los complementos', token: 'Abriendo la ventana' };
+  const $ = (id) => document.getElementById(id);
+  const tiempo = $('tiempo');
+  let stage = 'proceso';
+  let serverUpAt = 0;
+  let leaving = false;
+  let stageSet = false;
+
+  if (typical > 0) $('tipico').textContent = ' · suele tardar unos ' + typical + ' s';
+  const setStage = (next) => {
+    // Solo avanza: un aviso viejo del lanzador o del sondeo no hace retroceder la etapa.
+    if (stageSet && STAGES.indexOf(next) <= STAGES.indexOf(stage)) return;
+    stageSet = true;
+    stage = next;
+    document.documentElement.dataset.etapa = stage;
+    const at = STAGES.indexOf(stage);
+    document.querySelectorAll('.paso').forEach((el) => {
+      const i = STAGES.indexOf(el.dataset.paso);
+      el.dataset.estado = i < at ? 'hecho' : i === at ? 'actual' : 'pendiente';
+      if (i === at) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+    });
+    $('anuncio').textContent = LABELS[stage];
+  };
+  setStage('proceso');
+
+  // El lanzador ya abrió la ventana real con el token: esta se cierra (Chrome lo permite porque su historial
+  // tiene una sola entrada). Si no puede, queda el aviso en lugar de las etapas.
+  const opened = () => {
+    if (leaving) return;
+    leaving = true;
+    $('titulo').textContent = 'CLDESH ya está abierto';
+    $('anuncio').textContent = 'Se abrió en otra ventana; puedes cerrar esta.';
+    tiempo.textContent = 'Se abrió en otra ventana; puedes cerrar esta.';
+    $('tipico').textContent = '';
+    document.body.classList.add('lista');
+    window.close();
+  };
+  const fail = (title, text, detail) => {
+    if (leaving) return;
+    leaving = true;
+    $('titulo').textContent = 'No se pudo abrir CLDESH';
+    $('error-titulo').textContent = title;
+    $('error-texto').textContent = text;
+    $('error-detalle').textContent = detail || '';
+    $('error-log').textContent = errorLog;
+    const link = $('abrir-log');
+    if (errorLog) link.href = 'file:///' + errorLog.replace(/\\/g, '/').replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/').replace(/^([A-Za-z])%3A/, '$1:');
+    else {
+      link.remove();
+      $('error-log-wrap').hidden = true;
+      $('copiar').hidden = true;
+    }
+    document.body.classList.add('falla');
+  };
+
+  $('copiar').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    let ok = false;
+    try { await navigator.clipboard.writeText(errorLog); ok = true; } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('error-log'));
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+    }
+    button.textContent = ok ? 'Ruta copiada' : 'Seleccionada: Ctrl+C para copiar';
+    setTimeout(() => { button.textContent = 'Copiar la ruta'; }, 2500);
+  });
+  $('cerrar').addEventListener('click', () => window.close());
+
+  // El lanzador escribe su estado en un .js local: se vuelve a leer con un <script> nuevo cada medio
+  // segundo (una página file:// no puede hacer fetch de otro archivo).
+  let probe = null;
+  const readDest = () => {
+    if (!dest) return;
+    if (probe) probe.remove();
+    probe = document.createElement('script');
+    probe.src = dest + (dest.includes('?') ? '&' : '?') + 't=' + Date.now();
+    probe.onload = () => {
+      if (typeof window.__dshError === 'string' && window.__dshError) fail('CLDESH no pudo arrancar', window.__dshError, typeof window.__dshDetalle === 'string' ? window.__dshDetalle : '');
+      else if (window.__dshAbierta === true) opened();
+      else if (STAGES.includes(window.__dshEtapa)) setStage(window.__dshEtapa);
+    };
+    probe.onerror = () => {}; // todavía no existe
+    document.head.appendChild(probe);
+  };
+  // ¿Ya contesta? Un fetch sin CORS resuelve en cuanto el servidor escucha (la respuesta no se lee).
+  const pingServer = () => {
+    fetch('http://127.0.0.1:' + port + '/', { mode: 'no-cors', cache: 'no-store' })
+      .then(() => { if (!serverUpAt) { serverUpAt = Date.now(); setStage('puerto'); } }, () => {});
+  };
+
+  const tick = () => {
+    if (leaving) return;
+    const elapsed = Date.now() - started;
+    tiempo.textContent = Math.round(elapsed / 1000) + ' s';
+    if (typical > 0 && elapsed > Math.max(30000, typical * 3000)) $('lento').hidden = false;
+    readDest();
+    pingServer();
+    // Responde y el lanzador no escribió nada en todo este tiempo (se cayó). Entrar desde acá no sirve (la
+    // cookie Strict no viaja desde file://): se pide abrirlo de nuevo, que ya encuentra a CLDESH arriba.
+    if (serverUpAt && Date.now() - serverUpAt > grace) return fail('CLDESH ya responde, pero no llegó la ventana', 'El lanzador dejó de avisar. Ábrelo otra vez desde el acceso directo o la bandeja: va a encontrar a CLDESH abierto.');
+    if (elapsed > LIMIT_MS) return fail('CLDESH no respondió', 'Pasaron ' + Math.round(LIMIT_MS / 1000) + ' s sin que el servidor contestara.');
+    setTimeout(tick, 500);
+  };
+  tick();
+})();
+</script>
+</body>
+</html>

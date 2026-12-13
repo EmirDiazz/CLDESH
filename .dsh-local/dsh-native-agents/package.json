@@ -1,0 +1,22 @@
+{
+  "name": "dsh-native-agents",
+  "version": "0.1.0",
+  "description": "Subagentes nativos de Claude Code y Codex por suscripción.",
+  "private": true,
+  "type": "module",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-subagent-claude-code": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-subagent-codex": "0.2.1-rc.5"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "verify:providers": "node test/verify-providers.mjs",
+    "verify:runtime": "node verify-runtime.mjs",
+    "verify:preset": "node verify-preset.mjs"
+  }
+}

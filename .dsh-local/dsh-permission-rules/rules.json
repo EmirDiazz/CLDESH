@@ -1,0 +1,195 @@
+{
+    "version":  1,
+    "rules":  [
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git push*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git * push*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git stash*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git * stash*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git reset --hard*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git * reset --hard*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git clean*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git * clean*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git checkout -- *"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "bash",
+                      "pattern":  "git restore *"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git push*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git * push*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git stash*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git * stash*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git reset --hard*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git * reset --hard*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git clean*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git * clean*"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git checkout -- *"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "pwsh",
+                      "pattern":  "git restore *"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "read",
+                      "pattern":  "**/storages/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "read",
+                      "pattern":  "**/.credentials.yaml"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "grep",
+                      "pattern":  "**/storages/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "grep",
+                      "pattern":  "**/.credentials.yaml"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "glob",
+                      "pattern":  "**/storages/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "glob",
+                      "pattern":  "**/.credentials.yaml"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "read",
+                      "pattern":  "**/.dsh/storages/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "read",
+                      "pattern":  "**/.dsh/sessions/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "read",
+                      "pattern":  "**/.dsh/settings.yaml"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "read",
+                      "pattern":  "**/.dsh/.credentials.yaml"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "grep",
+                      "pattern":  "**/.dsh/storages/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "grep",
+                      "pattern":  "**/.dsh/sessions/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "grep",
+                      "pattern":  "**/.dsh/settings.yaml"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "grep",
+                      "pattern":  "**/.dsh/.credentials.yaml"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "glob",
+                      "pattern":  "**/.dsh/storages/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "glob",
+                      "pattern":  "**/.dsh/sessions/**"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "glob",
+                      "pattern":  "**/.dsh/settings.yaml"
+                  },
+                  {
+                      "effect":  "deny",
+                      "tool":  "glob",
+                      "pattern":  "**/.dsh/.credentials.yaml"
+                  }
+              ]
+}

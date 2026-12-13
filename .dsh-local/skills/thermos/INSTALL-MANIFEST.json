@@ -1,0 +1,30 @@
+{
+  "name": "thermos",
+  "version": "1.0.0",
+  "source": "https://github.com/cursor/plugins/tree/99b609a72323b70204eab407c622f436e858e112/thermos",
+  "repository": "https://github.com/cursor/plugins",
+  "commit": "99b609a72323b70204eab407c622f436e858e112",
+  "license": "MIT",
+  "licenseFile": "LICENSE",
+  "adaptation": "Adapted thermos/SKILL.md and agents/* for CLDESH (DSH) subagent tools, explicit route authorization, non-Git fallback and report_findings; rubrics preserved verbatim.",
+  "upstreamSha256": {
+    "CHANGELOG.md": "fac57bf2d9382e40b85b0e818887c7ecddf520c5d93aaaaf5b4787c9e9a4abf9",
+    "LICENSE": "20a8168b1766bb40d27e168762cf2a6d9e83265f7aeb89c94924af80e9984130",
+    "README.md": "26fa4c2ccbb0453def8cd31b91146bb46c9523f42cc3640af14bf11049004a9b",
+    ".cursor-plugin/plugin.json": "48ce1fa09572a3fc7d1328e51018146a3238006befa20050db7413daef40ff4d",
+    "agents/thermo-nuclear-code-quality-review-subagent.md": "e27041327b9af981e15ade60fa9e2ec2a49e7ad4d3505e17237a280a81626813",
+    "agents/thermo-nuclear-review-subagent.md": "c9ba50f58ea6bbe858029f1fa2d39aa2b6974dbd4527218cd983f5ae4fd5fc8f",
+    "assets/logo.png": "4ef07273108e26afd81c30f837c90cc3a43cb0806955000f1ad777b080a04db0",
+    "skills/thermo-nuclear-code-quality-review/SKILL.md": "eebd81a6adc88ba5554b90e597b8e988130b98b17ba24b90af11ec241c0f6312",
+    "skills/thermo-nuclear-review/SKILL.md": "2894d0cc50e612fe6fe3bbb9297339d900ee7ccf8145a3ed4239a94eaa94815a",
+    "skills/thermos/SKILL.md": "8ec90169b80ec6ab9a964881b45b8b315d060d9e744d89673cf03be50d0a9f05"
+  },
+  "installedSha256": {
+    "thermos/LICENSE": "20a8168b1766bb40d27e168762cf2a6d9e83265f7aeb89c94924af80e9984130",
+    "thermos/SKILL.md": "f1d57dd750b343b4b3b108238012f96b18c8783a7308c7512deac2169d8288f4",
+    "thermos/agents/thermo-nuclear-review-subagent.md": "84b9e2595a04c96dbfc1cdb52b07068509d3ff91e372514c0835ee7e2612a23c",
+    "thermos/agents/thermo-nuclear-code-quality-review-subagent.md": "bd53adfc5ef326cbf52815f2a4a91c9be45e8776010d0ca36afb38ea449536d2",
+    "thermo-nuclear-review/SKILL.md": "5091011c4490932d40658ae958fb55b9aaca8e2bba5196860295ab945180e434",
+    "thermo-nuclear-code-quality-review/SKILL.md": "7faca08b51b643b2ddd0836f92af15574444024685dcc1e677dbbb39ae8c9e8f"
+  }
+}

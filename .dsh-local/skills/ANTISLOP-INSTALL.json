@@ -1,0 +1,59 @@
+{
+  "repository": "https://github.com/miqdadbadjuber/anti-slop",
+  "package": "antislop-ai@3.2.32",
+  "version": "3.2.32",
+  "license": "MIT",
+  "installedFor": "CLDESH web-next profile multi-agent preset",
+  "installedOn": "2026-11-26",
+  "localChanges": {
+    "antislop-human/contrast-mcp.py": "Use removeprefix(\"#\") to reject repeated # (e.g. ##FFFFFF) and return JSON-RPC -32601 for unknown methods.",
+    "antislop-human/contrast-check.py": "Use removeprefix(\"#\") consistently with contrast-mcp.py.",
+    "antislop-human/SKILL.md": "Document CLDESH MCP tool mcp__antislop-contrast__check_contrast and Base directory fallback."
+  },
+  "files": {
+    "antislop-code/SKILL.md": {
+      "sha256": "cac8f34af374f085900fd9b211a92fdfb387f63826571e1221cfb927fb31a5ca",
+      "upstreamSha256": "cac8f34af374f085900fd9b211a92fdfb387f63826571e1221cfb927fb31a5ca"
+    },
+    "antislop-copywriting/SKILL.md": {
+      "sha256": "568efd8c763ce95a6ea123288e80f9a1ffdf1883143c1fad6e546a45a17659fc",
+      "upstreamSha256": "568efd8c763ce95a6ea123288e80f9a1ffdf1883143c1fad6e546a45a17659fc"
+    },
+    "antislop-human/LICENSE-web-quality-skills": {
+      "sha256": "31a37fa17cfa0d529038a3a49a36962f9d5b5a302bf33b4b4787da84ecdb4f0a",
+      "upstreamSha256": "31a37fa17cfa0d529038a3a49a36962f9d5b5a302bf33b4b4787da84ecdb4f0a"
+    },
+    "antislop-human/SKILL.md": {
+      "sha256": "d96f3f888d7c78f499d7a3cf1b60aa9589dad8b3c967a400279281f9ba04522f",
+      "upstreamSha256": "6cdd6f26d4f77ed629abe269fc423863edd063347c38fa6ce990a77914c1d8e6"
+    },
+    "antislop-human/contrast-check.py": {
+      "sha256": "f02958d38947a17a4711a604b5667900604552c9e91143ceb725653b84f506a7",
+      "upstreamSha256": "393e6433d120632aa11184792a16cd7b325924dbc9993477825d9aa67fdbfe6e"
+    },
+    "antislop-human/contrast-mcp.py": {
+      "sha256": "95b80a3b11fc6554475582754d0886de176c4d4f73cd19ea017a697c3bea548a",
+      "upstreamSha256": "e2cf4b41da92d1e106d39e169ae335017dd059215bf58c894268481a6aa075e6"
+    },
+    "antislop-layoutmobile/SKILL.md": {
+      "sha256": "205c8e0785b4baa5ea53815526ff11e0225c53a4d8c97c3cfa29f2f58a1ed7ce",
+      "upstreamSha256": "205c8e0785b4baa5ea53815526ff11e0225c53a4d8c97c3cfa29f2f58a1ed7ce"
+    },
+    "antislop-ui/LICENSE-web-quality-skills": {
+      "sha256": "31a37fa17cfa0d529038a3a49a36962f9d5b5a302bf33b4b4787da84ecdb4f0a",
+      "upstreamSha256": "31a37fa17cfa0d529038a3a49a36962f9d5b5a302bf33b4b4787da84ecdb4f0a"
+    },
+    "antislop-ui/SKILL.md": {
+      "sha256": "31d2cafe672545cb21d67d2d609b0809854ca88705af05c3867db651bd67aa82",
+      "upstreamSha256": "31d2cafe672545cb21d67d2d609b0809854ca88705af05c3867db651bd67aa82"
+    },
+    "antislop/SKILL.md": {
+      "sha256": "2cbdc8c7b5acca92d9edf2406663502eb801f8abe62681f21ec97257e722c44b",
+      "upstreamSha256": "2cbdc8c7b5acca92d9edf2406663502eb801f8abe62681f21ec97257e722c44b"
+    },
+    "antislop/VERSION": {
+      "sha256": "c651719e893b26156d0aa99ba8b9e0ed125a1a296d6553c2a54718bfc9ee6430",
+      "upstreamSha256": "c651719e893b26156d0aa99ba8b9e0ed125a1a296d6553c2a54718bfc9ee6430"
+    }
+  }
+}
