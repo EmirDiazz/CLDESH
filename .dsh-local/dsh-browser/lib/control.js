@@ -81,13 +81,31 @@ export function createSerializedRunner(inner) {
         : args;
       const key = sessionOfArgs(effectiveArgs);
       if (key === undefined) return inner.run(effectiveArgs, options);
-      const ticket = { tag: options.tag, cancelled: false };
+      let cancelWaiting;
+      const cancelled = new Promise((resolve) => { cancelWaiting = resolve; });
+      const ticket = {
+        tag: options.tag,
+        cancelled: false,
+        cancel() {
+          if (ticket.cancelled) return false;
+          ticket.cancelled = true;
+          cancelWaiting({ ...ABORTED });
+          return true;
+        },
+      };
       const lane = panelExecution.getStore() && inner.native?.isAwaitingHelp?.(key) ? `panel:${key}` : key;
       const previous = tails.get(lane) ?? Promise.resolve();
       const { promise: tail, resolve: done } = Promise.withResolvers();
       tails.set(lane, tail);
       waiting.add(ticket);
-      const result = previous.then(() => {
+      const signal = options.signal;
+      const onAbort = () => ticket.cancel();
+      if (signal) {
+        if (signal.aborted) ticket.cancel();
+        else signal.addEventListener('abort', onAbort, { once: true });
+      }
+      const turn = previous.then(() => {
+        signal?.removeEventListener('abort', onAbort);
         waiting.delete(ticket);
         if (ticket.cancelled || options.signal?.aborted) return { ...ABORTED };
         return inner.run(effectiveArgs, options);
@@ -96,21 +114,18 @@ export function createSerializedRunner(inner) {
         done();
         if (tails.get(lane) === tail) tails.delete(lane);
       };
-      result.then(release, release);
-      return result;
+      turn.then(release, release);
+      return Promise.race([turn, cancelled]);
     },
     killFor(tag) {
       let killed = inner.killFor(tag);
       for (const ticket of waiting) {
-        if (ticket.tag === tag && !ticket.cancelled) {
-          ticket.cancelled = true;
-          killed += 1;
-        }
+        if (ticket.tag === tag && ticket.cancel()) killed += 1;
       }
       return killed;
     },
     killAll() {
-      for (const ticket of waiting) ticket.cancelled = true;
+      for (const ticket of waiting) ticket.cancel();
       inner.killAll();
     },
     // La vista en vivo y la entrada directa del panel no pasan por la fila: no esperan a un comando
@@ -534,7 +549,7 @@ export function createControl({ defs, runner, reveal = () => false, newId = () =
       if (typeof conversationId !== 'string' || !CONVERSATION_RE.test(conversationId)) throw new ControlError('invalid', 'conversación inválida');
       if (!project) throw new ControlError('unsupported', 'esta instalación no sirve proyectos');
       const view = await projectSnapshot(project, conversationId);
-      if (projectId !== undefined && projectId !== view.id) throw new ControlError('invalid', 'Cambió la carpeta del chat. Volvé a abrir la vista del proyecto.');
+      if (projectId !== undefined && projectId !== view.id) throw new ControlError('invalid', 'Cambió la carpeta del chat. Vuelve a abrir la vista del proyecto.');
       const page = entry === undefined ? view.entries.find(isIndexPage) : view.entries.find((candidate) => candidate === entry);
       if (!page) throw new ControlError('not_found', 'el proyecto no tiene esa página HTML');
       const origin = await view.serve();

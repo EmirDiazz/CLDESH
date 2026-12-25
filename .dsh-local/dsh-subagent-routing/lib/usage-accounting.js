@@ -214,8 +214,8 @@ export function createRootUsageReader(ctx, knownSessions) {
 /**
  * Provider usage, quota, and per-turn budget tracker (F9 & E28).
  */
-/** @param {{readRootUsage?: (sessionId: string) => ({tokens: number, costUsd: number|null}|undefined)}} [options] */
-export function createUsageAndBudgetTracker({ readRootUsage } = {}) {
+/** @param {{readRootUsage?: (sessionId: string) => ({tokens: number, costUsd: number|null}|undefined), readLiveSubagents?: (sessionId: string) => Array<{id: string, tokens?: number, costUsd?: number|null}>}} [options] */
+export function createUsageAndBudgetTracker({ readRootUsage, readLiveSubagents } = {}) {
   const byProvider = new Map();
   const recordedSubagentIds = new Set();
   const budgetsBySession = new Map();
@@ -235,9 +235,24 @@ export function createUsageAndBudgetTracker({ readRootUsage } = {}) {
     const rootCost = root && typeof root.costUsd === 'number' && typeof budget.rootBaselineCostUsd === 'number'
       ? Math.max(0, root.costUsd - budget.rootBaselineCostUsd)
       : 0;
+    let liveTokens = 0;
+    let liveCost = 0;
+    if (typeof readLiveSubagents === 'function') {
+      let rows = [];
+      try { rows = readLiveSubagents(sessionId) ?? []; } catch { /* el presupuesto no se rompe por una lectura */ }
+      for (const row of Array.isArray(rows) ? rows : []) {
+        if (typeof row?.id !== 'string' || !row.id) continue;
+        const previous = subagentBaselines.get(row.id);
+        const tokens = Math.max(0, Number(row.tokens) || 0);
+        liveTokens += previous ? Math.max(0, tokens - previous.tokens) : tokens;
+        const cost = typeof row.costUsd === 'number' && Number.isFinite(row.costUsd) && row.costUsd >= 0 ? row.costUsd : null;
+        if (cost !== null && !previous) liveCost += cost;
+        else if (cost !== null && previous?.priced) liveCost += Math.max(0, cost - previous.costUsd);
+      }
+    }
     return {
-      tokens: budget.usedTokens + rootTokens,
-      costUsd: Number((budget.usedCostUsd + rootCost).toFixed(6)),
+      tokens: budget.usedTokens + rootTokens + liveTokens,
+      costUsd: Number((budget.usedCostUsd + rootCost + liveCost).toFixed(6)),
       rootTokens,
     };
   }
@@ -273,9 +288,14 @@ export function createUsageAndBudgetTracker({ readRootUsage } = {}) {
         deltaPriced = previous.priced && priced;
         safeCost = deltaPriced ? Math.max(0, cumulativeCost - previous.costUsd) : 0;
       }
+      // Si el acumulado baja, el contador arrancó una época nueva: el baseline también se reancla.
+      // Conservar el máximo viejo hacía sumar completos todos los valores siguientes por debajo de él.
+      const rebased = previous !== undefined && cumulativeTokens < previous.tokens;
       subagentBaselines.set(subagentId, {
-        tokens: Math.max(cumulativeTokens, previous?.tokens ?? 0),
-        costUsd: priced ? Math.max(cumulativeCost, previous?.costUsd ?? 0) : (previous?.costUsd ?? 0),
+        tokens: rebased ? cumulativeTokens : Math.max(cumulativeTokens, previous?.tokens ?? 0),
+        costUsd: priced
+          ? (rebased ? cumulativeCost : Math.max(cumulativeCost, previous?.costUsd ?? 0))
+          : (previous?.costUsd ?? 0),
         priced,
       });
       if (safeTokens > 0) recordedSubagentIds.add(subagentId);

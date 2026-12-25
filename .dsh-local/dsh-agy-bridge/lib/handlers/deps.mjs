@@ -19,6 +19,7 @@
  * @property {Map<string, object>} consumerIdentities
  * @property {() => object} initializeClientInfo
  * @property {ReturnType<import('./sessions.mjs').createDelegationRegistry>} delegations
+ * @property {ReturnType<import('./commands.mjs').createCommandRunner>} [runCommand]  corre un «/comando»; lo pone server.mjs
  */
 
 export {};

@@ -35,6 +35,9 @@ export const COOLDOWN_TTL_MS = { QUOTA: 15 * 60_000, RATE_LIMIT: 60_000 };
 const cooldownCodes = new Set(COOLDOWN_CODES);
 
 const routeKey = (route) => `${route.provider}/${route.model}`;
+const effortOf = (route) => (typeof route?.reasoningEffort === 'string' ? route.reasoningEffort.trim() : '');
+// La espera sigue siendo por proveedor/modelo: el evento de fallo puede no traer el esfuerzo y la
+// ruta que cae es esa. El dedupe de la cadena (uniqueRoutes) sí distingue el esfuerzo.
 
 const providerLevelCodes = new Set(['AUTH', 'MISSING_CREDENTIAL', 'INVALID_CREDENTIAL']);
 
@@ -82,9 +85,10 @@ function uniqueRoutes(chain) {
 	for (const route of chain) {
 		const provider = typeof route?.provider === 'string' ? route.provider.trim() : '';
 		const model = typeof route?.model === 'string' ? route.model.trim() : '';
-		if (!provider || !model || seen.has(`${provider}/${model}`)) continue;
-		seen.add(`${provider}/${model}`);
 		const effort = typeof route?.reasoningEffort === 'string' ? route.reasoningEffort.trim() : '';
+		const key = `${provider}/${model}\u0000${effort}`;
+		if (!provider || !model || seen.has(key)) continue;
+		seen.add(key);
 		out.push(effort ? { provider, model, reasoningEffort: effort } : { provider, model });
 	}
 	return out;
@@ -294,7 +298,10 @@ export function apply(ctx, config = DEFAULT_CONFIG) {
 			if (explicit !== undefined) targets.add(explicit);
 			if (typeof ref === 'string' && ref.trim() !== '') {
 				const known = [...state.failedProviders];
-				for (const key of state.failedRoutes) known.push(key.slice(0, key.lastIndexOf('/')));
+				for (const key of state.failedRoutes) {
+					const at = key.indexOf('/');
+					if (at > 0) known.push(key.slice(0, at));
+				}
 				for (const match of providersMatchingRef(known, ref)) targets.add(match);
 			}
 			for (const target of targets) {
@@ -414,7 +421,7 @@ export function apply(ctx, config = DEFAULT_CONFIG) {
 			if (cooldownCodes.has(failure.code)) holdRoute(from, failure.code, now);
 			else state.failedRoutes.add(routeKey(from));
 		} else if (typeof provider === 'string') state.failedProviders.add(provider);
-		if (providerLevelCodes.has(failure.code)) state.failedProviders.add(provider);
+		if (providerLevelCodes.has(failure.code) && typeof provider === 'string' && provider) state.failedProviders.add(provider);
 
 		pruneCooldowns(now);
 		const route = pickNext(agent, cfg, now);
@@ -481,6 +488,8 @@ export function apply(ctx, config = DEFAULT_CONFIG) {
 			let target = route;
 			if (selected?.provider && selected?.model && isHeld(selected, now)) {
 				const st = ensureState(agent);
+				pruneCooldowns(now);
+				const heldCode = cooldowns.get(routeKey(selected))?.code ?? 'COOLDOWN';
 				target = pickNext(agent, cfg, now);
 				if (target === undefined) {
 					if (resolved?.provider && resolved?.model && !isHeld(resolved, now)) {
@@ -490,6 +499,11 @@ export function apply(ctx, config = DEFAULT_CONFIG) {
 					}
 					st.lastRequest = undefined;
 					throw new Error('Las rutas de rotación están en espera. Vuelve a intentarlo al vencer la pausa o reactívalas desde Rotación.');
+				}
+				const prev = st.lastRequest;
+				watchAgent(agent);
+				if (!prev || !sameRoute(prev, target)) {
+					recordHop({ code: heldCode, from: compactRoute(selected), to: compactRoute(target) });
 				}
 			}
 			ensureState(agent).lastRequest = compactRoute(target);
@@ -524,5 +538,10 @@ export function apply(ctx, config = DEFAULT_CONFIG) {
 }
 
 function compactRoute(route) {
-	return route.model ? { provider: route.provider, model: route.model } : { provider: route.provider };
+	const effort = effortOf(route);
+	return {
+		provider: route.provider,
+		...(route.model ? { model: route.model } : {}),
+		...(effort ? { reasoningEffort: effort } : {}),
+	};
 }

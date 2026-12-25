@@ -22,7 +22,8 @@ export const RESERVED_COMMANDS = Object.freeze(new Set([
   'plan', 'plugins', 'prices', 'ps', 'rename', 'restart', 'resume', 'review', 'rewind', 'rules', 'deny', 'allow',
   'ask', 'unrule', 'schedule', 'security-review', 'skills', 'status', 'statusline', 'stop', 'tasks', 'todos', 'transcript',
   'undo', 'usage',
-  'jobs', 'retry-agent', 'gaps', 'drive', 'agent-access',
+  'jobs', 'retry-agent', 'gaps', 'drive', 'agent-access', 'preferencias', 'think', 'find-plugin', 'connect', 'model',
+  'browser', 'btw', 'novedades', 'output-style', 'espacio', 'ajustes', 'papelera',
 ]));
 
 const MAX_WATCHED = 20;
@@ -41,16 +42,56 @@ function hostSkillNames(candidates) {
 }
 
 /** Proveedor del registro de skills (contrato de dsh-skill: name, list, get). */
-export function createClaudeProvider({ control, fs = nodeFs, logger, watch = true } = {}) {
+export function createClaudeProvider({ control, fs = nodeFs, logger, watch = true, now = Date.now, rootTtlMs = 5000 } = {}) {
   const watchers = new Map();
   // El host pide la lista en cada turno. Si las carpetas de .claude no cambiaron, se devuelve la anterior.
   const listed = new Map();
-  const stampOf = (root) => ['skills', 'commands', 'agents'].map((name) => {
-    try {
-      const stat = fs.lstatSync(path.join(root, '.claude', name));
-      return `${stat.mtimeMs}:${stat.size}`;
-    } catch { return '0'; }
-  }).join('|');
+  // Buscar la raíz del proyecto sube por los directorios con `existsSync` en cada turno. Es la misma
+  // raíz durante una sesión: se recuerda unos segundos (como el fence de permisos) y se renueva sola.
+  const roots = new Map();
+  const ROOTS_MAX = 256;
+  const rootFor = (cwd) => {
+    const at = now();
+    const hit = roots.get(cwd);
+    if (rootTtlMs > 0 && hit && at - hit.at < rootTtlMs) return hit.root;
+    const root = projectRootOf(cwd, fs);
+    if (roots.size >= ROOTS_MAX) roots.delete(roots.keys().next().value);
+    roots.set(cwd, { at, root });
+    return root;
+  };
+  // El sello recorre el árbol: crear un comando en commands/team/ no cambia el mtime de
+  // commands, así que mirar solo los tres directorios superiores dejaba listas viejas.
+  const STAMP_MAX_ENTRIES = 2000;
+  const stampOf = async (root) => {
+    const parts = [];
+    let overflow = false;
+    const add = (label, stat) => parts.push(`${label}:${stat.mtimeMs}:${stat.size}`);
+    const walk = async (dir, rel, depth) => {
+      if (overflow) return;
+      if (depth > 6) { overflow = true; return; }
+      let entries;
+      try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { return; }
+      for (const entry of entries.sort((a, b) => String(a.name).localeCompare(String(b.name)))) {
+        if (parts.length >= STAMP_MAX_ENTRIES) { overflow = true; return; }
+        const full = path.join(dir, entry.name);
+        let stat;
+        try { stat = fs.lstatSync(full); } catch { continue; }
+        if (stat.isSymbolicLink?.()) continue;
+        if (stat.isDirectory()) {
+          add(`${rel}/${entry.name}`, stat);
+          await walk(full, `${rel}/${entry.name}`, depth + 1);
+        } else if (stat.isFile()) add(`${rel}/${entry.name}`, stat);
+      }
+    };
+    for (const name of ['skills', 'commands', 'agents']) {
+      const base = path.join(root, '.claude', name);
+      let stat;
+      try { stat = fs.lstatSync(base); } catch { parts.push(`${name}:0`); continue; }
+      add(name, stat);
+      if (stat.isDirectory() && !stat.isSymbolicLink?.()) await walk(base, name, 0);
+    }
+    return overflow ? undefined : parts.join('|');
+  };
   // El host vuelve a pedir la lista en cada turno: el mismo aviso (un comando que choca, el .claude
   // personal) se repetía en el registro cada vez. Se avisa una vez por texto, hasta 200 distintos.
   const warned = new Set();
@@ -89,14 +130,17 @@ export function createClaudeProvider({ control, fs = nodeFs, logger, watch = tru
     name: 'claude-project',
     async list(options = {}) {
       if (disposed || typeof options.cwd !== 'string' || !path.isAbsolute(options.cwd)) return [];
-      const root = projectRootOf(options.cwd, fs);
+      const root = rootFor(options.cwd);
       observe(root);
-      const stamp = stampOf(root);
+      const stamp = await stampOf(root);
       const hit = listed.get(root);
-      if (hit && hit.stamp === stamp) return hit.list;
+      if (stamp !== undefined && hit && hit.stamp === stamp) return hit.list;
       const list = hostSkillNames(discoverClaudeProject(root, { reserved: RESERVED_COMMANDS, warn: warnOnce, fs }));
-      if (listed.size >= 32) listed.delete(listed.keys().next().value);
-      listed.set(root, { stamp, list });
+      if (stamp === undefined) listed.delete(root);
+      else {
+        if (listed.size >= 32) listed.delete(listed.keys().next().value);
+        listed.set(root, { stamp, list });
+      }
       return list;
     },
     async get(candidate) {
@@ -114,6 +158,7 @@ export function createClaudeProvider({ control, fs = nodeFs, logger, watch = tru
       const active = [...watchers.values()];
       watchers.clear();
       listed.clear();
+      roots.clear();
       for (const watcher of active) { try { watcher.close(); } catch { /* ya cerrado */ } }
     },
   };

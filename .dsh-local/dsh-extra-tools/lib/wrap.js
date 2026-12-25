@@ -12,9 +12,10 @@ export const CONTEXT_METHODS = new Set([
 
 /**
  * @template {object} C
- * @param {C & { tools: { register: Function }, get: (name: string) => unknown }} ctx contexto real del plugin local, o un fixture estructural de pruebas.
+ * @param {C & { tools: { register: Function, include?: Function }, get: (name: string) => unknown }} ctx contexto real del plugin local, o un fixture estructural de pruebas.
  * @param {object} [hooks]
  * @param {(def: any, realRegister: (def: any) => any) => any} [hooks.register] Devuelve el disposer o undefined. Sin hook, registra tal cual.
+ * @param {(registry: any, realInclude: (registry: any) => any) => any} [hooks.include] 0.3.x: los plugins del host registran en un `AgentToolRegistry` y lo incluyen con `ctx.tools.include(registry)`. Devuelve el registro (o un proxy) que se incluye.
  * @param {(name: string, realGet: (name: string) => any) => any} [hooks.get] Devuelve el servicio. Permite envolver servicios leídos con ctx.get.
  * @param {Record<string, unknown>} [hooks.services] `{ nombre: valor }` que reemplazan a `ctx.<nombre>`.
  * @returns {C} proxy con la misma forma observable que el contexto recibido.
@@ -25,6 +26,7 @@ export function wrapContext(ctx, hooks = {}) {
   const tools = new Proxy(realTools, {
     get(target, key) {
       if (key === 'register') return (def) => (hooks.register ? hooks.register(def, realRegister) : realRegister(def));
+      if (key === 'include') return (registry) => (hooks.include ? realTools.include(hooks.include(registry, (r) => realTools.include(r))) : realTools.include(registry));
       const value = Reflect.get(target, key, target);
       return typeof value === 'function' ? value.bind(target) : value;
     },

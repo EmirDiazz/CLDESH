@@ -2,11 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// Marca durable del vigía de inactividad (E07), FUERA del log de la sesión: un tipo de evento
-// desconocido en la sesión impide reabrirla. En 0.2.1 el corte del vigía deja en el historial del hijo
-// solo `turn/end aborted/parent`, igual que cuando la persona detiene el chat padre; esta marca es la
-// única evidencia que los distingue tras reiniciar el host. Es opcional: si el disco falla, el corte
-// sigue igual y solo se pierde la posibilidad de reintentar después de un reinicio.
+// Marca durable del vigía de inactividad (E07), fuera del log (un evento desconocido impide reabrir la sesión).
+// Es lo único que distingue su corte (`aborted/parent`) de una detención humana; si el disco falla, solo se pierde el reintento.
 
 export const INACTIVITY_MARK_REASON = 'INACTIVITY_TIMEOUT';
 export const DEFAULT_MAX_MARKS = 200;

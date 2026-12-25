@@ -10,9 +10,8 @@ const FRESH_PARAM = Object.freeze({
 });
 
 /**
- * `fresh` sin `url` abría la página y no limpiaba nada, sin avisar: el agente creía estar en una primera
- * visita. Ahora se rechaza antes de abrir. La respuesta del ejecutor se lee con el mismo `parseReply` que
- * el resto de las acciones propias (antes una copia sin los casos de cancelación y tiempo agotado).
+ * `fresh` sin `url` no limpiaría nada y el agente creería estar en una primera visita: se rechaza antes
+ * de abrir.
  */
 export function extendSessionFresh(definition, { runner, tool } = {}) {
   if (!definition || definition.name !== TOOL.session) return definition;

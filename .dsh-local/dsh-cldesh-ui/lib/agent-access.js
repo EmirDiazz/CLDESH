@@ -8,11 +8,29 @@ export const AGENT_ACCESS_METHOD = 'dsh-claude-ui/agent-access';
 export const AGENT_ACCESS_PATH = `/api/${AGENT_ACCESS_METHOD}`;
 export const AGENT_ACCESS_HEADER = 'x-dsh-agent-access';
 
-export function connectionPacket(connection, webServer, { pid = process.pid } = {}) {
+function resolveAuthenticatedUrl(connection, webServer, base, ctx) {
+  if (typeof connection?.authenticatedUrl === 'function') {
+    return connection.authenticatedUrl(base);
+  }
+  if (typeof ctx?.emit !== 'function') return undefined;
+  const entries = [];
+  ctx.emit(webServer, 'webserver/entry-url', base, entries);
+  const withToken = entries.filter((entry) => {
+    if (typeof entry?.url !== 'string' || !entry.url) return false;
+    try { return Boolean(new URL(entry.url).searchParams.get('token')); } catch { return false; }
+  });
+  const preferred = withToken.find((entry) => entry.open === true)
+    ?? withToken.find((entry) => entry.label === 'dsh web')
+    ?? withToken[0];
+  return preferred?.url;
+}
+
+export function connectionPacket(connection, webServer, { ctx, pid = process.pid } = {}) {
   const port = webServer.port;
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Web server unavailable');
   const base = `http://127.0.0.1:${port}`;
-  const token = new URL(connection.authenticatedUrl(base)).searchParams.get('token');
+  const authUrl = resolveAuthenticatedUrl(connection, webServer, base, ctx);
+  const token = authUrl ? new URL(authUrl).searchParams.get('token') : null;
   if (!token) throw new Error('Web authentication unavailable');
   return {
     version: 1, base, port, pid, token,
@@ -52,23 +70,32 @@ export function createAgentAccessFetch(read) {
 
 // Synchronous writes finish before close can clean up; no late async writer can
 // republish a disposed instance. The descriptor is a local bootstrap source.
-export function createAgentAccessPublisher({ connection, webServer, store = createAccessDescriptorStore(), now = Date.now, pid = process.pid } = {}) {
+const BACKOFF_MS = [1_000, 2_000, 5_000, 15_000];
+
+export function createAgentAccessPublisher({ connection, webServer, ctx, store = createAccessDescriptorStore(), now = Date.now, pid = process.pid } = {}) {
   const instanceId = randomUUID();
   const createdAt = now();
   const published = new Set();
   let closed = false;
   let nextAt = 0;
+  let failures = 0;
   function publish() {
     if (closed) return false;
     try {
-      const packet = connectionPacket(connection, webServer, { pid });
+      const packet = connectionPacket(connection, webServer, { ctx, pid });
       for (const base of [packet.base, `http://localhost:${packet.port}`]) {
         store.publish({ ...packet, base, instanceId, createdAt });
         published.add(base);
       }
+      failures = 0;
       nextAt = now() + 15_000;
       return true;
-    } catch { nextAt = now() + 1_000; return false; }
+    } catch {
+      const delay = BACKOFF_MS[Math.min(failures, BACKOFF_MS.length - 1)];
+      failures += 1;
+      nextAt = now() + delay;
+      return false;
+    }
   }
   publish();
   const timer = setInterval(() => { if (now() >= nextAt) publish(); }, 1_000);
@@ -88,10 +115,10 @@ export function registerAgentAccess(ctx, { descriptorStore } = {}) {
   ctx.inject(['connection', 'webServer'], (scope) => {
     scope.effect(() => scope.connection.fetch.register({
       path: AGENT_ACCESS_PATH, methods: ['POST'], requestBody: 'buffered',
-      fetch: createAgentAccessFetch(() => connectionPacket(scope.connection, scope.webServer)),
+      fetch: createAgentAccessFetch(() => connectionPacket(scope.connection, scope.webServer, { ctx: scope })),
     }));
     scope.effect(() => {
-      const publisher = createAgentAccessPublisher({ connection: scope.connection, webServer: scope.webServer, ...(descriptorStore ? { store: descriptorStore } : {}) });
+      const publisher = createAgentAccessPublisher({ connection: scope.connection, webServer: scope.webServer, ctx: scope, ...(descriptorStore ? { store: descriptorStore } : {}) });
       return () => publisher.close();
     });
   });

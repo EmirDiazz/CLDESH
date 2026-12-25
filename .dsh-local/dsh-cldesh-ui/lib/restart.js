@@ -219,7 +219,7 @@ export function restartPlan({
   }
   const resolvedHome = resolveRestartHome(home, env);
   const localAppData = env.LOCALAPPDATA;
-  const launcherLogFolder = ['dsh-cldesh', 'dsh-web-next', 'dsh-web'].find((folder) => localAppData &&
+  const launcherLogFolder = ['dsh-web-next', 'dsh-web'].find((folder) => localAppData &&
     path.resolve(localAppData, folder, 'dsh-home').toLowerCase() === resolvedHome.toLowerCase());
   const profile = args.find((arg) => arg.startsWith('--profile='))?.slice('--profile='.length)
     ?? (args.includes('--profile') ? args[args.indexOf('--profile') + 1] : undefined);
@@ -253,7 +253,7 @@ export function restartPlan({
     base,
     logPath: path.join(base, 'restart.log'),
     launcherLogFolder,
-    preferredLogFolder: profile?.toLowerCase() === 'web-next' ? 'dsh-web-next' : 'dsh-cldesh',
+    preferredLogFolder: profile?.toLowerCase() === 'web-next' ? 'dsh-web-next' : 'dsh-web',
     defaultHome: resolvedHome.toLowerCase() === path.resolve(os.homedir(), '.dsh').toLowerCase(),
     scriptFile: path.join(base, `restart-${attempt}.ps1`),
     coordinationMutex,
@@ -493,8 +493,11 @@ function Invoke-DshRestart {
   else { $out = ${quotePs(plan.scriptFile.replace(/\.ps1$/u, '.dsh.log'))}; $err = ${quotePs(plan.scriptFile.replace(/\.ps1$/u, '.dsh.err.log'))} }
   $started = Start-Process -FilePath ${quotePs(plan.execPath)} -ArgumentList ${quotePs(plan.childArgumentLine)} -WorkingDirectory ${quotePs(plan.cwd)} -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err
   Log "nuevo pid $($started.Id) - salida en $out"
+  # Misma ayuda que launch-dsh.ps1: con la PC cargada, el arranque compite por CPU. Se quita al responder.
+  try { $started.PriorityClass = 'AboveNormal' } catch { }
   # 5) Sondeo del puerto: solo informa; el log del proceso nuevo es lo que manda.
   ${probe.trim().length === 0 ? '# (sin --port en el argv: no hay puerto que sondear)' : probe.trim()}
+  try { $started.PriorityClass = 'Normal' } catch { }
 }
 
 Log 'reinicio solicitado'

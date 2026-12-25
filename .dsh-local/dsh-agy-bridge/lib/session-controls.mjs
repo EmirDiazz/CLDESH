@@ -292,7 +292,8 @@ export async function cancelAndConfirm({ client, sessionId, timeoutMs = DEFAULT_
   unsupportedRunning = runningChildren.filter((child) => child.mode !== 'continuable');
   const attempts = [rootRunning ? run('cancel', sessionId, () => client.cancel(sessionId, { signal }), true) : Promise.resolve(), ...runningChildren.filter((child) => child.mode === 'continuable').map((child) => {
     if (typeof client.call !== 'function') return Promise.reject(new Error('native interrupt API unavailable'));
-    return run('cancel', child.id, () => client.call('subagents/interruptByParent', { childSessionId: child.id, parentSessionId: child.parentSessionId, mode: 'continuable' }, { signal }), true);
+    // 0.3: el Remote público autoriza por la sesión destino (`interruptByUser`), no por el padre vivo.
+    return run('cancel', child.id, () => client.call('subagents/interruptByUser', { childSessionId: child.id }, { signal }), true);
   })];
   // A root cancellation can settle its child before the explicit child request
   // arrives. Verify the resulting state even if that request reports stale ownership.

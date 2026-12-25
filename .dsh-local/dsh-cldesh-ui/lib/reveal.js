@@ -1,11 +1,8 @@
 // «Mostrar en el Explorador de archivos» de las tarjetas de archivos entregados, hecho bien en Windows.
 //
-// El host (dsh-native-command 0.1.x) llama `explorer.exe /select, file:///…`: con una URL en vez de una
-// ruta de Windows, una carpeta con acentos o ñ abre otra carpeta (probado el 30/10/2026 con archivos
-// temporales: «acentuación/Año ñandú.xlsx» no abre su carpeta). Además el servidor de DSH corre de
-// fondo y Windows deja la ventana nueva detrás de DSH. Esta ruta repite las comprobaciones de
-// `/api/present.open` (el archivo tiene que estar declarado en ese evento de la sesión y existir dentro
-// del workspace) y abre `explorer /select,"C:\ruta"`, busca la ventana de esa carpeta y la trae al frente.
+// El host pasa a `explorer.exe /select` una URL file://, que con acentos o ñ abre otra carpeta, y la ventana
+// queda detrás de DSH. Esta ruta repite las comprobaciones de `/api/present.open` (declarado en el evento y
+// dentro del workspace), usa la ruta de Windows y trae la ventana al frente.
 import { spawn as nodeSpawn } from 'node:child_process';
 
 export const REVEAL_PATH = '/api/dsh-reveal';

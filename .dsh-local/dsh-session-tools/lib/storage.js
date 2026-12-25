@@ -200,7 +200,7 @@ export function createStorage({ persistence, sessions = () => undefined, registr
   }
 
   async function trashOne(p, group, id) {
-    if (group.members.some((m) => isOpen(m.header.id))) throw Object.assign(new Error('está abierto en DSH (se libera al reiniciar DSH)'), { code: 'open' });
+    if (group.members.some((m) => isOpen(m.header.id))) throw Object.assign(new Error('está abierto en CLDESH (se libera al reiniciar CLDESH)'), { code: 'open' });
     const wasArchived = archivedIds().has(id);
     const reg = registry();
     if (!wasArchived && typeof reg?.archiveSession === 'function') await reg.archiveSession(id);

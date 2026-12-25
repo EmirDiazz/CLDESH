@@ -8,51 +8,15 @@ graphify-out/
 # Copias de respaldo y pruebas temporales
 *.bak
 *.tmp
-*.log
-*.sqlite
-*.sqlite-shm
-*.sqlite-wal
 .dsh-local/backups/
 .dsh-local/test-homes/
 .dsh-local/**/verification-*/
-verification-*/
-verification-home/
-tmp-*/
-.backups/
-backups/
-coverage/
-**/*.antes-*
-**/*.before-*
-**/*.respaldo-*
-**/.worktree-diff-*
 
 # Cache de módulos generada por DSH
 .dsh-module-fallback/
 
 # Preferencia local del chat principal para agentes externos (sin credenciales)
 .dsh-local/dsh-agy-bridge/.state/
-**/.state/
 
 # Binarios de terceros (ArtCraft: WordCraft, GridCraft, DeckCraft). Se instalan con scripts/install-craft.ps1
 .dsh-local/vendor/
-
-# --- Secretos y estado local (defensivo: viven en DSH_HOME, pero las
-# verificaciones y descuidos pueden crearlos dentro del perfil) ---
-.env
-.env.*
-!.env.example
-.credentials.yaml
-.credentials.yml
-settings.yaml
-auth.json
-sessions/
-storages/
-
-# --- Informes fechados y notas personales: no forman parte del proyecto ---
-.dsh-local/reportes/
-reportes/
-.agents/
-scratch/
-
-# Captura de navegador con respuestas de cuenta sin redactar: nunca versionar.
-.dsh-local/dsh-subagent-routing/browser-baseline.json

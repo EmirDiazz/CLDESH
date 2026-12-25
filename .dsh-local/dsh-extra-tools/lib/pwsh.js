@@ -42,9 +42,8 @@ export { readableError } from './readable-error.js';
 import { readableError } from './readable-error.js';
 
 /**
- * Lo que la pwsh del host le explica al modelo sobre el sandbox y que este envoltorio había dejado afuera
- * al acortar la descripción (24/10/2026: el modelo descubrió solo, con una llamada fallida, que `node --test`
- * no corre; con un servidor de desarrollo no tenía salida porque tampoco podía pedir permiso).
+ * Lo que la pwsh del host le explica al modelo sobre el sandbox. Sin esto descubre con una llamada fallida
+ * que `node --test` no corre y no sabe pedir permiso.
  */
 export const PWSH_SANDBOX_NOTE = ' Windows sandbox: no named pipes, so a process that reads a child\'s output through piped stdio '
   + '(Node spawn/exec defaults, `node --test`, many bundlers and dev servers) fails with spawn EPERM; stdio inherit/ignore works '
@@ -298,16 +297,25 @@ export function buildPwshTool(captured, config = {}) {
       if (unsafeScripts.length) throw new Error(missingBomMessage(unsafeScripts));
       const runOneShot = async (oneShot, request) => {
         const background = request.run_in_background === true;
-        const labelKey = exec.callId ?? request.command;
+        const callKey = exec.callId;
+        const cmdKey = request.command;
+        let label;
         if (background) {
           const shown = jobLabelOf(exec) ?? args.command;
           const description = args.description?.trim();
+          label = description ? `${description}: ${shown}` : shown;
           captured.pendingLabels ??= new Map();
-          captured.pendingLabels.set(labelKey, description ? `${description}: ${shown}` : shown);
+          if (callKey !== undefined) captured.pendingLabels.set(callKey, label);
+          captured.pendingLabels.set(cmdKey, label);
         }
         try { return await oneShot.execute(request, exec); }
         catch (error) { throw readableError(error); }
-        finally { if (background) captured.pendingLabels.delete(labelKey); }
+        finally {
+          if (background) {
+            if (callKey !== undefined && captured.pendingLabels.get(callKey) === label) captured.pendingLabels.delete(callKey);
+            if (captured.pendingLabels.get(cmdKey) === label) captured.pendingLabels.delete(cmdKey);
+          }
+        }
       };
       if (args.sandbox_permissions !== undefined) {
         // La shell persistente no cambia de sandbox por comando: el reintento con permiso ampliado va a la

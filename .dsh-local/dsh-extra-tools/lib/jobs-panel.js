@@ -37,6 +37,15 @@ const PREAMBLE = [
   /^\s*\[int\]\$LASTEXITCODE\s*\+/u,
   /^\s*\}\s*$/u,
 ];
+// Solo se descarta un bloque reconocible del preámbulo del host, no una línea suelta:
+// `function prompt {` o `}` pueden ser salida legítima de un script.
+// Los tres primeros (UTF-8 del host) son inequívocos y se descartan siempre, aunque el bloque esté
+// cortado. `function prompt {` y el cierre sí pueden ser salida legítima: sólo se quitan si forman
+// el bloque reconocible del prompt del host.
+const PREAMBLE_ALWAYS = PREAMBLE.slice(0, 3);
+const PREAMBLE_BLOCK = PREAMBLE[3];
+const PREAMBLE_CLOSE = PREAMBLE[6];
+const PREAMBLE_PROOF = /\[char\]27|\[int\]\$LASTEXITCODE|\[Console\]::Write/u;
 
 // Cada `pwsh` del agente viaja envuelto (dsh-tool-pwsh-persistent `wrapCommand`): eco de
 // `Write-Output '<START>'; … Invoke-Expression "<comando escapado>" … Write-Output ('<END>' + $__s)`, la
@@ -72,8 +81,13 @@ export function cleanShellText(text) {
   const lines = String(text ?? '').replace(ESCAPES, '').replace(/\r(?!\n)/gu, '').split(/\r?\n/u);
   const kept = [];
   let echo;
+  let preamble = [];
+  const flushPreamble = () => {
+    if (preamble.length) { kept.push(...preamble); preamble = []; }
+  };
   for (const line of lines) {
     if (echo !== undefined || line.includes(ECHO_START)) {
+      flushPreamble();
       // El eco puede venir partido en varias líneas por el ancho de la terminal: se junta hasta su cierre.
       echo = (echo ?? '') + line;
       if (!line.includes(ECHO_END) && !echo.includes(ECHO_END)) continue;
@@ -82,12 +96,22 @@ export function cleanShellText(text) {
       if (command) kept.push(...command.split('\n').map((part, index) => `${index === 0 ? '>' : ' '} ${part}`));
       continue;
     }
-    if (START_LINE.test(line)) continue;
+    if (START_LINE.test(line)) { flushPreamble(); continue; }
     const end = END_LINE.exec(line);
-    if (end) { if (end[1] !== '0') kept.push(`[código ${end[1]}]`); continue; }
-    if (PREAMBLE.some((pattern) => pattern.test(line))) continue;
+    if (end) { flushPreamble(); if (end[1] !== '0') kept.push(`[código ${end[1]}]`); continue; }
+    if (PREAMBLE_ALWAYS.some((pattern) => pattern.test(line))) continue;
+    if (preamble.length) {
+      if (PREAMBLE.some((pattern) => pattern.test(line))) {
+        preamble.push(line);
+        if (PREAMBLE_CLOSE.test(line) && preamble.length >= 3 && preamble.some((part) => PREAMBLE_PROOF.test(part))) preamble = [];
+        continue;
+      }
+      flushPreamble();
+    }
+    if (PREAMBLE_BLOCK.test(line)) { preamble.push(line); continue; }
     kept.push(line);
   }
+  flushPreamble();
   // Un prompt solo (`PS C:\carpeta>`) repetido por cada línea quitada se colapsa en uno.
   const out = [];
   for (const line of kept) {
@@ -108,7 +132,7 @@ export function safePanelErrorText(value, limit) {
 
 /**
  * Un fallo que no es del panel no se borra: la persona ve el motivo saneado (una línea, sin claves ni rutas)
- * y su código, y el detalle queda en el log. Antes cualquier error inesperado salía como un texto genérico.
+ * y su código, y el detalle queda en el log.
  */
 function errorResult(error) {
   if (error instanceof PanelError) return { ok: false, error: { message: error.message } };

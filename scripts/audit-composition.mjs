@@ -24,10 +24,8 @@ const entries = composeEntries([...profile.layers.map((layer) => layer.patches),
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
-// `--preset --unmounted` no lleva valor: antes se tomaba la bandera siguiente como ruta del
-// preset, el plano agente quedaba en null y el reporte decía "83 sin cablear" en vez de 78 + 5
-// montados solo por el preset. Un token que empieza con `--` nunca es un valor; también se
-// acepta la forma `--nombre=valor`.
+// Un token que empieza con `--` nunca es un valor (`--preset --unmounted` no toma la bandera
+// siguiente como ruta del preset). También se acepta `--nombre=valor`.
 const option = (name, fallback) => {
   const index = args.indexOf(`--${name}`);
   if (index !== -1) {
@@ -114,22 +112,8 @@ function runtimePackages() {
 /**
  * Filas del plano agente. El preset es una composición Cordis: lista de filas
  * donde los grupos (`name: cordis:group`) llevan sus hijos en `config`.
- * `!!js` se evalúa como expresión JS, igual que el loader.
  */
-function presetRows(file) {
-  if (!existsSync(file)) return null;
-  const jsType = new yaml.Type('tag:yaml.org,2002:js', {
-    kind: 'scalar',
-    construct: (data) => new Function(`return (${data});`)(),
-  });
-  const schema = yaml.DEFAULT_SCHEMA.extend([jsType]);
-  const text = readFileSync(file, 'utf8');
-  let document;
-  try {
-    document = yaml.load(text, { schema });
-  } catch {
-    document = yaml.load(text);
-  }
+function presetRowsFromDocument(document, { file, source }) {
   const flat = [];
   const walk = (list, group) => {
     for (const entry of Array.isArray(list) ? list : []) {
@@ -145,13 +129,42 @@ function presetRows(file) {
     }
   };
   walk(document, null);
-  return { file, rows: flat };
+  return { file, source, rows: flat };
+}
+
+/** Preset fuente o explícito (`--preset=<archivo>`): es YAML con posibles gates `!!js`. */
+function presetRows(file) {
+  if (!existsSync(file)) return null;
+  const jsType = new yaml.Type('tag:yaml.org,2002:js', {
+    kind: 'scalar',
+    construct: (data) => new Function(`return (${data});`)(),
+  });
+  const schema = yaml.DEFAULT_SCHEMA.extend([jsType]);
+  const text = readFileSync(file, 'utf8');
+  let document;
+  try {
+    document = yaml.load(text, { schema });
+  } catch {
+    document = yaml.load(text);
+  }
+  return presetRowsFromDocument(document, { file, source: 'archivo' });
+}
+
+/** En 0.3 el host monta la fila `preset-multi-agent` ya convertida, no el `agent.cordis.yml` fuente. */
+function effectivePresetRows() {
+  const row = entries.find((entry) => entry.id === 'preset-multi-agent');
+  const plugins = row?.config?.plugins;
+  if (!Array.isArray(plugins)) return null;
+  return presetRowsFromDocument(plugins, {
+    file: path.join(profileRoot, 'cordis.patch.yml'),
+    source: 'preset-multi-agent.config.plugins',
+  });
 }
 
 const catalogue = runtimePackages();
 const layers = catalogue.filter((pkg) => pkg.loadsAsLayer);
-const presetFile = option('preset', path.join(profileRoot, '.dsh-local', 'agent-presets', 'multi-agent', 'agent.cordis.yml'));
-const preset = presetRows(presetFile);
+const presetFile = option('preset', undefined);
+const preset = presetFile === undefined ? effectivePresetRows() : presetRows(presetFile);
 
 /** Paquetes que el preset monta en el plano agente, aunque no tengan fila en el host. */
 const presetPackages = new Set(preset ? preset.rows.map((row) => packageOf(row.name)) : []);
@@ -202,9 +215,14 @@ if (flag('json')) {
 
   if (flag('preset') || args.some((arg) => arg.startsWith('--preset='))) {
     if (!preset) {
-      process.stdout.write(`PLANO AGENTE: no existe ${presetFile}\n`);
+      process.stdout.write(presetFile === undefined
+        ? 'PLANO AGENTE: la composición no tiene la fila preset-multi-agent con config.plugins\n'
+        : `PLANO AGENTE: no existe ${presetFile}\n`);
     } else {
-      process.stdout.write(`\n--- PLANO AGENTE: ${path.relative(profileRoot, preset.file)} ---\n`);
+      const label = preset.source === 'archivo'
+        ? path.relative(profileRoot, preset.file)
+        : `${path.relative(profileRoot, preset.file)} (${preset.source})`;
+      process.stdout.write(`\n--- PLANO AGENTE: ${label} ---\n`);
       for (const row of preset.rows) {
         const suffix = row.group ? `\t[grupo ${row.group}]` : '';
         process.stdout.write(`${row.enabled ? 'ON ' : 'off'}\t${row.id}\t${row.name}${suffix}\n`);

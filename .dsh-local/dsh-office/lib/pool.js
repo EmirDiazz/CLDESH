@@ -43,6 +43,24 @@ export class OfficePool {
     // Cierres pedidos por `reapIdle`, `evict` o un reinicio: `closeAll` espera a que terminen.
     /** @type {Set<Promise<void>>} */
     this.closing = new Set();
+    /** @type {ReturnType<typeof setInterval> | null} */
+    this.reapTimer = null;
+  }
+
+  #ensureReapTimer() {
+    if (this.reapTimer !== null || !Number.isFinite(this.idleMs) || this.idleMs <= 0) return;
+    const every = Math.max(1000, Math.min(this.idleMs, 5 * 60 * 1000));
+    this.reapTimer = setInterval(() => {
+      this.reapIdle();
+      if (this.count() === 0) this.#stopReapTimer();
+    }, every);
+    this.reapTimer.unref?.();
+  }
+
+  #stopReapTimer() {
+    if (this.reapTimer === null) return;
+    clearInterval(this.reapTimer);
+    this.reapTimer = null;
   }
 
   /**
@@ -54,6 +72,7 @@ export class OfficePool {
     const installed = this.install.apps[app.id];
     if (!installed) throw new Error(`${app.label} no está instalado. Instálalo con scripts/install-craft.ps1 desde el perfil web de CLDESH.`);
     this.reapIdle();
+    this.#ensureReapTimer();
     let entries = this.byOwner.get(owner);
     if (!entries) { entries = new Map(); this.byOwner.set(owner, entries); }
     const key = policyKey(policy);
@@ -92,6 +111,7 @@ export class OfficePool {
 
   /** Cierra todo y se cumple cuando no queda ningún proceso cerrándose. */
   async closeAll() {
+    this.#stopReapTimer();
     await Promise.all([...this.byOwner.keys()].map(owner => this.closeOwner(owner)));
     // Los cierres por inactividad, por tope de procesos o por reinicio empezaron antes: si no se
     // esperan, quien llama a closeAll cree que ya puede borrar o mover cosas que el motor aún usa.

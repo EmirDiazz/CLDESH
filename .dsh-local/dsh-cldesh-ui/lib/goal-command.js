@@ -110,10 +110,8 @@ export function splitRoundsFlag(objective) {
  *   | {kind:'objective', objective:string}}
  */
 export function parseGoalInput(rawInput) {
-  // «/loop /goal <tarea>» puede llegar acá con los comandos ya intercambiados («/goal /loop <tarea>»),
-  // y entonces el objetivo se guarda con el prefijo `/loop ` pegado: el agente recibe una consigna que
-  // empieza con un comando y el objetivo queda activo siguiéndose solo. El prefijo no es parte de la
-  // tarea, así que se descarta acá, que es donde el daño ocurre.
+  // Los comandos pueden llegar invertidos («/goal /loop <tarea>»): guardado con `/loop `, el objetivo quedaría
+  // activo siguiéndose solo. El prefijo no es parte de la tarea.
   const original = String(rawInput ?? '').trim();
   const swapped = /^\/loop\s+/iu.test(original);
   const input = original.replace(/^\/loop\s+/iu, '');
@@ -436,7 +434,7 @@ export function wrapGoalCommand(ctx, definition) {
         if (parsed.swapped === true && (parsed.kind === 'objective' || parsed.kind === 'edit')) {
           result = {
             ...result,
-            text: `${result.text}\n\nAviso: los comandos llegaron invertidos («/goal /loop …»). Guardé el objetivo con «${String(parsed.objective ?? '').slice(0, 120)}» y no arranqué ningún loop; si querés que se repita, mandá /loop aparte.`,
+            text: `${result.text}\n\nAviso: los comandos llegaron invertidos («/goal /loop …»). Guardé el objetivo con «${String(parsed.objective ?? '').slice(0, 120)}» y no arranqué ningún loop; si quieres que se repita, manda /loop aparte.`,
           };
         }
         return result;

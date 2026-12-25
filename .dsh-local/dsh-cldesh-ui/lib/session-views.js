@@ -213,10 +213,8 @@ export async function removePrice(scope, model) {
   return id;
 }
 
-// La proyección `todos` del host vuelve a null en cada `turn/start`: la lista desaparecía del panel en
-// cuanto llegaba el resultado de un subagente, una ronda de /goal o de /loop, aunque el trabajo siguiera.
-// `taskList` guarda la última lista escrita y en qué turno se escribió, para mostrarla marcada como
-// anterior en vez de perderla. Solo lee eventos de la sesión; no cambia lo que ve el modelo.
+// El host anula `todos` en cada `turn/start`; `taskList` guarda la última lista y su turno para mostrarla como
+// anterior. Solo lee eventos: no cambia lo que ve el modelo.
 export const TASK_PROJECTION = 'taskList';
 const TASK_STATUSES = new Set(['pending', 'in_progress', 'completed']);
 
@@ -302,10 +300,8 @@ export function registerSummaryProjection(projections) {
   });
 }
 
-// Capítulos (herramienta mark_chapter de dsh-session-tools): índice de la conversación. Igual que el
-// resumen de fin de turno, se arma desde el `tool/call`; una llamada que terminó con error se quita.
-// El turno sale de `turn/start` (`data.turn`, la misma numeración que el riel de turnos del host),
-// así la interfaz puede saltar con el riel aunque esa parte del historial no esté cargada.
+// Capítulos (mark_chapter): se arman desde el `tool/call`; una llamada con error se quita. El turno es
+// `data.turn` de `turn/start`, la numeración del riel del host, para saltar aunque el historial no esté cargado.
 export const CHAPTER_PROJECTION = 'chapters';
 export const MAX_CHAPTERS = 50;
 
@@ -361,11 +357,8 @@ export function registerChapterProjection(projections) {
   });
 }
 
-// Estado del loop (registro `plugin:claude-ui/loop`, ver lib/loop-record.js): lo que la línea de estado
-// muestra aunque la fila del comando se haya plegado o esté fuera de la vista. El registro lleva el
-// estado completo y no un delta, así que el plegado es "el último gana" y no hay que reconstruir nada.
-// Una sesión anterior a este registro no tiene eventos: `init` es neutro y entonces el segmento no se
-// pinta (la interfaz se ve exactamente como antes).
+// Estado del loop (`plugin:claude-ui/loop`, ver lib/loop-record.js). El registro lleva el estado completo, así que
+// el último gana; sin eventos, `init` es neutro y el segmento no se pinta.
 export const LOOP_PROJECTION = 'loop';
 export const LOOP_NEUTRAL = Object.freeze({
   phase: '',

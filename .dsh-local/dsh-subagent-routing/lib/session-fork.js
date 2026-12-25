@@ -1,5 +1,6 @@
 // Bifurcación de una sesión raíz en un chat nuevo y reabrible (/fork y dsh-session-tools).
 import { randomUUID } from 'node:crypto';
+import { rootOf } from './delete-route.js';
 
 /** Texto previo de /fork: se conserva cuando el host no expone el servicio `sessions`. */
 function advisoryForkText(label, agent) {
@@ -71,7 +72,7 @@ export async function forkSessionFromAgent(ctx, { agent, label = '' } = {}) {
   // host y no el fiber de este plugin. Con el plugin como dueño, 0.2.x no terminaba nunca el
   // `fiber.dispose()` del host (el agente esperaba a su propio dueño) y una recarga del plugin
   // habría cerrado el chat bifurcado.
-  const agentsService = ctx?.root?.get?.('agents') ?? ctx?.get?.('agents');
+  const agentsService = rootOf(ctx)?.get?.('agents') ?? ctx?.get?.('agents');
   const agentPresets = ctx?.get?.('agentPresets');
   // Nunca se bifurca en silencio la sesión de un subagente: duplicaría trabajo delegado.
   const depth = Number(parent?.header?.delegationDepth ?? 0);

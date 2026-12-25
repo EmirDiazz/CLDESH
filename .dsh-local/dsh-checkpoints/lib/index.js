@@ -141,7 +141,7 @@ export function formatList(groups, now = Date.now(), cwd) {
     const paths = [...new Set(group.records.map(r => cwd ? path.relative(cwd, r.path) || path.basename(r.path) : r.path))];
     const text = paths.join(', ');
     const warnings = group.records.filter(r => r.tooLarge || r.missing).map(r => r.missing ? 'registro ausente/dañado' : '>10 MiB; no restaurable');
-    return `#${group.number} · hace ${time} · ${plural(paths.length, 'archivo', 'archivos')}: ${text.length > 180 ? text.slice(0, 177) + '…' : text}${warnings.length ? ` [${[...new Set(warnings)].join('; ')}]` : ''}`;
+    return `#${group.number} · hace ${time} · ${plural(paths.length, 'archivo', 'archivos')} · ${text.length > 180 ? text.slice(0, 177) + '…' : text}${warnings.length ? ` [${[...new Set(warnings)].join('; ')}]` : ''}`;
   }).join('\n');
 }
 
@@ -326,14 +326,26 @@ export function createCheckpoints({ home = process.env.DSH_HOME || path.join(os.
     tail.then(() => { if (queues.get(sessionId) === tail) queues.delete(sessionId); });
     return work;
   }
+  async function assertNotLink(targetPath, { allowMissing = false } = {}) {
+    try {
+      const stat = await fs.lstat(targetPath);
+      if (stat.isSymbolicLink()) throw new Error(`Ruta enlazada no permitida: ${targetPath}`);
+    } catch (error) {
+      if (allowMissing && error?.code === 'ENOENT') return;
+      throw error;
+    }
+  }
   async function atomic(target, bytes) {
+    const dir = path.dirname(target);
     await noLinks(target, fs);
-    await fs.mkdir(path.dirname(target), { recursive: true });
-    await noLinks(target, fs);
-    const temp = path.join(path.dirname(target), `.${path.basename(target)}.${randomUUID()}.tmp`);
+    const created = await fs.mkdir(dir, { recursive: true });
+    if (created !== undefined) await noLinks(target, fs);
+    else await assertNotLink(dir);
+    const temp = path.join(dir, `.${path.basename(target)}.${randomUUID()}.tmp`);
     try {
       await fs.writeFile(temp, bytes, { flag: 'wx', mode: 0o600 });
-      await noLinks(target, fs);
+      await assertNotLink(dir);
+      await assertNotLink(target, { allowMissing: true });
       await fs.rename(temp, target);
     } finally {
       try { await fs.unlink(temp); } catch (e) { if (e.code !== 'ENOENT') warn(logger, e); }
@@ -352,24 +364,34 @@ export function createCheckpoints({ home = process.env.DSH_HOME || path.join(os.
     } catch (error) { if (error.code === 'ENOENT') return { version: 1, entries: [], nextIndex: 1, nextGroup: 1 }; throw error; }
   }
   const saveManifest = (sessionId, doc) => atomic(path.join(directory(sessionId), 'index.json'), JSON.stringify(doc));
+  const LOAD_CONCURRENCY = 6;
   async function load(sessionId, doc) {
-    // Una promesa por entrada, todas en paralelo; el orden del manifiesto se
-    // preserva reordenando los resultados por índice al final.
-    const settled = await Promise.allSettled(doc.entries.map(async (entry) => {
-      const file = path.join(directory(sessionId), entry.file);
-      await noLinks(file, fs);
-      const text = await fs.readFile(file, 'utf8');
-      if (digest(text) !== entry.sha256) throw new Error('Contenido de checkpoint alterado.');
-      const record = JSON.parse(text);
-      if (record.path !== entry.path || record.groupId !== entry.groupId || record.groupNumber !== entry.groupNumber) throw new Error('Ruta fuera del conjunto registrado.');
-      validImage(record);
-      return record;
-    }));
-    return settled.map((result, index) => {
-      if (result.status === 'fulfilled') return result.value;
-      warn(logger, result.reason);
-      return { ...doc.entries[index], missing: true };
-    });
+    const entries = doc.entries;
+    const settled = new Array(entries.length);
+    let next = 0;
+    const worker = async () => {
+      for (;;) {
+        const index = next++;
+        if (index >= entries.length) return;
+        const entry = entries[index];
+        try {
+          const file = path.join(directory(sessionId), entry.file);
+          await noLinks(file, fs);
+          const text = await fs.readFile(file, 'utf8');
+          if (digest(text) !== entry.sha256) throw new Error('Contenido de checkpoint alterado.');
+          const record = JSON.parse(text);
+          if (record.path !== entry.path || record.groupId !== entry.groupId || record.groupNumber !== entry.groupNumber) throw new Error('Ruta fuera del conjunto registrado.');
+          validImage(record);
+          settled[index] = record;
+        } catch (reason) {
+          warn(logger, reason);
+          settled[index] = { ...entry, missing: true };
+        }
+      }
+    };
+    const count = Math.min(LOAD_CONCURRENCY, entries.length);
+    await Promise.all(Array.from({ length: count }, worker));
+    return settled;
   }
   function ownerSessionId(exec) {
     let current = exec?.agent?.session;
@@ -546,9 +568,8 @@ export function createCheckpoints({ home = process.env.DSH_HOME || path.join(os.
         else { excluded.add(beforeTargets[index]); notes.push(`${beforeTargets[index]}: no restaurado (${result.reason?.message ?? result.reason})`); }
       });
       idle(agent);
-      // La pila conserva todas las restauraciones anteriores: antes cada rewind pisaba el redo único
-      // y la restauración anterior perdía su deshacer. Un redo alterado no frena restaurar: se avisa
-      // y se empieza una pila nueva (restaurar a mano no se bloquea por un deshacer roto).
+      // La pila conserva todas las restauraciones para que cada una se pueda deshacer. Un redo alterado
+      // no frena restaurar: se avisa y se empieza una pila nueva.
       let stack;
       let pushedRedo = false;
       try { stack = await readRedoStack(sessionId, doc); } catch (error) { warn(logger, error); stack = []; }

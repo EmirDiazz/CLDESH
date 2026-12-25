@@ -1,22 +1,22 @@
 // Herramientas diferidas: solo presentación (el host ejecuta contra el registro, no contra la lista del pedido) y la sección queda fija para no romper la caché del prefijo.
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { scopeOf } from '@deepseek-ai/dsh-scope';
+import { disconnectedNote } from './mcp-status.js';
 
 export const name = 'extra-tools-deferred';
-export const inject = ['tools'];
+export const inject = ['tools', 'systemPrompt'];
 
 export const SECTION_NAME = 'herramientas-diferidas';
 export const TOOL_NAME = 'tool_search';
 /** Especializadas o de uso raro. Las de todos los días (archivos, shell, web, subagent genérico, Claude Code y
  *  Codex por defecto, explorar/planificar, goals, tareas, preguntas) quedan siempre a la vista. Office
- *  (`word`/`excel`/`powerpoint`) también: diferida, en vivo DeepSeek vio «excel» en la lista y prefirió armar un
- *  script de Python con `pwsh` en vez de cargarla (24/10/2026). */
+ *  (`word`/`excel`/`powerpoint`) también: diferida, el modelo prefiere un script de Python con `pwsh` a cargarla. */
 export const DEFAULT_DEFERRED = [
   'workflow', 'ralph', 'cross_review', 'task_board', 'delete_subagents',
   'enter_worktree', 'exit_worktree', 'notebook_edit',
   'subagent_claude_opus', 'subagent_claude_sonnet', 'subagent_claude_haiku', 'subagent_claude_fable',
   'subagent_codex_sol', 'subagent_codex_luna', 'subagent_gemini', 'subagent_claude_api',
-  // Cline y OpenCode por ACP (antes «subagent_cline», nombre que ya no existe en el preset).
+  // Cline y OpenCode por ACP.
   'acp_*',
 ];
 
@@ -42,15 +42,27 @@ export function deferredSectionText(schemas) {
   ].join('\n');
 }
 
-/** Saca de la asamblea los diferidos no cargados y agrega la sección con todos los diferidos presentes. */
+// Las altas se anexan en orden de carga. Una baja o un cambio de permisos prevalece sobre el historial.
+function visibleTools(tools, loaded, patterns) {
+  const available = new Map();
+  const visible = [];
+  for (const tool of tools) {
+    if (isDeferred(tool.name, patterns)) available.set(tool.name, tool);
+    else visible.push(tool);
+  }
+  for (const name of loaded) if (available.has(name)) visible.push(available.get(name));
+  return visible;
+}
+
 export function filterAssembly(assembly, loaded, patterns) {
   const tools = Array.isArray(assembly?.tools) ? assembly.tools : [];
+  if (!tools.some((tool) => tool.name === TOOL_NAME)) return assembly;
   const deferred = tools.filter((tool) => isDeferred(tool.name, patterns));
   if (deferred.length === 0) return assembly;
   const sections = Array.isArray(assembly.sections) ? assembly.sections.filter((section) => section.name !== SECTION_NAME) : [];
   return {
     ...assembly,
-    tools: tools.filter((tool) => !isDeferred(tool.name, patterns) || loaded.has(tool.name)),
+    tools: visibleTools(tools, loaded, patterns),
     sections: [...sections, { name: SECTION_NAME, text: deferredSectionText(deferred) }],
   };
 }
@@ -123,6 +135,7 @@ export function createLoadedRegistry() {
   const byAgent = new WeakMap();
   const none = new Set();
   return {
+    has(agent) { return byAgent.has(agent); },
     of(agent) { return (agent && byAgent.get(agent)) || none; },
     add(agent, names) {
       if (!agent || typeof agent !== 'object') return;
@@ -131,6 +144,70 @@ export function createLoadedRegistry() {
       byAgent.set(agent, set);
     },
   };
+}
+
+// Al reabrir no queda el WeakMap. Solo cuentan llamadas confirmadas y herramientas aún disponibles.
+function restoreLoaded(messages, tools, patterns) {
+  const succeeded = new Set(messages.filter((m) => m.role === 'tool' && !m.isError).map((m) => m.toolCallId));
+  const names = new Set();
+  for (const message of messages) {
+    if (message.role !== 'assistant' || !Array.isArray(message.content)) continue;
+    for (const call of message.content) {
+      if (call.type !== 'tool-call' || !succeeded.has(call.id)) continue;
+      if (isDeferred(call.name, patterns)) names.add(call.name);
+      if (call.name !== TOOL_NAME) continue;
+      let args;
+      try { args = JSON.parse(call.arguments); } catch { continue; }
+      if (typeof args?.query !== 'string') continue;
+      for (const tool of searchDeferred(tools, args.query, patterns, args.max_results)) names.add(tool.name);
+    }
+  }
+  return names;
+}
+
+function hasDeferredCatalog(messages) {
+  // En un chat abierto antes de activar el plugin, la sección llega en una actualización del sistema.
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const { role, source, content } = messages[i];
+    if (role !== 'system' || source?.kind !== 'system-prompt') continue;
+    const section = source.sections?.find((entry) => entry.name === SECTION_NAME);
+    if (section) return section.state === 'active' && !!content?.[section.contentIndex]?.text;
+  }
+  return false;
+}
+
+// Las rutas de otros adaptadores (OpenCode, suscripción de Codex) no filtran su pedido: ahí el catálogo sobraría.
+const PROJECTS_DEFERRED = Symbol.for('cldesh.projects-deferred-tools');
+function routeProjects(ctx, provider) {
+  return ctx.get('llm')?.adapters?.get?.(provider)?.adapter?.[PROJECTS_DEFERRED] === true;
+}
+
+// Desde 0.3, system-prompt/assemble solo recibe la presentación. La lista del paso sigue completa
+// para el ejecutor; el adaptador filtra su copia únicamente si el catálogo llegó al modelo.
+function installDeferredProjection(ctx, loaded, patterns) {
+  ctx.systemPrompt.section({
+    name: SECTION_NAME,
+    order: ctx.systemPrompt.getSectionOrder('TOOLS_SDK'),
+    interpolate: false,
+    text({ agent, toolStep, modelSelection }) {
+      if (!agent || toolStep?.agent !== agent || !routeProjects(ctx, modelSelection?.provider)) return '';
+      const tools = toolStep.declarations;
+      if (!tools.some((tool) => tool.name === TOOL_NAME)) return '';
+      const deferred = tools.filter((tool) => isDeferred(tool.name, patterns));
+      if (!deferred.length) return '';
+      deferred.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+      return deferredSectionText(deferred);
+    },
+  });
+  ctx.provide('cldeshDeferredTools', {
+    project({ messages, tools, sessionId }) {
+      if (!tools.some((tool) => tool.name === TOOL_NAME) || !hasDeferredCatalog(messages)) return tools;
+      const agent = ctx.get('agents')?.get(sessionId);
+      if (!agent) return tools;
+      if (!loaded.has(agent)) loaded.add(agent, restoreLoaded(messages, tools, patterns));
+      return visibleTools(tools, loaded.of(agent), patterns);
+    },
+  });
 }
 
 /**
@@ -143,7 +220,7 @@ export function apply(ctx, config = {}) {
   const loaded = createLoadedRegistry();
   ctx.tools.register(defineTool({
     name: TOOL_NAME,
-    description: `Carga herramientas diferidas (listadas en la sección «${SECTION_NAME}» del prompt) para poder usarlas: devuelve su descripción y parámetros, y desde el paso siguiente aparecen en tu lista. Query "select:nombre1,nombre2" para nombres exactos (los que no existen se informan con "No encontradas"), o palabras clave (p. ej. "excel", "claude haiku", "worktree").`,
+    description: `Carga herramientas diferidas (listadas en la sección «${SECTION_NAME}» del prompt) para poder usarlas: devuelve su descripción y parámetros, y desde el paso siguiente aparecen en tu lista. Query "select:nombre1,nombre2" para nombres exactos (los que no existen se informan con "No encontradas"), o palabras clave (p. ej. "excel", "claude haiku", "worktree"). Si falta un servidor MCP, búscalo por nombre: dice si está sin conectar y qué hacer.`,
     parameters: {
       query: { type: 'string', required: true, description: '"select:nombre1,nombre2" o palabras clave.' },
       max_results: { type: 'integer', description: 'Máximo de resultados por palabras clave (1–10, por defecto 5).' },
@@ -151,29 +228,32 @@ export function apply(ctx, config = {}) {
     output: { schema: { type: 'string' }, render: (_a, value) => [{ type: 'text', text: value }] },
     async execute(args, exec) {
       const agent = exec.agent;
-      const schemas = ctx.tools.schemas(agent?.ctx ? scopeOf(agent.ctx) : undefined);
+      const note = disconnectedNote(ctx, args.query);
+      const withNote = (text) => (note ? `${note}\n\n${text}` : text);
+      const schemas = ctx.tools.getAll(agent?.ctx ? scopeOf(agent.ctx) : undefined);
       const found = searchDeferred(schemas, args.query, patterns, args.max_results);
       // Lo pedido por nombre que no existe se dice (y se sugiere lo parecido): antes se descartaba callado.
       const info = missingSelectionInfo(schemas, args.query, patterns);
       if (found.length > 0) {
         loaded.add(agent, found.map((schema) => schema.name));
-        return searchResultText(found, args.query, info);
+        return withNote(searchResultText(found, args.query, info));
       }
       const activeFound = searchDeferred(schemas, args.query, ['*'], args.max_results);
       if (activeFound.length > 0) {
-        return [
+        return withNote([
           `Ya están activas en tu lista (${activeFound.length}): puedes llamarlas directamente sin cargarlas.`,
           ...activeFound.map((schema) => `\n## ${schema.name}\n${schema.description ?? ''}\nParámetros (JSON Schema): ${JSON.stringify(schema.parameters ?? {})}`),
-        ].join('\n');
+        ].join('\n'));
       }
-      return searchResultText(found, args.query, info);
+      return withNote(searchResultText(found, args.query, info));
     },
   }));
-  ctx.on('system-prompt/assemble', async (_assembly, context, next) => filterAssembly(await next(), loaded.of(context?.agent), patterns));
+  if (ctx.systemPrompt) installDeferredProjection(ctx, loaded, patterns);
+  else ctx.on('system-prompt/assemble', async (_assembly, context, next) => filterAssembly(await next(), loaded.of(context?.agent), patterns));
   // Usada por nombre sin cargar: queda cargada para los pasos siguientes.
-  ctx.on('tools/post-execute', async (exec, _result, next) => {
+  ctx.on('tools/post-execute', async (exec, result, next) => {
     const decision = await next();
-    if (isDeferred(exec?.name, patterns)) loaded.add(exec.agent, [exec.name]);
+    if (result?.isError !== true && isDeferred(exec?.name, patterns)) loaded.add(exec.agent, [exec.name]);
     return decision;
   });
 }

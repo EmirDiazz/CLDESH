@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import z from '@deepseek-ai/schemastery';
 import { isOfficeTool, officeTargets } from '../../dsh-office/lib/targets.js';
 import { createClaudeProjectRules } from './claude-settings.js';
-import { DESKTOP_TOOLS, desktopRequiresApproval, desktopTargets, markDesktopGuard } from './desktop.js';
+import { DESKTOP_TOOLS, desktopApprovalDisplay, desktopRequiresApproval, desktopTargets, markDesktopGuard, sameDesktopArguments } from './desktop.js';
+import { confirmDesktopAction } from './desktop-confirm.js';
 
 export * from './claude-settings.js';
 
@@ -211,7 +212,7 @@ export function browserTargets(name, args = {}) {
   return undefined;
 }
 
-export function executionTargets(exec) {
+export function executionTargets(exec, cwdOverride) {
   if (!exec || !TOOLS.has(ruleToolOf(exec.name))) return undefined;
   const args = exec.arguments ?? {};
   if (exec.name.startsWith('desktop_')) return desktopTargets(exec.name, args);
@@ -243,13 +244,13 @@ export function executionTargets(exec) {
     if (pattern === undefined) return undefined;
     const targets = [{ value: pattern, path: true }];
     const root = text(args.path);
-    if (root !== undefined) targets.push({ value: resolveInWorkspace(exec, root) ?? slashes(root), path: true });
+    if (root !== undefined) targets.push({ value: resolveInWorkspace(exec, root, cwdOverride) ?? slashes(root), path: true });
     return { shell: false, primary: pattern, targets };
   }
   if (exec.name === 'grep') {
     const targets = [];
     const root = text(args.path);
-    const primary = root === undefined ? undefined : resolveInWorkspace(exec, root);
+    const primary = root === undefined ? undefined : resolveInWorkspace(exec, root, cwdOverride);
     if (root !== undefined) targets.push({ value: primary ?? slashes(root), path: true });
     const include = text(args.include);
     if (include !== undefined) targets.push({ value: slashes(include), path: true });
@@ -262,7 +263,7 @@ export function executionTargets(exec) {
   const requested = exec.name === 'str_replace_editor' || exec.name === 'notebook_edit' ? args.path : args.file_path;
   const raw = text(requested);
   if (raw === undefined) return undefined;
-  const relative = resolveInWorkspace(exec, raw);
+  const relative = resolveInWorkspace(exec, raw, cwdOverride);
   // Sin `cwd` no hay forma relativa: se compara la ruta tal como la escribió el modelo (sólo
   // deny/ask, porque `primary` queda indefinido y ninguna allow puede apoyarse en ella).
   return { shell: false, primary: relative, targets: [{ value: relative ?? slashes(raw), path: true }] };
@@ -279,12 +280,12 @@ function hasNul(value) {
 }
 
 /** Ruta pedida por la herramienta, relativa al workspace y con `/` como separador. */
-export function resolveInWorkspace(execution, requested) {
+export function resolveInWorkspace(execution, requested, cwdOverride) {
   if (typeof requested !== 'string' || !requested) return undefined;
   // Un byte NUL hace que la normalización de rutas descarte el resto del texto (y oculta el tramo
   // que la regla deniega). El resto de la decisión falla cerrado: se devuelve el valor LITERAL.
   if (hasNul(requested)) return slashes(requested);
-  const cwd = execution.agent?.session?.header?.cwd;
+  const cwd = typeof cwdOverride === 'string' && cwdOverride ? cwdOverride : execution.agent?.session?.header?.cwd;
   if (typeof cwd !== 'string' || !cwd) return undefined;
   const p = /^[a-z]:[\\/]|^\\\\/i.test(cwd) ? path.win32 : path;
   try {
@@ -298,8 +299,8 @@ export function resolveInWorkspace(execution, requested) {
  * Ruta ABSOLUTA normalizada, para reglas que apuntan a un directorio de estado concreto
  * (`**​/.dsh/sessions/**`) sin depender de cuántos `../` tenga el workspace.
  */
-export function absoluteInWorkspace(execution, value) {
-  const cwd = execution.agent?.session?.header?.cwd;
+export function absoluteInWorkspace(execution, value, cwdOverride) {
+  const cwd = typeof cwdOverride === 'string' && cwdOverride ? cwdOverride : execution.agent?.session?.header?.cwd;
   if (typeof cwd !== 'string' || !cwd || typeof value !== 'string' || !value) return undefined;
   if (hasNul(value)) return slashes(value);
   const p = /^[a-z]:[\\/]|^\\\\/i.test(cwd) ? path.win32 : path;
@@ -310,13 +311,81 @@ export function absoluteInWorkspace(execution, value) {
   }
 }
 
+function usableCwd(value) {
+  return typeof value === 'string' && value !== '' && (path.isAbsolute(value) || /^[a-z]:[\\/]|^\\\\/i.test(value));
+}
+
+/** Un `allow` que depende de resolver una ruta absoluta no se apoya en el cwd de respaldo. */
+function absolutePathRequest(execution) {
+  const args = execution?.arguments ?? {};
+  const absolute = value => typeof value === 'string' && (path.isAbsolute(value) || /^[a-z]:[\\/]|^\\\\/i.test(value));
+  if (execution?.name === 'grep') return absolute(args.path);
+  if (execution?.name === 'glob' || isOfficeTool(execution?.name)) return false;
+  const requested = execution?.name === 'str_replace_editor' || execution?.name === 'notebook_edit' ? args.path : args.file_path;
+  return absolute(requested);
+}
+
+/**
+ * Rutas reales para deny/ask: un nombre corto 8.3 o un flujo NTFS puede abrir el mismo archivo que su
+ * nombre canónico. Se resuelve el ancestro existente más cercano (realpath) y se agrega la cola que
+ * falta como nombres planos. Cualquier fallo que no sea ausencia se propaga para denegar.
+ */
+function canonicalPathCandidates(execution, fs, cwd, workspaceCwd) {
+  const args = execution?.arguments ?? {};
+  const rawPaths = [];
+  if (isOfficeTool(execution?.name)) {
+    const { reads, writes } = officeTargets(execution);
+    rawPaths.push(...reads, ...writes);
+  } else if (execution?.name === 'glob' || execution?.name === 'grep') {
+    if (typeof args.path === 'string' && args.path.trim()) rawPaths.push(args.path);
+  } else if (['read', 'write', 'edit', 'str_replace_editor', 'notebook_edit'].includes(ruleToolOf(execution?.name))) {
+    const requested = execution.name === 'str_replace_editor' || execution.name === 'notebook_edit' ? args.path : args.file_path;
+    if (typeof requested === 'string' && requested.trim()) rawPaths.push(requested);
+  }
+  if (!rawPaths.length || !usableCwd(cwd)) return [];
+  const p = /^[a-z]:[\\/]|^\\\\/i.test(cwd) ? path.win32 : path;
+  const out = [];
+  for (const requested of rawPaths) {
+    if (hasNul(requested)) continue;
+    let current = p.isAbsolute(requested) ? p.resolve(requested) : p.resolve(cwd, requested);
+    const missing = [];
+    for (;;) {
+      try {
+        fs.lstatSync(current);
+      } catch (error) {
+        const parent = p.dirname(current);
+        if ((error?.code === 'ENOENT' || error?.code === 'ENOTDIR') && parent !== current) {
+          missing.unshift(p.basename(current));
+          current = parent;
+          continue;
+        }
+        throw error;
+      }
+      const realpath = fs.realpathSync?.native;
+      if (typeof realpath !== 'function' && typeof fs.realpathSync !== 'function') throw new Error('el sistema de archivos no permite resolver rutas reales');
+      if (typeof fs.lstatSync !== 'function') throw new Error('el sistema de archivos no permite comprobar rutas reales');
+      const real = typeof realpath === 'function' ? realpath.call(fs.realpathSync, current) : fs.realpathSync(current);
+      const canonical = missing.length ? p.join(real, ...missing) : real;
+      out.push(slashes(canonical));
+      const relative = p.relative(cwd, canonical).replace(/\\/g, '/');
+      if (relative) out.push(relative);
+      // Las reglas se escriben desde la raíz del workspace. Tras `working_directory cd sub`, el
+      // destino `secret.txt` es `sub/secret.txt` para una regla `sub/**`: hace falta esa forma.
+      const rootRelative = usableCwd(workspaceCwd) ? p.relative(workspaceCwd, canonical).replace(/\\/g, '/') : '';
+      if (rootRelative && rootRelative !== relative) out.push(rootRelative);
+      break;
+    }
+  }
+  return out;
+}
+
 /** Reglas de lectura/escritura para herramientas de Office (solo deny/ask). */
-function decideOffice(doc, execution) {
+function decideOffice(doc, execution, options = {}) {
   const { reads, writes } = officeTargets(execution);
   let ask;
   for (const [tool, paths] of [['read', reads], ['write', writes]]) {
     for (const value of paths) {
-      const decision = decideParsed(doc, { ...execution, name: tool, arguments: { file_path: value } });
+      const decision = decideParsed(doc, { ...execution, name: tool, arguments: { file_path: value } }, options);
       if (decision?.kind === 'deny') return { kind: 'deny', reason: `${decision.reason} (${execution.name})` };
       if (decision?.kind === 'ask') ask ??= { kind: 'ask', reason: `${decision.reason} (${execution.name})` };
     }
@@ -324,13 +393,13 @@ function decideOffice(doc, execution) {
   return ask;
 }
 
-export function decide(rulesDoc, execution) {
-  return decideParsed(parseRules(rulesDoc), execution);
+export function decide(rulesDoc, execution, options = {}) {
+  return decideParsed(parseRules(rulesDoc), execution, options);
 }
 
-function decideParsed(doc, execution) {
-  if (isOfficeTool(execution?.name)) return decideOffice(doc, execution);
-  const request = executionTargets(execution);
+function decideParsed(doc, execution, options = {}) {
+  if (isOfficeTool(execution?.name)) return decideOffice(doc, execution, options);
+  const request = executionTargets(execution, options.projectedCwd);
   if (!request) return undefined;
   const segments = request.shell
     ? splitSegments(request.primary)
@@ -355,7 +424,16 @@ function decideParsed(doc, execution) {
   if (request.shell) segments.forEach(add);
   for (const target of request.targets) {
     add(target.value);
-    if (target.path) add(absoluteInWorkspace(execution, target.value));
+    if (target.path) add(absoluteInWorkspace(execution, target.value, options.projectedCwd));
+  }
+  // La canonicalización alimenta sólo deny/ask. `allow` sigue dependiendo del `primary` relativo.
+  if (options.fs) {
+    try {
+      const headerCwd = execution.agent?.session?.header?.cwd;
+      for (const value of canonicalPathCandidates(execution, options.fs, options.projectedCwd ?? headerCwd, headerCwd)) add(value);
+    } catch (error) {
+      return { kind: 'deny', reason: `no se pudo comprobar la ruta real: ${error?.message ?? error}` };
+    }
   }
   if (!candidates.length) return undefined;
   const ownTool = ruleToolOf(execution.name);
@@ -375,12 +453,14 @@ function decideParsed(doc, execution) {
     if (rule) return { kind: effect, reason: `regla: ${rule.pattern}` };
   }
   if (desktopRequiresApproval(execution.name, execution.arguments)) {
-    return { kind: 'ask', reason: 'la acción modifica el escritorio de Windows' };
+    const display = desktopApprovalDisplay(execution.name, execution.arguments);
+    return { kind: 'ask', reason: display?.es ?? 'la acción modifica el escritorio de Windows', ...(display ? { displayReason: { en: display.en, es: display.es } } : {}) };
   }
   if (!segments.length || segments.some(segment => !segment)) return undefined;
   // Expansion can execute nested commands which this separator grammar cannot
   // prove authorized. Still honor deny/ask above, but never grant an allow.
   if (request.shell && (/\$\(|`|\$\{|<\(|>\(|[()]/.test(request.primary) || /(^|[^&])&([^&]|$)/.test(request.primary))) return undefined;
+  if (options.projectAllowOnly === true && absolutePathRequest(execution)) return undefined;
   if (segments.every(segment => rules.some(r => r.effect === 'allow' && r.tool === ownTool && r.regexes.some(regex => regex.test(segment))))) return { kind: 'allow' };
   return undefined;
 }
@@ -398,19 +478,25 @@ const reasonOf = error =>`permission-rules: ${error instanceof Error ? error.mes
  * - ARCHIVO PRESENTE PERO ILEGIBLE O CON JSON INVÁLIDO: nunca es un estado legítimo → el fence NO
  *   se apaga: si hubo una política válida se conserva, y si no la hubo se deniega con diagnóstico.
  * - ARCHIVO QUE DESAPARECE DESPUÉS DE HABER SIDO VÁLIDO: se conserva la última política válida.
- * @param {{rulesPath?: string, requireSource?: boolean, now?: () => number, logger?: {warn?: (message: string, ...values: unknown[]) => void}, fs?: typeof nodeFs, projectRules?: ReturnType<typeof createClaudeProjectRules>, approvalPolicy?: (execution: any) => string | undefined}} [options]
+ * @param {{rulesPath?: string, requireSource?: boolean, now?: () => number, logger?: {warn?: (message: string, ...values: unknown[]) => void}, fs?: typeof nodeFs, projectRules?: ReturnType<typeof createClaudeProjectRules>, approvalPolicy?: (execution: any) => string | undefined, confirmDesktop?: (execution: any) => Promise<{ allowed: boolean, reason?: string }>, workingDirectory?: (execution: any) => string | undefined}} [options]
  */
-export function createPermissionRules({ rulesPath, requireSource = false, now = Date.now, logger, fs = nodeFs, projectRules, approvalPolicy } = {}) {
+export function createPermissionRules({ rulesPath, requireSource = false, now = Date.now, logger, fs = nodeFs, projectRules, approvalPolicy, workingDirectory, confirmDesktop } = {}) {
   const configured = text(rulesPath);
   // Política de aprobación efectiva del chat ('ask' | 'never'); undefined si no se puede saber.
   const policyOf = (exec) => {
     if (typeof approvalPolicy !== 'function') return undefined;
     try { return approvalPolicy(exec); } catch { return undefined; }
   };
+  const projectedCwdOf = (exec) => {
+    if (typeof workingDirectory !== 'function') return undefined;
+    try { const value = workingDirectory(exec); return usableCwd(value) ? value : undefined; } catch { return undefined; }
+  };
   const file = configured ?? defaultRulesPath();
   // Ejecuciones que ya pasaron por el waterfall (que sí puede preguntar). El guard lo consulta para
   // distinguir «esta `ask` ya se contestó» de «esta `ask` llegó por un camino sin preguntas».
   const alreadyDecided = new WeakSet();
+  // Acciones de escritorio que la persona aceptó por la pregunta del chat, con los argumentos que vio.
+  const confirmedDesktop = new WeakMap();
   let stamp; // huella de la última observación cuyo veredicto ya se resolvió
   let lastCheckAt = 0; // cuándo se resolvió esa huella (Date.now real, no el `now` de persist)
   let cached = empty(); // última política válida
@@ -422,10 +508,12 @@ export function createPermissionRules({ rulesPath, requireSource = false, now = 
   // Reglas deny/ask del proyecto de Claude Code (`.claude/settings.json`) para la carpeta de cada ejecución.
   const claude = projectRules ?? createClaudeProjectRules({ fs, warn, validate: (rule) => TOOLS.has(rule.tool) && validPattern(rule.pattern) });
   function decideWith(doc, exec) {
-    const extra = claude.rulesFor(exec);
-    if (!extra.length) return decideParsed(doc, exec);
-    const decision = decideParsed({ version: 1, rules: [...doc.rules, ...extra] }, exec);
-    if (decision?.reason && !doc.rules.some((r) => decision.reason === `regla: ${r.pattern}`) && extra.some((r) => decision.reason === `regla: ${r.pattern}`)) {
+    const projected = projectedCwdOf(exec);
+    const cwd = projected ?? exec?.agent?.session?.header?.cwd;
+    const extra = claude.rulesFor(exec, cwd);
+    const options = { ...(usableCwd(cwd) ? { projectedCwd: cwd } : {}), fs, ...(typeof workingDirectory === 'function' && !projected ? { projectAllowOnly: true } : {}) };
+    const decision = decideParsed(extra.length ? { version: 1, rules: [...doc.rules, ...extra] } : doc, exec, options);
+    if (extra.length && decision?.reason && !doc.rules.some((r) => decision.reason === `regla: ${r.pattern}`) && extra.some((r) => decision.reason === `regla: ${r.pattern}`)) {
       return { ...decision, reason: `${decision.reason} (de .claude/settings.json del proyecto)` };
     }
     return decision;
@@ -592,6 +680,15 @@ export function createPermissionRules({ rulesPath, requireSource = false, now = 
     // preguntar y el host lo informa como «the user rejected tool», que no es cierto. Se deniega
     // acá con el motivo real. Nunca se convierte en allow: la regla pidió confirmación.
     if (decision?.kind === 'ask' && policyOf(exec) === 'never') {
+      // El escritorio de la persona es la excepción: ahí la confirmación es obligatoria aun en acceso total,
+      // y se pide por la pregunta del chat (ver desktop-confirm.js).
+      if (typeof confirmDesktop === 'function' && desktopRequiresApproval(exec.name, exec.arguments)) {
+        const shown = structuredClone(exec.arguments);
+        const answer = await confirmDesktop(exec);
+        if (answer?.allowed !== true) return { kind: 'deny', reason: answer?.reason ?? decision.reason };
+        confirmedDesktop.set(exec, shown);
+        return next();
+      }
       return { kind: 'deny', reason: `${decision.reason} (${NEVER_ASK_NOTE})` };
     }
     // Se recuerda qué ejecuciones pasaron por acá: el guard necesita saber si una regla `ask` ya se
@@ -614,9 +711,12 @@ export function createPermissionRules({ rulesPath, requireSource = false, now = 
     if (decision === undefined) return undefined;
     if (decision.kind === 'deny') return `permission-rules: ${decision.reason}. ${DENY_ADVICE}`;
     // Una regla `ask` que llega hasta acá NO pasó por el waterfall (que es quien la contesta): este
-    // camino no puede preguntar, así que se rechaza. Antes se devolvía `undefined`, o sea un allow
-    // tácito, y una regla `/ask write **/.env` quedaba sin efecto por el plano agente.
-    if (decision.kind === 'ask' && (!alreadyDecided.has(exec) || policyOf(exec) === 'never')) {
+    // camino no puede preguntar, así que se rechaza. Devolver `undefined` sería un allow
+    // tácito, y una regla `/ask write **/.env` quedaría sin efecto por el plano agente.
+    const confirmed = confirmedDesktop.get(exec);
+    confirmedDesktop.delete(exec);
+    const answered = confirmed === undefined ? alreadyDecided.has(exec) && policyOf(exec) !== 'never' : sameDesktopArguments(confirmed, exec.arguments);
+    if (decision.kind === 'ask' && !answered) {
       return `permission-rules: ${decision.reason} pide confirmación y este camino no puede preguntarla, así que se rechaza. ${DENY_ADVICE}`;
     }
     if (desktopRequiresApproval(exec.name, exec.arguments)) markDesktopGuard(exec);
@@ -636,6 +736,12 @@ export function apply(ctx, config = {}) {
       const approval = typeof ctx.get === 'function' ? ctx.get('approval') : undefined;
       const session = exec?.agent?.session;
       return approval && session && typeof approval.effectivePolicy === 'function' ? approval.effectivePolicy(session) : undefined;
+    },
+    confirmDesktop: (exec) => confirmDesktopAction(typeof ctx.get === 'function' ? ctx.get('userQuestions') : undefined, exec),
+    workingDirectory: (exec) => {
+      const service = typeof ctx.get === 'function' ? ctx.get('workingDirectory') : undefined;
+      const session = exec?.agent?.session;
+      return service && session && typeof service.get === 'function' ? service.get(session) : undefined;
     },
   });
   ctx.on('tools/pre-execute', rules.preExecute);

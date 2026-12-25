@@ -680,7 +680,7 @@ window.__ModuleLoader__.load({
           const reason = status.error ? status.error : `${app.label} no está instalado (versión web).`;
           return h("div", { "data-dsh-office": app.id, "data-dsh-office-missing": "" },
             h("p", { role: "status" }, reason),
-            status.error ? null : h("p", null, "Instálalo con scripts/install-craft.ps1 en el perfil web de DSH y recarga."));
+            status.error ? null : h("p", null, "Instálalo con scripts/install-craft.ps1 en el perfil web de CLDESH y recarga."));
         }
         const canSave = Boolean(address && address.scope === "session");
         return h("div", { "data-dsh-office": app.id, "aria-busy": state.tone === "busy" ? "true" : "false" },
@@ -742,8 +742,8 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-[data-dsh-office]{--dsh-office-danger:#A8392F;--dsh-office-warn:#8A5A00;--dsh-office-ok:#1A7F37;--dsh-office-ring:var(--cldesh-focus, #B54F2F);display:flex;flex-direction:column;height:100%;min-height:420px;min-width:0;background:var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-primary));color:var(--dsw-alias-label-primary);font-size:12px}
-body[data-ds-dark-theme] [data-dsh-office]{--dsh-office-danger:#E5735F;--dsh-office-warn:#E0A33A;--dsh-office-ok:#3FB950;--dsh-office-ring:var(--cldesh-focus, #D97757)}
+[data-dsh-office]{--dsh-office-danger:#A8392F;--dsh-office-warn:#8A5A00;--dsh-office-ok:#1A7F37;--dsh-office-ring:var(--cldesh-focus, #1F6B42);display:flex;flex-direction:column;height:100%;min-height:420px;min-width:0;background:var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-primary));color:var(--dsw-alias-label-primary);font-size:12px}
+body[data-ds-dark-theme] [data-dsh-office]{--dsh-office-danger:#E5735F;--dsh-office-warn:#E0A33A;--dsh-office-ok:#3FB950;--dsh-office-ring:var(--cldesh-focus, #62BE8A)}
 [data-dsh-office-bar]{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 8px;border-bottom:1px solid var(--dsw-alias-border-l2);min-height:28px}
 [data-dsh-office-app]{font-weight:600;white-space:nowrap;display:inline-flex;align-items:baseline;gap:6px;min-width:0;max-width:100%}
 [data-dsh-office-file]{font-weight:400;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:28ch}
@@ -759,13 +759,13 @@ body[data-ds-dark-theme] [data-dsh-office]{--dsh-office-danger:#E5735F;--dsh-off
 [data-dsh-office-actions] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.14))}
 [data-dsh-office-actions] button:disabled{opacity:.48;cursor:not-allowed}
 [data-dsh-office-actions] button[data-dsh-office-confirm]{border-color:var(--dsh-office-warn);color:var(--dsh-office-warn)}
-[data-dsh-office-changes]{border-bottom:1px solid var(--dsw-alias-border-l2);background:rgba(217,119,87,.08);max-height:40%;overflow:auto;flex:0 0 auto}
+[data-dsh-office-changes]{border-bottom:1px solid var(--dsw-alias-border-l2);background:rgb(var(--cldesh-accent-rgb,47 138 87)/.08);max-height:40%;overflow:auto;flex:0 0 auto}
 [data-dsh-office-changes-head]{display:flex;align-items:center;gap:4px;padding:3px 8px}
 [data-dsh-office-changes-head] > button:first-child{all:unset;flex:1 1 auto;min-width:0;cursor:pointer;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px}
 [data-dsh-office-changes-head] > button:first-child:disabled{cursor:default}
 [data-dsh-office-changes-head] > button:first-child[aria-expanded]:not(:disabled)::before{content:"▸ ";color:var(--dsw-alias-label-secondary)}
 [data-dsh-office-changes-head] > button:first-child[aria-expanded="true"]::before{content:"▾ "}
-/* #B54F2F sobre la barra oscura daba 2,6:1: el anillo sigue al tema. */
+/* #1F6B42 sobre la barra oscura daba 2,6:1: el anillo sigue al tema. */
 [data-dsh-office-actions] button:focus-visible,[data-dsh-office-changes] button:focus-visible{outline:2px solid var(--dsh-office-ring);outline-offset:1px}
 [data-dsh-office-changes-close]{all:unset;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;cursor:pointer;color:var(--dsw-alias-label-secondary)}
 [data-dsh-office-changes-close]:hover{background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.14))}
@@ -777,26 +777,20 @@ body[data-ds-dark-theme] [data-dsh-office]{--dsh-office-danger:#E5735F;--dsh-off
 [data-dsh-office-changes] li[data-kind="calc"] [data-after]{font-weight:400}
 [data-dsh-office-changes] [data-calc]{font-size:10.5px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.14));color:var(--dsw-alias-label-secondary)}
 /* El fondo lo pone el tema: el blanco fijo se veía como un recuadro claro en tema oscuro. */
-[data-dsh-office-frame]{flex:1;width:100%;min-height:0;border:0;background:var(--dsw-alias-bg-secondary,transparent)}
+[data-dsh-office-frame]{flex:1;width:100%;min-height:0;border:0;background:var(--dsw-alias-bg-base,transparent)}
 [data-dsh-office-missing]{padding:16px;gap:4px;color:var(--dsw-alias-label-secondary)}
 [data-dsh-office-sr]{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-/* misma animación de marca que dsh-cldesh-ui: si cambia una, cambian todas */
-@keyframes cldesh-ui-mark{
-  0%{opacity:.55;transform:rotate(0) scale(.94)}
-  50%{opacity:1;transform:rotate(180deg) scale(1)}
-  100%{opacity:.55;transform:rotate(360deg) scale(.94)}
-}
+/* La marca y su animación las publica dsh-cldesh-ui (lib/logo.js); sin él queda un punto. */
 .cldesh-ui-spinner{
   display:inline-flex;flex:none;align-items:center;justify-content:center;
-  width:1em;height:1em;font-size:var(--cldesh-spinner-size,13px);line-height:1;
-  color:var(--cldesh-accent-text,#B54F2F);font-style:normal;
+  width:1em;height:1em;font-size:var(--cldesh-spinner-size,15px);line-height:1;
+  color:var(--cldesh-accent-text,#1F6B42);font-style:normal;
 }
 .cldesh-ui-spinner::before{
-  content:"✻";display:block;line-height:1;transform-origin:50% 50%;
-  animation:cldesh-ui-mark 2.4s linear infinite;
+  content:"";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards;
 }
 @media (prefers-reduced-motion:reduce){
-  .cldesh-ui-spinner::before{animation:none;opacity:1;transform:none}
+  .cldesh-ui-spinner::before{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}
 }
 /* 12 px: la marca va dentro de un párrafo de 13 px («Preparando Word…»), junto a un texto que no cambia. */
 [data-dsh-office-spinner]{--cldesh-spinner-size:12px;margin-right:6px;vertical-align:-2px}

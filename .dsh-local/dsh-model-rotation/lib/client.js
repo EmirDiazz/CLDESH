@@ -98,7 +98,7 @@ window.__ModuleLoader__.load({
       coolingUntil: (when) => "Vuelve a intentarse: " + when,
       coolingRow: (label, reason, left) => label + ": " + reason + ", vuelve a intentarse en " + left + ".",
       coolingReset: "Reactivar ahora",
-      coolingResetBusy: "Reactivando las rutas en espera...",
+      coolingResetBusy: "Reactivando las rutas en espera…",
       coolingResetDone: (n) => (n === 1 ? "1 ruta reactivada." : n + " rutas reactivadas."),
       coolingResetNone: "No había rutas en espera.",
       coolingResetError: "No se pudieron reactivar las rutas. Vuelve a intentarlo.",
@@ -156,6 +156,11 @@ window.__ModuleLoader__.load({
 
     function routeKey(route) {
       return JSON.stringify([route.provider, route.model]);
+    }
+
+    /** Clave de espera: la misma ruta con otro esfuerzo no comparte el enfriamiento. */
+    function cooldownKey(route) {
+      return routeKey(route) + String.fromCharCode(0) + (typeof route?.reasoningEffort === "string" ? route.reasoningEffort : "");
     }
 
     function findModel(catalog, route) {
@@ -293,7 +298,7 @@ window.__ModuleLoader__.load({
         if (typeof entry.model !== "string" || !entry.model) continue;
         if (entry.code !== "QUOTA" && entry.code !== "RATE_LIMIT") continue;
         if (!Number.isFinite(entry.until) || entry.until <= clock) continue;
-        map.set(routeKey(entry), entry);
+        map.set(cooldownKey(entry), entry);
       }
       return map;
     }
@@ -314,7 +319,7 @@ window.__ModuleLoader__.load({
       const steps = [];
       const clock = typeof now === "number" ? now : Date.now();
       const cooling = coolingIndex(cooldowns, clock);
-      const held = (route) => (route ? cooling.get(routeKey(route)) : undefined);
+      const held = (route) => (route ? cooling.get(cooldownKey(route)) : undefined);
       const holdNote = (entry) => labels.planCooling(codeShort(entry.code), remainingText(entry.until - clock));
       const primary = catalog && catalog.default ? catalog.default : null;
       const routable = new Set(catalog && Array.isArray(catalog.routableProviders) ? catalog.routableProviders : []);
@@ -530,11 +535,9 @@ window.__ModuleLoader__.load({
     }
 
     function RotationFooterAction({ wide, onOpen, panelInfo }) {
-      const panelSnapshot = React.useSyncExternalStore(
-        (listener) => panelInfo?.subscribe?.(listener) || (() => {}),
-        () => panelInfo?.getSnapshot?.() || EMPTY_PANEL,
-        () => panelInfo?.getSnapshot?.() || EMPTY_PANEL
-      );
+      const subscribePanel = React.useCallback((listener) => panelInfo?.subscribe?.(listener) || (() => {}), [panelInfo]);
+      const getPanelSnapshot = React.useCallback(() => panelInfo?.getSnapshot?.() || EMPTY_PANEL, [panelInfo]);
+      const panelSnapshot = React.useSyncExternalStore(subscribePanel, getPanelSnapshot, getPanelSnapshot);
       const active = panelSnapshot.activePanelId === PANEL_ID;
       const shellStyle = {
         boxSizing: "border-box",
@@ -588,7 +591,7 @@ window.__ModuleLoader__.load({
       minHeight: 0,
       overflow: "auto",
       padding: "36px clamp(16px, 5vw, 64px)",
-      color: "var(--dsw-alias-label-primary, #202124)",
+      color: "var(--dsw-alias-label-primary, #222220)",
       background: "var(--dsw-alias-bg-base, #fff)"
     };
     const inlineStyle = { boxSizing: "border-box", minWidth: 0, color: panelStyle.color };
@@ -602,7 +605,7 @@ window.__ModuleLoader__.load({
       marginTop: 22,
       minWidth: 0
     };
-    const mutedStyle = { color: "var(--dsw-alias-label-secondary, #5f5e58)", fontSize: 13, lineHeight: 1.55 };
+    const mutedStyle = { color: "var(--dsw-alias-label-secondary, #565652)", fontSize: 13, lineHeight: 1.55 };
     const errorStyle = { color: "var(--dshr-error)", fontSize: 13, margin: "10px 0 0" };
     const buttonStyle = {
       boxSizing: "border-box",
@@ -610,7 +613,7 @@ window.__ModuleLoader__.load({
       padding: "7px 12px",
       border: "1px solid var(--dsw-alias-border-l2, rgba(0,0,0,.16))",
       borderRadius: 9,
-      color: "var(--dsw-alias-label-primary, #202124)",
+      color: "var(--dsw-alias-label-primary, #222220)",
       font: "inherit",
       fontSize: 13
     };
@@ -731,7 +734,7 @@ window.__ModuleLoader__.load({
           ? h("p", { style: mutedStyle, "data-dshr-cooling-empty": "" }, labels.coolingEmpty)
           : h("ul", { style: { margin: 0, padding: 0, listStyle: "none" } },
             rows.map((entry, index) => h("li", {
-              key: routeKey(entry),
+              key: cooldownKey(entry),
               "data-dshr-cooling-row": entry.code,
               // La cuenta atrás no es una región viva: se lee al mirarla y no se anuncia cada 5 s.
               title: labels.coolingUntil(formatWhen(new Date(entry.until).toISOString(), now)),
@@ -741,11 +744,129 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /**
+     * Cuenta atrás que solo corre con la pestaña visible: se pausa al ocultarse, refresca y reanuda
+     * al volver, y al desmontar suelta el temporizador y la escucha.
+     */
+    function visibleTicker(delay, tick) {
+      const doc = typeof document !== "undefined" && document ? document : null;
+      const isVisible = () => !doc || doc.visibilityState !== "hidden";
+      let timer = null;
+      const stop = () => {
+        if (timer !== null) {
+          clearInterval(timer);
+          timer = null;
+        }
+      };
+      const start = () => {
+        stop();
+        if (!isVisible()) return;
+        timer = setInterval(tick, delay);
+      };
+      const onVisibility = () => {
+        if (isVisible()) tick();
+        start();
+      };
+      if (doc && typeof doc.addEventListener === "function") doc.addEventListener("visibilitychange", onVisibility);
+      start();
+      return () => {
+        stop();
+        if (doc && typeof doc.removeEventListener === "function") doc.removeEventListener("visibilitychange", onVisibility);
+      };
+    }
+
+    /**
+     * Guarda sin bloquear la interfaz. El host reescribe el perfil en cada ajuste (unos segundos): mientras
+     * tanto se muestra el borrador y los cambios que se suman viajan juntos, con el último valor de cada campo.
+     */
+    function createDraftSaver({ write, onDraft, onBusy, onSaved, onError }) {
+      let draft = null;
+      let running = null;
+      const flush = async () => {
+        onBusy(true);
+        const sent = {};
+        try {
+          for (;;) {
+            const field = Object.keys(draft).find((name) => !Object.hasOwn(sent, name) || sent[name] !== draft[name]);
+            if (field === undefined) break;
+            const value = draft[field];
+            await write(field, value);
+            sent[field] = value;
+          }
+          onSaved();
+          return true;
+        } catch (error) {
+          onError(error);
+          return false;
+        } finally {
+          draft = null;
+          running = null;
+          onDraft(null);
+          onBusy(false);
+        }
+      };
+      return {
+        save(field, value) {
+          draft = { ...draft, [field]: value };
+          onDraft(draft);
+          running ||= flush();
+          return running;
+        },
+      };
+    }
+
+    /** Clave de cada fila sin su posición: al reordenar, React mueve la fila en vez de recrearla. */
+    function routeRowKeys(chain) {
+      const seen = new Map();
+      return chain.map((route) => {
+        const key = routeKey(route);
+        const count = seen.get(key) || 0;
+        seen.set(key, count + 1);
+        return key + ":" + count;
+      });
+    }
+
+    /**
+     * Al cambiar el orden, cada fila se desliza desde su lugar anterior (así se ve adónde fue) y el foco
+     * sigue en la flecha que se pulsó (o pasa a la otra, si esa quedó apagada en la punta de la lista).
+     */
+    function useRowShift(order, locked) {
+      const rows = React.useRef(new Map());
+      const before = React.useRef(null);
+      const wanted = React.useRef(null);
+      const measure = () => new Map([...rows.current].map(([key, row]) => [key, row.offsetTop - (row.parentElement ? row.parentElement.offsetTop : 0)]));
+      React.useLayoutEffect(() => {
+        const from = before.current;
+        before.current = null;
+        if (!from || typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        for (const [key, top] of measure()) {
+          const row = rows.current.get(key);
+          if (!from.has(key) || from.get(key) === top || typeof row.animate !== "function") continue;
+          row.animate([{ translate: "0 " + (from.get(key) - top) + "px" }, { translate: "0 0" }], { duration: 200, easing: "cubic-bezier(.2,0,0,1)" });
+        }
+      }, [order]);
+      React.useLayoutEffect(() => {
+        if (locked || !wanted.current) return;
+        const { key, direction } = wanted.current;
+        wanted.current = null;
+        const row = rows.current.get(key);
+        const arrow = (name) => row && row.querySelector('[data-dshr-move="' + name + '"]:not(:disabled)');
+        // En la punta de la lista esa flecha queda apagada: el foco pasa a la otra.
+        const target = arrow(direction) || arrow(direction === "up" ? "down" : "up");
+        if (target) target.focus({ preventScroll: false });
+      }, [order, locked]);
+      return {
+        ref: (key) => (row) => { if (row) rows.current.set(key, row); else rows.current.delete(key); },
+        /** Al pulsar una flecha: recuerda dónde está cada fila (se mide ahora, el panel pudo cambiar de ancho) y cuál fue. */
+        beforeMove: (key, direction) => { before.current = measure(); wanted.current = { key, direction }; },
+      };
+    }
+
     function RotationPanel({ settingsScope, catalogStore, fallbackStore, onBack, inline = false }) {
       const settingsSnapshot = React.useSyncExternalStore(
-        (listener) => settingsScope.subscribe(listener),
-        () => settingsScope.getSnapshot(),
-        () => settingsScope.getSnapshot()
+        settingsScope.subscribe,
+        settingsScope.getSnapshot,
+        settingsScope.getSnapshot
       );
       const catalogState = React.useSyncExternalStore(catalogStore.subscribe, catalogStore.getSnapshot, catalogStore.getSnapshot);
       const fallbackState = React.useSyncExternalStore(fallbackStore.subscribe, fallbackStore.getSnapshot, fallbackStore.getSnapshot);
@@ -767,8 +888,8 @@ window.__ModuleLoader__.load({
       // La cuenta atrás solo corre con algo en espera: sin esperas no queda ningún temporizador vivo.
       React.useEffect(() => {
         if (held.length === 0) return undefined;
-        const timer = setInterval(() => setNow(Date.now()), 5000);
-        return () => clearInterval(timer);
+        setNow(Date.now());
+        return visibleTicker(5000, () => setNow(Date.now()));
       }, [held.length]);
       React.useEffect(() => {
         if (resetState !== "done" && resetState !== "error") return undefined;
@@ -782,11 +903,25 @@ window.__ModuleLoader__.load({
         }, 8000);
         return () => clearTimeout(timer);
       }, [resetState]);
-      const config = normalizeConfig(settingsSnapshot.value || DEFAULT_CONFIG);
+      const [draft, setDraft] = React.useState(null);
+      const scopeRef = React.useRef(settingsScope);
+      scopeRef.current = settingsScope;
+      const saverRef = React.useRef(null);
+      saverRef.current ||= createDraftSaver({
+        write: (field, value) => scopeRef.current.set(field, value),
+        onDraft: setDraft,
+        onBusy: setBusy,
+        onSaved: () => setSaveNotice("Cambios guardados."),
+        onError: (error) => setSaveError(error instanceof Error && error.message ? error.message : labels.saveError),
+      });
+      // Lo elegido se ve al instante; si el guardado falla, vuelve lo último confirmado y se dice por qué.
+      const config = normalizeConfig({ ...(settingsSnapshot.value || DEFAULT_CONFIG), ...draft });
       const chain = config.chain;
       const catalog = catalogState.value;
       const readonly = settingsSnapshot.status === "ready" && settingsSnapshot.writable === false;
-      const locked = busy || readonly || settingsSnapshot.status !== "ready";
+      const locked = readonly || (settingsSnapshot.status !== "ready" && !draft);
+      const rowKeys = routeRowKeys(chain);
+      const rowShift = useRowShift(rowKeys.join("\n"), locked);
       // Solo un catálogo recién cargado habilita el alta y el esfuerzo: con uno sin cargar o con
       // los últimos datos disponibles no se puede guardar bien lo que depende de él.
       const catalogReady = catalogState.status === "ready";
@@ -816,21 +951,11 @@ window.__ModuleLoader__.load({
         const timer = setTimeout(() => setSaveNotice(""), 2500);
         return () => clearTimeout(timer);
       }, [saveNotice]);
-      async function save(field, value) {
-        setBusy(true);
+      const save = (field, value) => {
         setSaveError("");
         setSaveNotice("");
-        try {
-          await settingsScope.set(field, value);
-          setSaveNotice("Cambios guardados.");
-          return true;
-        } catch (error) {
-          setSaveError(error instanceof Error && error.message ? error.message : labels.saveError);
-          return false;
-        } finally {
-          setBusy(false);
-        }
-      }
+        return saverRef.current.save(field, value);
+      };
 
       async function resetCooldowns() {
         setResetState("busy");
@@ -868,7 +993,8 @@ window.__ModuleLoader__.load({
         const effort = effortView(catalog, route);
         const rowHead = routeRowTitle(catalog, route);
         return h("div", {
-          key: routeKey(route) + ":" + index,
+          key: rowKeys[index],
+          ref: rowShift.ref(rowKeys[index]),
           "data-dshr-row": "",
           style: {
             display: "flex",
@@ -905,7 +1031,7 @@ window.__ModuleLoader__.load({
               padding: "0 8px",
               border: "1px solid var(--dsw-alias-border-l2, rgba(0,0,0,.16))",
               borderRadius: 9,
-              color: "var(--dsw-alias-label-primary, #202124)",
+              color: "var(--dsw-alias-label-primary, #222220)",
               background: "var(--dsw-alias-bg-base, #fff)",
               font: "inherit",
               fontSize: 12
@@ -925,6 +1051,7 @@ window.__ModuleLoader__.load({
               onClick: () => {
                 const next = [...chain];
                 [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                rowShift.beforeMove(rowKeys[index], "up");
                 void save("chain", next);
               }
             }, "↑"),
@@ -938,6 +1065,7 @@ window.__ModuleLoader__.load({
               onClick: () => {
                 const next = [...chain];
                 [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                rowShift.beforeMove(rowKeys[index], "down");
                 void save("chain", next);
               }
             }, "↓"),
@@ -994,7 +1122,7 @@ window.__ModuleLoader__.load({
                 checked: Boolean(config.enabled),
                 disabled: locked,
                 onChange: (event) => void save("enabled", event.currentTarget.checked),
-                style: { width: 18, height: 18, margin: 0, accentColor: "var(--cldesh-accent-solid, #B54F2F)" }
+                style: { width: 18, height: 18, margin: 0, accentColor: "var(--cldesh-accent-solid, #1F6B42)" }
               }),
               h("span", { style: { fontSize: 15, fontWeight: 600 } }, labels.enabled)
             ),
@@ -1060,7 +1188,7 @@ window.__ModuleLoader__.load({
                   padding: "0 10px",
                   border: "1px solid var(--dsw-alias-border-l2, rgba(0,0,0,.16))",
                   borderRadius: 9,
-                  color: "var(--dsw-alias-label-primary, #202124)",
+                  color: "var(--dsw-alias-label-primary, #222220)",
                   background: "var(--dsw-alias-bg-base, #fff)",
                   font: "inherit",
                   fontSize: 13
@@ -1088,7 +1216,7 @@ window.__ModuleLoader__.load({
                   padding: "0 10px",
                   border: "1px solid var(--dsw-alias-border-l2, rgba(0,0,0,.16))",
                   borderRadius: 9,
-                  color: "var(--dsw-alias-label-primary, #202124)",
+                  color: "var(--dsw-alias-label-primary, #222220)",
                   background: "var(--dsw-alias-bg-base, #fff)",
                   font: "inherit",
                   fontSize: 13
@@ -1110,6 +1238,7 @@ window.__ModuleLoader__.load({
                 }
               }, labels.add)
             ),
+            busy && h("p", { role: "status", "data-dshr-saving": "", style: { ...mutedStyle, margin: "10px 0 0" } }, "Guardando…"),
             saveNotice && !saveError && h("p", { role: "status", "data-dshr-saved": "", style: { ...mutedStyle, margin: "10px 0 0", color: "var(--dshr-ok)" } }, saveNotice),
             saveError && h("p", { role: "alert", style: errorStyle }, saveError === labels.saveError ? saveError : `${labels.saveError} ${saveError}`)
           ),
@@ -1120,25 +1249,24 @@ window.__ModuleLoader__.load({
 
     const STYLE_ID = "dsh-model-rotation-style";
     const CSS = [
-      // Tonos propios con contraste AA en los dos temas; el acento es el terracota de dsh-cldesh-ui.
+      // Tonos propios con contraste AA en los dos temas; el acento es el de dsh-cldesh-ui.
       // El botón del pie (`-action`) vive fuera del panel: también recibe los tokens.
-      "[data-dsh-model-rotation-action],[data-dsh-model-rotation]{--dshr-ok:#276A40;--dshr-warn:#9A5B13;--dshr-error:#B42318;--dshr-ok-bg:rgba(39,106,64,.12);--dshr-accent-text:var(--cldesh-accent-solid,#B54F2F);--dshr-ring:var(--cldesh-focus,#B54F2F)}",
-      "body[data-ds-dark-theme] [data-dsh-model-rotation-action],body[data-ds-dark-theme] [data-dsh-model-rotation]{--dshr-ok:#6BC28A;--dshr-warn:#E3A857;--dshr-error:#F08A7A;--dshr-ok-bg:rgba(107,194,138,.16);--dshr-accent-text:#E8957A;--dshr-ring:var(--cldesh-focus,#D97757)}",
-      "@keyframes dshr-spin{to{transform:rotate(360deg)}}",
-      "[data-dshr-spinner]{display:inline-block;width:14px;height:14px;border-radius:50%;corner-shape:round;border:2px solid var(--dsw-alias-border-l3,rgba(0,0,0,.2));border-top-color:var(--cldesh-accent,#D97757);animation:dshr-spin 2.4s linear infinite;vertical-align:-2px;margin-right:8px}",
+      "[data-dsh-model-rotation-action],[data-dsh-model-rotation]{--dshr-ok:#276A40;--dshr-warn:#9A5B13;--dshr-error:#B42318;--dshr-ok-bg:rgba(39,106,64,.12);--dshr-accent-text:var(--cldesh-accent-solid,#1F6B42);--dshr-ring:var(--cldesh-focus,#1F6B42)}",
+      "body[data-ds-dark-theme] [data-dsh-model-rotation-action],body[data-ds-dark-theme] [data-dsh-model-rotation]{--dshr-ok:#6BC28A;--dshr-warn:#E3A857;--dshr-error:#F08A7A;--dshr-ok-bg:rgba(107,194,138,.16);--dshr-accent-text:var(--cldesh-accent-text,#8ED6AD);--dshr-ring:var(--cldesh-focus,#62BE8A)}",
+      "[data-dshr-spinner]{display:inline-block;width:15px;height:15px;background:var(--cldesh-accent-text,#1F6B42);-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards;vertical-align:-2px;margin-right:8px}",
       // Con movimiento reducido queda quieto y visible (el borde de acento marca dónde giraba).
-      "@media (prefers-reduced-motion:reduce){[data-dshr-spinner]{animation:none}}",
-      "[data-dshr-pill]{flex:none;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary,#5f5e58);background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}",
+      "@media (prefers-reduced-motion:reduce){[data-dshr-spinner]{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}",
+      "[data-dshr-pill]{flex:none;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary,#565652);background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}",
       "[data-dshr-pill=on]{color:var(--dshr-ok);background:var(--dshr-ok-bg)}",
       "[data-dshr-pill=warn]{color:var(--dshr-warn);background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}",
-      "[data-dshr-badge]{flex:none;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-secondary,#5f5e58);font-size:12px;font-weight:600}",
-      "[data-dshr-tag]{flex:none;font-size:11px;line-height:16px;padding:1px 6px;border-radius:6px;background:var(--dsw-alias-bg-layer-2,rgba(0,0,0,.06));color:var(--dsw-alias-label-secondary,#5f5e58)}",
-      "[data-dshr-dot]{flex:none;width:8px;height:8px;border-radius:50%;corner-shape:round;margin-top:6px;background:var(--dsw-alias-label-caption,#A3A29B)}",
+      "[data-dshr-badge]{flex:none;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dsw-alias-label-secondary,#565652);font-size:12px;font-weight:600}",
+      "[data-dshr-tag]{flex:none;font-size:11px;line-height:16px;padding:1px 6px;border-radius:6px;background:var(--dsw-alias-bg-layer-2,rgba(0,0,0,.06));color:var(--dsw-alias-label-secondary,#565652)}",
+      "[data-dshr-dot]{flex:none;width:8px;height:8px;border-radius:50%;corner-shape:round;margin-top:6px;background:var(--dsw-alias-label-caption,#A3A39E)}",
       // «ok» (catálogo) va hueco: dice «anunciado», no «probado con una llamada». El relleno es para los
       // avisos (warn/error) y para el pausado.
       "[data-dshr-dot=ok]{background:transparent;box-shadow:inset 0 0 0 2px var(--dshr-ok)}",
       "[data-dshr-dot=warn]{background:var(--dshr-warn)}[data-dshr-dot=error]{background:var(--dshr-error)}",
-      "[data-dsh-model-rotation-action]{background:transparent;color:var(--dsw-alias-label-primary,#202124)}",
+      "[data-dsh-model-rotation-action]{background:transparent;color:var(--dsw-alias-label-primary,#222220)}",
       "[data-dsh-model-rotation] button{background:var(--dsw-alias-button-elevated-fill,transparent)}",
       "[data-dsh-model-rotation-action]:hover:not(:disabled),[data-dsh-model-rotation] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}",
       "[data-dsh-model-rotation-action][data-active]{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06));color:var(--dshr-accent-text)}",
@@ -1147,7 +1275,7 @@ window.__ModuleLoader__.load({
       "[data-dsh-model-rotation] button:disabled,[data-dsh-model-rotation] select:disabled{opacity:.5;cursor:not-allowed}",
       // Las flechas ↑/↓ solo se apagan cuando no hay adónde mover; en gris y sin relieve se distinguen
       // del estado habilitado sin depender del atributo. La opacidad la hereda de la regla de arriba.
-      "[data-dsh-model-rotation] [data-dshr-move]:disabled{opacity:.38;color:var(--dsw-alias-label-tertiary,#8a8a84);background:transparent;border-color:var(--dsw-alias-border-l2,rgba(127,127,127,.22));cursor:not-allowed}",
+      "[data-dsh-model-rotation] [data-dshr-move]:disabled{opacity:.38;color:var(--dsw-alias-label-tertiary,#868682);background:transparent;border-color:var(--dsw-alias-border-l2,rgba(127,127,127,.22));cursor:not-allowed}",
       "[data-dsh-model-rotation] [data-dshr-move]:disabled:hover{background:transparent}",
       // Toques de 44 px en pantallas táctiles o angostas.
       // `!important`: los botones llevan `minHeight` en línea, que si no le gana a la hoja.
@@ -1191,7 +1319,13 @@ window.__ModuleLoader__.load({
         if (typeof entry.model !== "string" || !entry.model) continue;
         if (entry.code !== "QUOTA" && entry.code !== "RATE_LIMIT") continue;
         if (!Number.isSafeInteger(entry.until) || entry.until <= 0 || entry.until > MAX_TIME) continue;
-        out.push({ provider: entry.provider, model: entry.model, code: entry.code, until: entry.until });
+        out.push({
+          provider: entry.provider,
+          model: entry.model,
+          ...(typeof entry.reasoningEffort === "string" && entry.reasoningEffort ? { reasoningEffort: entry.reasoningEffort } : {}),
+          code: entry.code,
+          until: entry.until
+        });
       }
       return out;
     }
@@ -1208,9 +1342,13 @@ window.__ModuleLoader__.load({
       let revision = 0;
       store.dispose = () => { disposed = true; };
       const rpcOf = () => {
-        const connection = getService("connection");
-        const rpc = connection && connection.rpc;
-        return rpc && typeof rpc.call === "function" ? rpc : null;
+        try {
+          const connection = getService("connection");
+          const rpc = connection && connection.rpc;
+          return rpc && typeof rpc.call === "function" ? rpc : null;
+        } catch (_) {
+          return null;
+        }
       };
       const snapshotOf = (value, previous) => ({
         status: "ready",
@@ -1254,6 +1392,13 @@ window.__ModuleLoader__.load({
         }
         return pending;
       };
+      // El reinicio invalida la consulta en vuelo. Si falla, esa consulta ya no publica su respuesta y
+      // el panel quedaba en «Cargando cambios…» para siempre. Esperar a la anterior y relanzar.
+      const recoverStuckLoad = async () => {
+        if (disposed || store.getSnapshot().status !== "loading") return;
+        try { await pending; } catch (_) { /* el fallo de la consulta vieja ya no importa */ }
+        if (!disposed && store.getSnapshot().status === "loading") await store.reload();
+      };
       /** Levanta las esperas. Devuelve `{ ok, count }` o el motivo del fallo, sin lanzar. */
       store.reset = async () => {
         if (disposed) return { ok: false, unavailable: true };
@@ -1265,17 +1410,21 @@ window.__ModuleLoader__.load({
         try {
           response = await rpc.call("/api", RESET_ENDPOINT, {});
         } catch (_) {
+          await recoverStuckLoad();
           return { ok: false, unavailable: false };
         }
         if (disposed) return { ok: false, unavailable: true };
         if (!(response && response.ok === true)) {
+          await recoverStuckLoad();
           return { ok: false, unavailable: isExplicitUnavailable(response && response.error && response.error.code) };
         }
         // Una consulta empezada después manda: su respuesta ya refleja el reinicio, y no se pisa.
         if (token === revision && response.value) store.set(snapshotOf(response.value, store.getSnapshot()));
-        // Cuenta lo que dejó de estar en espera, no la diferencia de largos: lo vencido ya no cuenta.
-        const kept = new Set((store.getSnapshot().cooldowns || []).map(routeKey));
-        return { ok: true, count: before.filter((entry) => !kept.has(routeKey(entry))).length };
+        // Cuenta lo que dejó de estar en espera usando el estado que devolvió el reinicio: si otra
+        // consulta avanzó `revision`, el snapshot actual todavía tiene las esperas viejas y daba 0.
+        const after = response.value && Array.isArray(response.value.cooldowns) ? sanitizeCooldowns(response.value.cooldowns) : (store.getSnapshot().cooldowns || []);
+        const kept = new Set(after.map(cooldownKey));
+        return { ok: true, count: before.filter((entry) => !kept.has(cooldownKey(entry))).length };
       };
       return store;
     }
@@ -1296,40 +1445,80 @@ window.__ModuleLoader__.load({
       let catalogGeneration = 0;
       let catalogViews = 0;
       let catalogDisposed = false;
-      const reloadCatalog = async () => {
-        if (catalogDisposed || catalogViews === 0) return;
-        const generation = ++catalogGeneration;
-        catalogState.set({ status: "loading", value: catalogState.getSnapshot().value, error: null });
-        try {
-          const response = await ctx.remote.session.modelCatalog();
-          if (generation !== catalogGeneration) return;
-          if (!response.ok) {
-            catalogState.set(catalogErrorState(catalogState.getSnapshot(), response.error?.message || response.error?.code || "Error"));
-            return;
-          }
-          catalogState.set({ status: "ready", value: response.value, error: null });
-        } catch (error) {
-          if (generation === catalogGeneration) catalogState.set(catalogErrorState(catalogState.getSnapshot(), error instanceof Error ? error.message : String(error)));
+      // Consulta en vuelo y recarga pendiente: una ráfaga de eventos no abre una llamada por evento.
+      let catalogPending = null;
+      let catalogQueued = false;
+      const reloadCatalog = (force) => {
+        if (catalogDisposed || catalogViews === 0) return Promise.resolve();
+        if (!force && catalogPending) {
+          catalogQueued = true;
+          return catalogPending;
         }
+        // Una reapertura o un reinicio reemplazan la consulta anterior: su respuesta ya no sirve.
+        if (force) catalogQueued = false;
+        const generation = ++catalogGeneration;
+        const token = { generation };
+        catalogPending = token;
+        catalogState.set({ status: "loading", value: catalogState.getSnapshot().value, error: null });
+        return (async () => {
+          try {
+            // 0.3: el catálogo vive en el namespace `models` del controlador de ajustes (guía models-remote).
+            const response = await ctx.remote.models.catalog();
+            if (generation !== catalogGeneration) return;
+            if (!response || response.ok !== true) {
+              const failure = response && response.error;
+              catalogState.set(catalogErrorState(catalogState.getSnapshot(), (failure && (failure.message || failure.code)) || "Error"));
+              return;
+            }
+            catalogState.set({ status: "ready", value: response.value, error: null });
+          } catch (error) {
+            if (generation === catalogGeneration) catalogState.set(catalogErrorState(catalogState.getSnapshot(), error instanceof Error ? error.message : String(error)));
+          } finally {
+            if (catalogPending === token) catalogPending = null;
+            if (catalogQueued) {
+              catalogQueued = false;
+              if (!catalogDisposed && catalogViews > 0) void reloadCatalog();
+            }
+          }
+        })();
       };
       catalogState.reload = reloadCatalog;
       catalogState.retain = () => {
         if (catalogDisposed) return () => {};
-        if (++catalogViews === 1) void reloadCatalog();
+        if (++catalogViews === 1) void reloadCatalog(true);
         let retained = true;
         return () => {
           if (!retained) return;
           retained = false;
-          if (--catalogViews === 0) catalogGeneration++;
+          if (--catalogViews === 0) {
+            catalogGeneration++;
+            catalogQueued = false;
+          }
         };
       };
-      ctx.on("connection/reset", () => void reloadCatalog());
-      ctx.remote.$on("llm/adapters-updated", () => void reloadCatalog());
-      ctx.remote.$on("settings/document-updated", () => void reloadCatalog());
-      ctx.remote.$on("credentials/reference-updated", () => void reloadCatalog());
+      // Los eventos remotos y del host devuelven su cancelador: al desmontar no queda ninguna escucha.
+      const subscriptions = [];
+      const listen = (register) => {
+        try {
+          const dispose = register();
+          if (typeof dispose === "function") subscriptions.push(dispose);
+        } catch (_) {}
+      };
+      listen(() => (typeof ctx.on === "function" ? ctx.on("connection/reset", () => void reloadCatalog()) : null));
+      const listenRemote = (event, handler) => listen(() => {
+        const remote = ctx.remote;
+        return remote && typeof remote.$on === "function" ? remote.$on(event, handler) : null;
+      });
+      listenRemote("llm/adapters-updated", () => void reloadCatalog());
+      listenRemote("settings/document-updated", () => void reloadCatalog());
+      listenRemote("credentials/reference-updated", () => void reloadCatalog());
       if (typeof ctx.effect === "function") ctx.effect(() => () => {
+        for (const dispose of subscriptions.splice(0)) {
+          try { dispose(); } catch (_) {}
+        }
         catalogDisposed = true;
         catalogGeneration++;
+        catalogQueued = false;
         settingsScope.dispose();
         fallbackStore.dispose();
       }, "model-rotation: stores");
@@ -1358,10 +1547,13 @@ window.__ModuleLoader__.load({
 
     // `settingsScope` ya no existe en 0.2.x: exigirlo dejaba el complemento esperando para siempre
     // («pending (waiting for service: settingsScope)»). Los formularios se buscan con `ctx.get`.
-    const inject = ["layout", "remote", "remote.session", "slots"];
+    const inject = ["layout", "remote", "remote.models", "slots"];
     exports.apply = apply;
     exports.inject = inject;
-    exports.__test = { planOf, describeHop, hopsText, copyText, pillOf, addNotice, codeLabel, codeShort, createSettingsScope, createFallbackStore, normalizeConfig, formatWhen, labels, CSS, FALLBACK_ENTRY, effortText, declaredEfforts, parseEffortInput, routeWithEffort, appendRoute, replaceRoute, effortView, lastHopLine, routeRowTitle, PlanCard, CooldownsCard, HopsCard, isExplicitUnavailable, catalogErrorState, STATUS_TONE, EFFORT_TEXTS, remainingText, coolingIndex, coolingRow, sanitizeCooldowns, RESET_ENDPOINT, EMPTY_FALLBACK };
+    exports.__test = {
+      createDraftSaver,
+      routeRowKeys,
+      useRowShift, planOf, describeHop, hopsText, copyText, pillOf, addNotice, codeLabel, codeShort, createSettingsScope, createFallbackStore, normalizeConfig, formatWhen, labels, CSS, FALLBACK_ENTRY, effortText, declaredEfforts, parseEffortInput, routeWithEffort, appendRoute, replaceRoute, effortView, lastHopLine, routeRowTitle, PlanCard, CooldownsCard, HopsCard, isExplicitUnavailable, catalogErrorState, STATUS_TONE, EFFORT_TEXTS, remainingText, coolingIndex, coolingRow, sanitizeCooldowns, RESET_ENDPOINT, EMPTY_FALLBACK, visibleTicker };
     return module.exports;
   }
 });

@@ -85,11 +85,11 @@ export function compactScopedInstalls(ctx, toolName, config) {
 export async function apply(ctx, config, session) {
   const { summary, promptDescription: _prompt, ...hostConfig } = config;
   if (typeof summary !== 'string' || summary.trim().length === 0) throw new Error(`extra-tools-subagent: \`summary\` is required for ${hostConfig.toolName ?? 'subagent'}`);
-  if (hostConfig.modelSelectionSettings === true) throw new Error('extra-tools-subagent: use @deepseek-ai/dsh-tool-subagent directly for the model-selection `subagent` tool');
+  if (hostConfig.modelSelectionSettings === true || hostConfig.modelSelection === true || hostConfig.modelDiscovery === true) throw new Error('extra-tools-subagent: use @deepseek-ai/dsh-tool-subagent directly for the model-selection `subagent` tool');
   const toolName = hostConfig.toolName ?? 'subagent';
   const result = await subagentHost.apply(wrapContext(ctx, {
     register: (def, register) => register(def.name === toolName ? compact(def, config) : def),
-  }), subagentHost.Config(hostConfig), session);
+  }), subagentHost.Config(hostConfig));
   if (hostConfig.agentPreset !== undefined || hostConfig.allowedAgentPresets !== undefined) compactScopedInstalls(ctx, toolName, config);
   return result;
 }

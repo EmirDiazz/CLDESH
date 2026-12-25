@@ -3,6 +3,7 @@
 // ya autorizadas. Sin estado de plugin: wait-agent.js crea y usa cada pieza.
 import { spillLargeSubagentOutput } from './lifecycle.js';
 import { bridgePolicyForAgent } from './bridge-model-policy.js';
+import { readModelSelection } from './model-selection-compat.js';
 
 /** Caracteres de respuesta que un `wait_agent` devuelve en total, repartidos entre sus destinos. */
 export const WAIT_OUTPUT_BUDGET = 16_384;
@@ -62,13 +63,15 @@ export function createPromptCharsTracker({ limit = PROMPT_CHARS_LIMIT } = {}) {
       if (callId === undefined) return;
       remember(byCall, callId, typeof exec?.arguments?.prompt === 'string' ? exec.arguments.prompt.length : 0);
     },
-    /** @param {{callId?: string, id?: string}} exec @param {{value?: {subagentId?: string, runId?: string, jobId?: string}}} result */
+    /** @param {{callId?: string, id?: string}} exec @param {{value?: {subagentId?: string, runId?: string, jobId?: string, kind?: string, name?: string}}} result */
     onResult(exec, result) {
       const callId = callIdOf(exec);
       if (callId === undefined) return;
       const chars = byCall.get(callId);
       byCall.delete(callId);
-      const childId = result?.value?.subagentId ?? result?.value?.runId ?? result?.value?.jobId;
+      const val = result?.value;
+      const activationName = val?.kind === 'activation' && typeof val?.name === 'string' && val.name ? val.name : undefined;
+      const childId = val?.subagentId ?? val?.runId ?? val?.jobId ?? activationName;
       if (typeof childId === 'string' && childId && chars !== undefined) remember(byChild, childId, chars);
     },
     /** Largo del prompt del hijo (0 si no se conoce); se consume. @param {string} childId */
@@ -111,7 +114,7 @@ export function settleOnce(info, compute) {
 export function authorizedAlternatives(ctx, failed, agent = undefined) {
   try {
     if (bridgePolicyForAgent(agent)) return [];
-    const pref = ctx.get?.('subagentModelSelection')?.current?.();
+    const pref = readModelSelection(ctx.get?.('subagentModelSelection'));
     if (!pref?.enabled || !Array.isArray(pref.allowedModels)) return [];
     const out = new Set();
     for (const route of pref.allowedModels) {

@@ -8,6 +8,8 @@
 // Se importa por ruta relativa (`../../dsh-rpc-shared/transport.js`), el mismo patrón que ya usan
 // dsh-browser, dsh-office y dsh-opencode-models: sin dependencia nueva ni `pnpm install`.
 
+import { readBoundedBody, RequestBodyTooLarge } from './bounded-body.js';
+
 /** Tope del cuerpo: ningún panel legítimo manda más de un MB de texto. */
 export const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -17,8 +19,19 @@ export async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
   const declared = Number(request.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > maxBytes) return tooLarge();
   let text;
-  try { text = await request.text(); } catch { return { error: new Response('invalid JSON', { status: 400 }) }; }
-  if (Buffer.byteLength(text, 'utf8') > maxBytes) return tooLarge();
+  try {
+    if (request.body && typeof request.body.getReader === 'function') {
+      text = Buffer.from(await readBoundedBody(request, maxBytes)).toString('utf8');
+    } else {
+      // Solicitudes sintéticas sin stream (pruebas y adaptadores): se lee el texto y se mide después.
+      if (typeof request.text !== 'function') return { error: new Response('invalid JSON', { status: 400 }) };
+      text = await request.text();
+      if (Buffer.byteLength(text, 'utf8') > maxBytes) return tooLarge();
+    }
+  } catch (error) {
+    if (error instanceof RequestBodyTooLarge) return tooLarge();
+    return { error: new Response('invalid JSON', { status: 400 }) };
+  }
   try { return { body: JSON.parse(text) }; } catch { return { error: new Response('invalid JSON', { status: 400 }) }; }
 }
 
@@ -30,7 +43,12 @@ export function parseEnvelope(body) {
 }
 
 let clientRequestSchema;
-try { ({ clientRequestSchema } = await import('@deepseek-ai/dsh-client-connection')); } catch { clientRequestSchema = undefined; }
+try { ({ clientRequestSchema } = await import('@deepseek-ai/dsh-client-connection')); } catch (error) {
+  clientRequestSchema = undefined;
+  if (error?.code !== 'ERR_MODULE_NOT_FOUND') {
+    console.warn(`dsh-rpc-shared: no se pudo cargar @deepseek-ai/dsh-client-connection (${error?.code ?? error?.message ?? error})`);
+  }
+}
 
 /** Sobre validado con el esquema del host cuando está disponible; si no, con la forma mínima. */
 export function validateRequestEnvelope(body) {

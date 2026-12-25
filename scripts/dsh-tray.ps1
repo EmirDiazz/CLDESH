@@ -2,11 +2,16 @@
 # (web-next hoy, web después de promover): no hay un nombre fijo que cambiar al renombrar.
 #
 # DOS ACCIONES DE CIERRE, separadas a propósito y sin ambigüedad:
-#   "Cerrar CLDESH y salir…"            pide confirmación en un diálogo de Windows (WinForms) y
-#                                    termina SOLO el árbol del proceso CLDESH validado (perfil de esta carpeta
-#                                    + puerto registrado por el lanzador). Después cierra el icono.
-#   "Salir solo del icono (CLDESH sigue abierto)"  cierra únicamente este proceso de bandeja;
-#                                    el servidor CLDESH sigue vivo. No toca ningún proceso ajeno.
+#   "Cerrar CLDESH…"          pide confirmación en un diálogo de Windows (WinForms) y termina SOLO el árbol
+#                             del proceso CLDESH validado (perfil de esta carpeta + puerto registrado por el
+#                             lanzador). Después cierra el icono. "Reiniciar…" es la misma secuencia y, si
+#                             cerró bien, vuelve a correr el lanzador en el mismo modo.
+#   "Quitar solo este ícono"  cierra únicamente este proceso de bandeja; el servidor CLDESH sigue vivo. No
+#                             toca ningún proceso ajeno.
+#
+# El menú (textos, colores y dibujo) está en dsh-tray-menu.ps1; el ícono nítido de la ventana en la barra de tareas,
+# en dsh-window-icon.ps1. "Iniciar con Windows" crea o borra un acceso
+# directo en la carpeta Inicio que abre esta bandeja con -Background: deja el servidor listo, sin ventana.
 #
 # Reglas de seguridad del cierre:
 #   · Sin confirmación (No, Cancelar o cerrar el diálogo) no se cierra NADA.
@@ -22,13 +27,16 @@
 #
 # Uso: powershell -NoProfile -STA -ExecutionPolicy Bypass -File dsh-tray.ps1
 # Pruebas (nunca contra la instancia real):
-#   -SmokeTest                     construye el menú y sale (sin icono visible, sin CLDESH).
+#   -SmokeTest                     construye el menú y sale (sin icono visible, sin CLDESH). Con -MenuImage
+#                                  <png> [-MenuTheme claro|oscuro] [-MenuSelect <nombre>] guarda su dibujo.
+#   -TestStartup si|no             enciende o apaga «Iniciar con Windows» en <TestRoot>\inicio.
 #   -CloseNow -TestRegistryPath …  ejecuta la secuencia de cierre completa y devuelve un código:
 #                                  0 cerrado · 3 rechazado sin objetivo válido · 4 cancelado
 #                                  5 bloqueado (reinicio en curso o mutex de ciclo de vida)
 #                                  6 falló o el objetivo cambió durante el cierre.
 param(
   [switch]$TrayOnly,
+  [switch]$Background,
   [switch]$SmokeTest,
   [switch]$CloseNow,
   [string]$TestRoot,
@@ -37,7 +45,12 @@ param(
   [string]$TestRegistryPath,
   [ValidateSet('yes', 'no', 'cancel')][string]$TestConfirmation = 'no',
   [string]$TestLifecycleMutexName,
-  [int]$AutoExitAfterSeconds = 0
+  [int]$AutoExitAfterSeconds = 0,
+  [switch]$TestRestart,
+  [ValidateSet('', 'si', 'no')][string]$TestStartup = '',
+  [string]$MenuImage,
+  [ValidateSet('', 'claro', 'oscuro')][string]$MenuTheme = '',
+  [string]$MenuSelect
 )
 
 $ErrorActionPreference = 'Stop'
@@ -48,6 +61,8 @@ if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne [Threading.Apartme
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+. (Join-Path $PSScriptRoot 'dsh-tray-menu.ps1')
+. (Join-Path $PSScriptRoot 'dsh-window-icon.ps1')
 
 $root = Split-Path -Parent $PSScriptRoot
 $launcher = Join-Path $PSScriptRoot 'launch-dsh.ps1'
@@ -71,7 +86,7 @@ $script:interactive = -not $testMode -and -not $CloseNow
 # ya estaba abierta, el segundo acceso directo deja su pedido en este archivo antes de avisar: sin eso, el
 # acceso total abría el lanzador con el modo de la primera bandeja.
 $script:trayMode = if ($env:DSH_PERMISSION_MODE -eq 'danger-full-access') { 'acceso total' } else { 'normal' }
-$script:launcherStateDir = if ($TestRoot) { $TestRoot } elseif ($TestRegistryPath) { Split-Path -Parent $TestRegistryPath } else { Join-Path $env:LOCALAPPDATA 'dsh-cldesh' }
+$script:launcherStateDir = if ($TestRoot) { $TestRoot } elseif ($TestRegistryPath) { Split-Path -Parent $TestRegistryPath } else { Join-Path $env:LOCALAPPDATA 'dsh-web-next' }
 $script:modeRequestPath = Join-Path $script:launcherStateDir 'pedido-modo.txt'
 $script:modeRecordPath = Join-Path $script:launcherStateDir 'modo.json'
 
@@ -106,8 +121,8 @@ if ($TestRegistryPath) {
   $script:registryPaths = @((Join-Path $TestRoot 'no-registry-test-mode.txt'))
 } else {
   $script:registryPaths = @(
-    (Join-Path $env:LOCALAPPDATA 'dsh-cldesh\dsh.log'),
-    (Join-Path $env:LOCALAPPDATA 'dsh-cldesh\dsh.err.log')
+    (Join-Path $env:LOCALAPPDATA 'dsh-web-next\dsh.log'),
+    (Join-Path $env:LOCALAPPDATA 'dsh-web-next\dsh.err.log')
   )
 }
 
@@ -116,7 +131,7 @@ if ($TestRoot) {
 } elseif ($TestRegistryPath) {
   $script:trayLogPath = Join-Path (Split-Path -Parent $TestRegistryPath) 'tray.log'
 } else {
-  $script:trayLogPath = Join-Path $env:LOCALAPPDATA 'dsh-cldesh\tray.log'
+  $script:trayLogPath = Join-Path $env:LOCALAPPDATA 'dsh-web-next\tray.log'
 }
 
 function Write-DshTrayLog([string]$message) {
@@ -523,7 +538,7 @@ function Get-DshRestartInFlight($target) {
 # Cierre
 # ---------------------------------------------------------------------------
 
-function Confirm-DshClose([string]$text) {
+function Confirm-DshClose([string]$text, [switch]$Restart) {
   if ($TestRoot) {
     Add-Content -LiteralPath (Join-Path $TestRoot 'close-confirmations.txt') -Value ('CONFIRM_REQUEST ' + (Get-Date -Format o)) -Encoding UTF8
   }
@@ -534,7 +549,7 @@ function Confirm-DshClose([string]$text) {
   }
   $answer = [System.Windows.Forms.MessageBox]::Show(
     $text,
-    'CLDESH: cerrar CLDESH',
+    $(if ($Restart) { 'Reiniciar CLDESH' } else { 'Cerrar CLDESH' }),
     [System.Windows.Forms.MessageBoxButtons]::YesNo,
     [System.Windows.Forms.MessageBoxIcon]::Warning,
     [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
@@ -647,35 +662,31 @@ function Invoke-DshTreeClose($target, $descendants) {
   }
 }
 
-function New-DshCloseConfirmationText($target, $descendants) {
+# Primero qué va a pasar; los datos para identificar el proceso, al final.
+function New-DshCloseConfirmationText($target, $descendants, [switch]$Restart) {
   $lines = New-Object System.Collections.ArrayList
   $killable = @($descendants | Where-Object { -not $_.Skip })
-  [void]$lines.Add('¿Cerrar CLDESH ahora?')
-  [void]$lines.Add('')
-  [void]$lines.Add("Perfil: $($script:dshProfile)    Puerto registrado: $($target.Port)")
-  [void]$lines.Add("Proceso CLDESH: pid $($target.Pid)")
-  if ($killable.Count -eq 0) {
-    [void]$lines.Add('Procesos hijos: ninguno.')
+  if ($Restart) {
+    [void]$lines.Add('¿Reiniciar CLDESH ahora?')
+    [void]$lines.Add('')
+    [void]$lines.Add('Se corta la respuesta en curso; los chats quedan guardados. Al terminar se abre una ventana nueva y puedes cerrar la anterior.')
   } else {
-    [void]$lines.Add("También se cierran sus procesos hijos ($($killable.Count)):")
-    foreach ($node in @($killable | Select-Object -First 8)) {
-      [void]$lines.Add("   · $($node.Name) (pid $($node.Pid))")
-    }
-    if ($killable.Count -gt 8) { [void]$lines.Add("   · y $($killable.Count - 8) más") }
+    [void]$lines.Add('¿Cerrar CLDESH ahora?')
+    [void]$lines.Add('')
+    [void]$lines.Add('Se corta la respuesta en curso; los chats quedan guardados. No se cierran otros programas.')
   }
+  [void]$lines.Add('')
+  [void]$lines.Add("Proceso $($target.Pid), puerto $($target.Port), perfil $($script:dshProfile)$(if ($killable.Count) { ", y $($killable.Count) $(if ($killable.Count -eq 1) { 'proceso que abrió' } else { 'procesos que abrió' }):" } else { '.' })")
+  foreach ($node in @($killable | Select-Object -First 8)) { [void]$lines.Add("   $($node.Name) ($($node.Pid))") }
+  if ($killable.Count -gt 8) { [void]$lines.Add("   y $($killable.Count - 8) más") }
   if ($target.Others -and @($target.Others).Count -gt 0) {
-    [void]$lines.Add("Otras instancias del perfil '$($script:dshProfile)' (no se tocan): pid $(@($target.Others) -join ', ').")
+    [void]$lines.Add("Otros CLDESH abiertos (no se tocan): $(@($target.Others) -join ', ').")
   }
-  [void]$lines.Add('')
-  [void]$lines.Add('Se corta la respuesta en curso; la sesión queda guardada.')
-  [void]$lines.Add('No se cierran otros programas.')
-  [void]$lines.Add('')
-  [void]$lines.Add('Sí = cerrar CLDESH y el icono.   No = no cerrar nada.')
   return ($lines -join [Environment]::NewLine)
 }
 
 # Secuencia completa. Devuelve Code: 0 ok · 3 rechazado · 4 cancelado · 5 bloqueado · 6 falló.
-function Invoke-DshCloseRequest {
+function Invoke-DshCloseRequest([switch]$Restart) {
   $target = Get-DshTarget
   if ($target.Kind -ne 'ok') {
     Write-DshTrayLog "cierre rechazado kind=$($target.Kind)"
@@ -703,8 +714,8 @@ function Invoke-DshCloseRequest {
   }
 
   $descendants = @(Get-DshDescendants -rootPid ([int]$target.Pid) -rootCreated ([datetime]$target.Created))
-  $confirmation = New-DshCloseConfirmationText $target $descendants
-  if (-not (Confirm-DshClose $confirmation)) {
+  $confirmation = New-DshCloseConfirmationText $target $descendants -Restart:$Restart
+  if (-not (Confirm-DshClose $confirmation -Restart:$Restart)) {
     Write-DshTrayLog 'cierre cancelado por la persona'
     return [pscustomobject]@{ Code = 4; Text = 'DSH_TRAY_CLOSE_CANCELLED confirmed=false' }
   }
@@ -752,66 +763,177 @@ function Invoke-DshCloseRequest {
 }
 
 # ---------------------------------------------------------------------------
-# Icono
+# Ícono y estado
 # ---------------------------------------------------------------------------
 
-function New-TrayIcon {
-  $notify = New-Object System.Windows.Forms.NotifyIcon
-  $ownedIcon = $null
-  if (Test-Path $iconPath) {
-    $ownedIcon = New-Object System.Drawing.Icon($iconPath)
-    $notify.Icon = $ownedIcon
-  } else {
-    $notify.Icon = [System.Drawing.SystemIcons]::Application
+# El ícono elegido en Ajustes -> Aspecto; sin elección, el de fábrica.
+function Get-DshTrayIconPath {
+  if (-not $testMode) {
+    $chosen = Join-Path $script:launcherStateDir 'dsh-home\aspecto\icono.ico'
+    if (Test-Path -LiteralPath $chosen) { return $chosen }
   }
-  $notify.Text = 'CLDESH'
-
-  $menu = New-Object System.Windows.Forms.ContextMenuStrip
-  $open = $menu.Items.Add('Abrir CLDESH')
-  $status = $menu.Items.Add('Estado: consultando…')
-  $status.Enabled = $false
-  [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
-  $close = $menu.Items.Add('Cerrar CLDESH y salir…')
-  [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
-  $quit = $menu.Items.Add('Salir solo del icono (CLDESH sigue abierto)')
-  $notify.ContextMenuStrip = $menu
-
-  return [pscustomobject]@{
-    Notify = $notify; Menu = $menu; Open = $open; Status = $status
-    Close = $close; Quit = $quit; OwnedIcon = $ownedIcon
-  }
+  if (Test-Path -LiteralPath $iconPath) { return $iconPath }
+  return $null
 }
 
+# Lee el ícono si cambió desde la última vez. Un .ico ilegible deja el que estaba.
+function Update-DshTrayIcon($tray) {
+  $path = Get-DshTrayIconPath
+  $stamp = if ($path) { "$path|$((Get-Item -LiteralPath $path).LastWriteTimeUtc.Ticks)" } else { 'sistema' }
+  if ($tray.IconStamp -eq $stamp) { return }
+  try {
+    $small = if ($path) { New-Object System.Drawing.Icon $path, ([System.Windows.Forms.SystemInformation]::SmallIconSize) } else { $null }
+    $large = if ($path) { New-Object System.Drawing.Icon $path, 64, 64 } else { $null }
+    $tray.Notify.Icon = if ($small) { $small } else { [System.Drawing.SystemIcons]::Application }
+    if ($large) { Set-DshMenuLogo ($large.ToBitmap()); $large.Dispose() } else { Set-DshMenuLogo ([System.Drawing.SystemIcons]::Application.ToBitmap()) }
+    if ($tray.OwnedIcon) { $tray.OwnedIcon.Dispose() }
+    $tray.OwnedIcon = $small
+    if ($script:windowIconReady) { Set-DshWindowIconSource $path }
+  } catch { Write-DshTrayLog "no pude leer el ícono $path : $_" }
+  $tray.IconStamp = $stamp
+}
+
+function New-TrayIcon {
+  $menu = New-DshMenu
+  $notify = New-Object System.Windows.Forms.NotifyIcon
+  $notify.Icon = [System.Drawing.SystemIcons]::Application
+  $notify.Text = 'CLDESH'
+  $notify.ContextMenuStrip = $menu
+  $tray = [pscustomobject]@{
+    Notify = $notify; Menu = $menu; Status = $menu.Items['estado']; Open = $menu.Items['abrir']; Restart = $menu.Items['reiniciar']
+    Logs = $menu.Items['registros']; Startup = $menu.Items['inicio']; Close = $menu.Items['cerrar']; Quit = $menu.Items['quitar']
+    OwnedIcon = $null; IconStamp = $null
+  }
+  Update-DshTrayIcon $tray
+  return $tray
+}
+
+# El objetivo sigue siendo el mismo si el pid vive y nació a la misma hora. Cuesta milisegundos; resolverlo
+# entero (procesos y puertos) tarda cerca de un segundo y congelaba el menú cada ocho.
+function Test-DshTargetAlive($target) {
+  if (-not $target -or $target.Kind -ne 'ok') { return $false }
+  $process = Get-Process -Id ([int]$target.Pid) -ErrorAction SilentlyContinue
+  if (-not $process) { return $false }
+  try { return [Math]::Abs(($process.StartTime - [datetime]$target.Created).TotalSeconds) -lt 2 } catch { return $false }
+}
+
+# -Quick no consulta procesos ni puertos: es la que corre al abrir el menú.
+function Update-DshTrayState($tray, [switch]$Quick) {
+  if ($testMode) { Set-DshMenuStatus $tray.Menu 'Prueba aislada' $true; return }
+  if (-not (Test-DshTargetAlive $script:trayTarget)) {
+    if ($script:trayTarget -and $script:trayTarget.Kind -eq 'ok') { $script:trayTarget = $null; $script:trayTargetMode = $null }
+    if (-not $Quick) {
+      $script:trayTarget = if (Get-Process -Name node -ErrorAction SilentlyContinue) { Get-DshTarget } else { [pscustomobject]@{ Kind = 'no-process'; Nodes = @(); Message = 'No hay ningún CLDESH en ejecución.' } }
+      $script:trayTargetMode = if ($script:trayTarget.Kind -eq 'ok') { Get-DshRunningMode ([int]$script:trayTarget.Pid) } else { $null }
+    }
+  }
+  $launching = [bool]($script:launchProcess -and -not $script:launchProcess.HasExited)
+  $text = Get-DshStatusText $script:trayTarget $script:trayTargetMode $launching (Get-Date)
+  Set-DshMenuStatus $tray.Menu $text ([bool]($script:trayTarget -and $script:trayTarget.Kind -eq 'ok'))
+  # Windows corta el rótulo del ícono a 63 caracteres (y .NET lanza un error si se pasa).
+  $tip = 'CLDESH: ' + $text.Substring(0, 1).ToLowerInvariant() + $text.Substring(1)
+  $tray.Notify.Text = $tip.Substring(0, [Math]::Min(63, $tip.Length))
+}
+
+# ---------------------------------------------------------------------------
+# Iniciar con Windows
+# ---------------------------------------------------------------------------
+
+# Un acceso directo en la carpeta Inicio: la persona lo ve y lo puede borrar desde Windows. Uno con ese nombre
+# que no abra esta bandeja no es nuestro y no se toca.
+function Get-DshStartupState {
+  $path = Join-Path $script:startupDir 'CLDESH.lnk'
+  if (-not (Test-Path -LiteralPath $path)) { return 'no' }
+  $shell = New-Object -ComObject WScript.Shell
+  try {
+    $arguments = [string]$shell.CreateShortcut($path).Arguments
+    if ($arguments.IndexOf($script:trayScriptPath, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return 'si' }
+    return 'ajeno'
+  } catch { return 'ajeno' } finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+}
+
+function Set-DshStartup([bool]$enabled) {
+  $path = Join-Path $script:startupDir 'CLDESH.lnk'
+  $state = Get-DshStartupState
+  if ($state -eq 'ajeno') { throw "En la carpeta Inicio de Windows ya hay un «CLDESH» que no abre esta copia. No lo cambié: $path" }
+  if (-not $enabled) {
+    if ($state -eq 'si') { Remove-Item -LiteralPath $path -Force }
+    return
+  }
+  New-Item -ItemType Directory -Path $script:startupDir -Force | Out-Null
+  $shell = New-Object -ComObject WScript.Shell
+  try {
+    $link = $shell.CreateShortcut($path)
+    $link.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $link.Arguments = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script:trayScriptPath`" -Background"
+    $link.Description = 'Deja CLDESH listo al encender la computadora, sin abrir la ventana.'
+    $link.WorkingDirectory = $root
+    $link.WindowStyle = 7
+    # Con este ícono sale en «Aplicaciones de arranque» del Administrador de tareas.
+    $publicIcon = Join-Path $env:PUBLIC 'CLDESH\dsh.ico'
+    if (Test-Path -LiteralPath $publicIcon) { $link.IconLocation = "$publicIcon,0" }
+    $link.Save()
+  } finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+}
+
+$script:trayScriptPath = $PSCommandPath
+$script:startupDir = if ($TestRoot) { Join-Path $TestRoot 'inicio' } else { [Environment]::GetFolderPath('Startup') }
+
 if ($SmokeTest) {
-  $expected = @(
-    'Abrir CLDESH',
-    'Estado: consultando…',
-    '---',
-    'Cerrar CLDESH y salir…',
-    '---',
-    'Salir solo del icono (CLDESH sigue abierto)'
-  )
+  $expected = @('estado', '---', 'Abrir CLDESH', 'Reiniciar…', '---', 'Ver registros', 'Iniciar con Windows', '---', 'Cerrar CLDESH…', 'Quitar solo este ícono')
   $testTray = New-TrayIcon
   $testTray.Notify.Visible = $false
-  $labels = @($testTray.Menu.Items | ForEach-Object {
-    if ($_ -is [System.Windows.Forms.ToolStripSeparator]) { '---' } else { $_.Text }
-  })
-  $itemCount = @($testTray.Menu.Items).Count
-  if (($labels -join '|') -ne ($expected -join '|')) {
-    throw "La bandeja no construyó el menú esperado. Obtenido: $($labels -join ' | ')"
+  $items = @($testTray.Menu.Items)
+  $labels = @($items | ForEach-Object { if ($_ -is [System.Windows.Forms.ToolStripSeparator]) { '---' } elseif ($_.Name -eq 'estado') { 'estado' } else { $_.Text } })
+  if (($labels -join '|') -ne ($expected -join '|')) { throw "La bandeja no construyó el menú esperado. Obtenido: $($labels -join ' | ')" }
+  if ($testTray.Status.Enabled) { throw 'El encabezado no debe ser clickeable.' }
+  if ($testTray.Quit.ToolTipText -notmatch 'CLDESH sigue abierto') { throw 'Quitar el ícono debe aclarar que CLDESH sigue abierto.' }
+
+  $now = Get-Date
+  $open = { param([double]$seconds) [pscustomobject]@{ Kind = 'ok'; Created = $now.AddSeconds(-$seconds); Pid = 41234; Port = 3090 } }
+  $cases = @(
+    @((& $open 5), $null, $false, 'Abierto hace un momento'),
+    @((& $open 60), $null, $false, 'Abierto hace 1 min'),
+    @((& $open 7190), 'normal', $false, 'Abierto hace 1 h'),
+    @((& $open 7200), 'acceso total', $true, 'Abierto hace 2 h · acceso total'),
+    @((& $open 86400), $null, $false, 'Abierto hace 1 día'),
+    @((& $open 200000), $null, $false, 'Abierto hace 2 días'),
+    @($null, $null, $false, 'Comprobando…'),
+    @([pscustomobject]@{ Kind = 'no-process' }, $null, $true, 'Abriéndose…'),
+    @([pscustomobject]@{ Kind = 'no-process' }, $null, $false, 'Cerrado'),
+    @([pscustomobject]@{ Kind = 'no-registry'; Nodes = @() }, $null, $false, 'Cerrado'),
+    @([pscustomobject]@{ Kind = 'no-registry'; Nodes = @(1) }, $null, $false, 'Abierto, sin datos del lanzador'),
+    @([pscustomobject]@{ Kind = 'port-foreign' }, $null, $false, 'Otro programa usa su puerto'),
+    @([pscustomobject]@{ Kind = 'ambiguous' }, $null, $false, 'Hay más de un CLDESH abierto'),
+    @([pscustomobject]@{ Kind = 'unknown' }, $null, $false, 'No se pudo comprobar')
+  )
+  foreach ($case in $cases) {
+    $text = Get-DshStatusText $case[0] $case[1] $case[2] $now
+    if ($text -cne $case[3]) { throw "Estado: se esperaba «$($case[3])» y salió «$text»." }
   }
-  if ($testTray.Close.Text -eq $testTray.Quit.Text) { throw 'Las dos acciones de cierre no se distinguen.' }
-  if ($testTray.Close.Text -notmatch '^Cerrar CLDESH') { throw 'La acción de cerrar CLDESH no se anuncia como tal.' }
-  if ($testTray.Quit.Text -notmatch 'CLDESH sigue abierto') { throw 'La acción de solo-icono debe aclarar que CLDESH sigue abierto.' }
-  if ($testTray.Status.Enabled) { throw 'La fila de estado no debe ser clickeable.' }
-  if ($testTray.Menu.Items[3] -isnot [System.Windows.Forms.ToolStripMenuItem] -or
-      $testTray.Menu.Items[4] -isnot [System.Windows.Forms.ToolStripSeparator]) {
-    throw 'Cerrar CLDESH y Salir solo del icono deben quedar separados.'
+  Set-DshMenuStatus $testTray.Menu 'Cerrado' $false
+  if ($testTray.Restart.Available -or $testTray.Close.Available) { throw 'Con CLDESH cerrado no se ofrece reiniciar ni cerrar.' }
+  Set-DshMenuStatus $testTray.Menu 'Abierto hace 2 h' $true
+  if (-not $testTray.Restart.Available -or -not $testTray.Close.Available) { throw 'Con CLDESH abierto faltan reiniciar y cerrar.' }
+  if ($testTray.Status.AccessibleName -ne 'CLDESH: Abierto hace 2 h') { throw 'El encabezado dibujado no se anuncia a un lector de pantalla.' }
+
+  # Solo para revisar el dibujo: guarda el menú como imagen, fuera de la pantalla.
+  if ($MenuImage) {
+    Update-DshMenuView $testTray.Menu $MenuTheme
+    $testTray.Startup.Checked = $true
+    $testTray.Menu.Show(-4000, -4000)
+    if ($MenuSelect) { $testTray.Menu.Items[$MenuSelect].Select() }
+    [System.Windows.Forms.Application]::DoEvents()
+    $picture = New-Object System.Drawing.Bitmap $testTray.Menu.Width, $testTray.Menu.Height
+    $testTray.Menu.DrawToBitmap($picture, (New-Object System.Drawing.Rectangle 0, 0, $picture.Width, $picture.Height))
+    $picture.Save($MenuImage, [System.Drawing.Imaging.ImageFormat]::Png)
+    $picture.Dispose()
+    $testTray.Menu.Close()
   }
   $testTray.Notify.Dispose()
   $testTray.Menu.Dispose()
   if ($testTray.OwnedIcon) { $testTray.OwnedIcon.Dispose() }
-  Write-Output ("DSH_TRAY_SMOKE_OK: STA, NotifyIcon y menu de {0} entradas; 'Cerrar CLDESH y salir…' y 'Salir solo del icono (CLDESH sigue abierto)' separados; icono no visible; CLDESH/navegador no iniciados." -f $itemCount)
+  Write-Output ("DSH_TRAY_SMOKE_OK: STA, menú de {0} entradas y {1} estados; 'Cerrar CLDESH…' y 'Quitar solo este ícono' son acciones distintas; ícono no visible; CLDESH y navegador no iniciados." -f $items.Count, $cases.Count)
   exit 0
 }
 
@@ -820,7 +942,7 @@ if ($CloseNow) {
   if ([string]::IsNullOrWhiteSpace($TestRegistryPath)) {
     throw '-CloseNow es una ruta de prueba: exige -TestRegistryPath (registro de lanzador falso).'
   }
-  $result = Invoke-DshCloseRequest
+  $result = Invoke-DshCloseRequest -Restart:$TestRestart
   Write-Output $result.Text
   exit $result.Code
 }
@@ -830,12 +952,20 @@ if ($testMode) {
   $iconPath = Join-Path $TestRoot 'missing-test-icon.ico'
 }
 
+# Ruta de prueba: enciende y apaga «Iniciar con Windows» en <TestRoot>\inicio.
+if ($TestStartup) {
+  if (-not $testMode) { throw '-TestStartup exige -TestRoot.' }
+  try { Set-DshStartup ($TestStartup -eq 'si') } catch { Write-Output $_.Exception.Message }
+  Write-Output "DSH_TRAY_STARTUP $(Get-DshStartupState)"
+  exit 0
+}
+
 # Crear el evento antes del mutex evita perder una orden OPEN durante el arranque.
 $openEvent = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, $eventName)
 $createdNew = $false
 $mutex = New-Object System.Threading.Mutex($true, $mutexName, [ref]$createdNew)
 if (-not $createdNew) {
-  if (-not $TrayOnly) {
+  if (-not $TrayOnly -and -not $Background) {
     try {
       New-Item -ItemType Directory -Path $script:launcherStateDir -Force | Out-Null
       [IO.File]::WriteAllText($script:modeRequestPath, $script:trayMode + '|' + [DateTime]::UtcNow.Ticks)
@@ -847,24 +977,44 @@ if (-not $createdNew) {
   exit 0
 }
 
+$script:launchProcess = $null
+$script:trayTarget = $null
+$script:trayTargetMode = $null
 $tray = New-TrayIcon
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 500
 $statusTimer = New-Object System.Windows.Forms.Timer
-$statusTimer.Interval = 8000
+$statusTimer.Interval = 1500
 $script:lastOpen = [DateTime]::MinValue
 $script:trayLauncher = $launcher
 $script:trayRoot = $root
-$script:launchProcess = $null
 $script:pendingOpen = $false
 $script:trayState = $tray
-$script:exitAfterClose = $false
 
-$openHandler = {
+# Corre el lanzador. -NoWindow deja el servidor listo sin abrir la ventana (arranque con Windows).
+function Start-DshLauncher([string]$mode, [switch]$NoWindow) {
   if ($testMode) {
-    Add-Content -LiteralPath (Join-Path $TestRoot 'tray-events.txt') -Value "OPEN_REQUEST $(Get-Date -Format o) modo=$(Get-DshRequestedMode)"
+    Add-Content -LiteralPath (Join-Path $TestRoot 'tray-events.txt') -Value "$(if ($NoWindow) { 'BACKGROUND_REQUEST' } else { 'OPEN_REQUEST' }) $(Get-Date -Format o) modo=$mode"
     return
   }
+  $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$script:trayLauncher`"")
+  if ($NoWindow) { $arguments += '-NoWindow' }
+  # El lanzador hereda el entorno: el modo pedido viaja en DSH_PERMISSION_MODE solo para ese proceso.
+  $previousMode = $env:DSH_PERMISSION_MODE
+  if ($mode -eq 'acceso total') { $env:DSH_PERMISSION_MODE = 'danger-full-access' } else { Remove-Item Env:\DSH_PERMISSION_MODE -ErrorAction SilentlyContinue }
+  try {
+    $script:launchProcess = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+      -ArgumentList $arguments -WorkingDirectory $script:trayRoot -WindowStyle Hidden -PassThru
+  } catch {
+    Write-DshTrayLog "no pude iniciar el lanzador: $_"
+    $script:trayState.Notify.ShowBalloonTip(5000, 'CLDESH', 'No se pudo abrir CLDESH. Vuelve a intentarlo desde el ícono.', [System.Windows.Forms.ToolTipIcon]::Warning)
+  } finally {
+    if ($null -eq $previousMode) { Remove-Item Env:\DSH_PERMISSION_MODE -ErrorAction SilentlyContinue } else { $env:DSH_PERMISSION_MODE = $previousMode }
+  }
+  Update-DshTrayState $script:trayState -Quick
+}
+
+$openHandler = {
   if ($script:launchProcess -and -not $script:launchProcess.HasExited) {
     $script:pendingOpen = $true
     return
@@ -875,48 +1025,60 @@ $openHandler = {
   $now = Get-Date
   if (($now - $script:lastOpen).TotalMilliseconds -lt 1800) { return }
   $script:lastOpen = $now
-  # El lanzador hereda el entorno: el modo pedido viaja en DSH_PERMISSION_MODE solo para ese proceso.
-  $previousMode = $env:DSH_PERMISSION_MODE
-  if ((Get-DshRequestedMode) -eq 'acceso total') { $env:DSH_PERMISSION_MODE = 'danger-full-access' } else { Remove-Item Env:\DSH_PERMISSION_MODE -ErrorAction SilentlyContinue }
-  try {
-    $script:launchProcess = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
-      -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$script:trayLauncher`"") `
-      -WorkingDirectory $script:trayRoot -WindowStyle Hidden -PassThru
-  } catch {
-    $script:trayState.Status.Text = 'Error: no se pudo iniciar el launcher'
-    $script:trayState.Notify.BalloonTipTitle = 'CLDESH'
-    $script:trayState.Notify.BalloonTipText = 'No se pudo abrir CLDESH. Vuelve a intentarlo desde el ícono.'
-    $script:trayState.Notify.ShowBalloonTip(5000)
-  } finally {
-    if ($null -eq $previousMode) { Remove-Item Env:\DSH_PERMISSION_MODE -ErrorAction SilentlyContinue } else { $env:DSH_PERMISSION_MODE = $previousMode }
-  }
+  Start-DshLauncher (Get-DshRequestedMode)
 }
 $tray.Open.add_Click($openHandler)
 $tray.Notify.add_DoubleClick($openHandler)
 
-# Cerrar CLDESH: confirmación + árbol validado. Si se cierra bien, el icono también termina.
-$tray.Close.add_Click({
+$tray.Menu.add_Opening({
+  Update-DshMenuView $tray.Menu
+  Update-DshTrayState $tray -Quick
+  $tray.Startup.Checked = (Get-DshStartupState) -eq 'si'
+})
+
+# Cerrar y reiniciar comparten la secuencia segura; reiniciar vuelve a abrir en el mismo modo.
+function Invoke-DshTrayClose([switch]$Restart) {
   if ($script:closeInProgress) { return }
   $script:closeInProgress = $true
   try {
     if ($testMode) {
-      Add-Content -LiteralPath (Join-Path $TestRoot 'tray-events.txt') -Value "CLOSE_REQUEST $(Get-Date -Format o)"
+      Add-Content -LiteralPath (Join-Path $TestRoot 'tray-events.txt') -Value "$(if ($Restart) { 'RESTART_REQUEST' } else { 'CLOSE_REQUEST' }) $(Get-Date -Format o)"
       return
     }
-    $result = Invoke-DshCloseRequest
-    if ($result.Code -eq 0) {
-      $script:exitAfterClose = $true
-      $tray.Notify.Visible = $false
-      $timer.Stop()
-      $statusTimer.Stop()
-      [System.Windows.Forms.Application]::ExitThread()
+    $mode = if ($script:trayTargetMode) { $script:trayTargetMode } else { $script:trayMode }
+    $result = Invoke-DshCloseRequest -Restart:$Restart
+    if ($result.Code -ne 0) { return }
+    $script:trayTarget = $null
+    if ($Restart) {
+      $script:lastOpen = Get-Date
+      Start-DshLauncher $mode
+      return
     }
+    $tray.Notify.Visible = $false
+    $timer.Stop()
+    $statusTimer.Stop()
+    [System.Windows.Forms.Application]::ExitThread()
   } finally {
     $script:closeInProgress = $false
   }
+}
+$tray.Close.add_Click({ Invoke-DshTrayClose })
+$tray.Restart.add_Click({ Invoke-DshTrayClose -Restart })
+
+$tray.Logs.add_Click({
+  $file = Join-Path $script:launcherStateDir 'dsh.err.log'
+  if ($testMode) { return }
+  # explorer.exe necesita /select y la ruta en un solo argumento, con las comillas adentro.
+  if (Test-Path -LiteralPath $file) { Start-Process explorer.exe -ArgumentList "/select,`"$file`"" }
+  elseif (Test-Path -LiteralPath $script:launcherStateDir) { Start-Process explorer.exe -ArgumentList "`"$script:launcherStateDir`"" }
+  else { Show-DshTrayMessage 'Todavía no hay registros: aparecen la primera vez que se abre CLDESH.' }
 })
 
-# Salir solo del icono: no toca ningún proceso de CLDESH (queda abierto a propósito).
+$tray.Startup.add_Click({
+  try { Set-DshStartup ((Get-DshStartupState) -ne 'si') } catch { Show-DshTrayMessage $_.Exception.Message }
+})
+
+# Quitar solo el ícono: no toca ningún proceso de CLDESH (queda abierto a propósito).
 $tray.Quit.add_Click({
   Write-DshTrayLog 'salida solo del icono: CLDESH sigue abierto'
   $tray.Notify.Visible = $false
@@ -927,6 +1089,7 @@ $tray.Quit.add_Click({
 
 $timer.add_Tick({
   if ($openEvent.WaitOne(0)) { & $openHandler }
+  if ($script:windowIconReady) { Update-DshWindowIcon }
   if ($script:launchProcess -and $script:launchProcess.HasExited) {
     $script:launchProcess.Dispose()
     $script:launchProcess = $null
@@ -938,57 +1101,40 @@ $timer.add_Tick({
   }
 })
 $statusTimer.add_Tick({
-  if ($testMode) {
-    $tray.Status.Text = 'Estado: prueba aislada'
-    return
-  }
-  $state = Get-DshTarget
-  switch ($state.Kind) {
-    'ok' {
-      $mode = Get-DshRunningMode ([int]$state.Pid)
-      $modeText = if ($mode) { ", modo $mode" } else { '' }
-      $tray.Status.Text = "Estado: CLDESH activo en puerto $($state.Port) (pid $($state.Pid)$modeText)"
-      $tray.Notify.Text = "CLDESH activo (puerto $($state.Port)$modeText)"
-    }
-    'no-process' {
-      $tray.Status.Text = 'Estado: sin CLDESH en ejecución'
-      $tray.Notify.Text = 'CLDESH: sin servidor activo'
-    }
-    'no-registry' {
-      $tray.Status.Text = 'Estado: sin puerto registrado por el lanzador'
-      $tray.Notify.Text = 'CLDESH: sin registro del lanzador'
-    }
-    'port-free' {
-      $tray.Status.Text = "Estado: registro viejo (nada escucha en $($state.Port))"
-      $tray.Notify.Text = 'CLDESH: registro viejo'
-    }
-    'port-foreign' {
-      $tray.Status.Text = "Estado: el puerto $($state.Port) lo ocupa otro programa"
-      $tray.Notify.Text = 'CLDESH: puerto ocupado por otro programa'
-    }
-    'ambiguous' {
-      $tray.Status.Text = 'Estado: varias instancias del perfil (no se adivina)'
-      $tray.Notify.Text = 'CLDESH: objetivo ambiguo'
-    }
-    default {
-      $tray.Status.Text = 'Estado: desconocido'
-      $tray.Notify.Text = 'CLDESH: estado desconocido'
+  # La primera vuelta es enseguida, para que el menú no diga «Comprobando…»; después, cada ocho segundos.
+  $statusTimer.Interval = 8000
+  if ($tray.Menu.Visible) { Update-DshTrayState $tray -Quick; return }
+  Update-DshTrayState $tray
+  Update-DshTrayIcon $tray
+  if (-not $script:cornersReady) {
+    $script:cornersReady = $true
+    Enable-DshMenuCorners $tray.Menu
+    if (-not $testMode) {
+      try {
+        Initialize-DshWindowIcon
+        Set-DshWindowIconSource (Get-DshTrayIconPath)
+        $script:windowIconReady = $true
+      } catch { Write-DshTrayLog "la ventana queda con el ícono de Chrome: $_" }
     }
   }
-  $tray.Status.ToolTipText = $state.Message
 })
+$script:cornersReady = $false
+$script:windowIconReady = $false
 $script:startedAt = Get-Date
 $tray.Notify.Visible = -not $testMode
 $timer.Start()
 $statusTimer.Start()
 
 # TrayOnly y pruebas dejan el icono en bandeja sin abrir el navegador/backend.
-if (-not $TrayOnly -and -not $testMode) { & $openHandler }
+if ($Background) { Start-DshLauncher $script:trayMode -NoWindow }
+elseif (-not $TrayOnly -and -not $testMode) { & $openHandler }
 try {
   [System.Windows.Forms.Application]::Run()
 } finally {
   $timer.Stop()
   $statusTimer.Stop()
+  # Los íconos mueren con este proceso: antes de salir, la ventana recupera el suyo.
+  if ($script:windowIconReady) { Restore-DshWindowIcon }
   $tray.Notify.Visible = $false
   $tray.Notify.Dispose()
   $tray.Menu.Dispose()

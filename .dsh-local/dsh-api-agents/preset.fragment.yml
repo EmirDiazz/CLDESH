@@ -107,16 +107,21 @@
 # respete el comportamiento verificado del perfil.
 - id: tool-fs
   name: dsh-extra-tools/fs
+  config:
+    readLimit: 600
+    readMaxBytes: 20480
+    readMaxLineLength: 1000
 - id: tool-fs-search
   name: dsh-extra-tools/search
   config:
     sampleOverCapGlobResults: false
+    grepMaxLineBytes: 300
 - id: tool-web
   name: dsh-extra-tools/web
   config:
     fetch: true
     searchTimeoutMs: 60000
-    maxPageChars: 40000
+    maxPageChars: 16000
     extractModel:
       provider: river
       model: deepseek-ai/DeepSeek-V4.1-Flash-1017

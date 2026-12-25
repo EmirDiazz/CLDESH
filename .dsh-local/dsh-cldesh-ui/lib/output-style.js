@@ -1,7 +1,5 @@
-// Estilos de salida de /output-style: el elegido se inyecta al empezar cada turno.
-// Estilos de salida, como el /output-style de CLDESH: cambian cómo responde el agente, no qué herramientas
-// tiene. Se eligen con el menú del comando de cliente /output-style (lib/client.js, OUTPUT_STYLE_CHOICES) y el
-// elegido se inyecta al empezar cada turno (antes del recordatorio de idioma).
+// Estilos de /output-style: cambian cómo responde el agente, no sus herramientas. Se eligen en el cliente
+// (OUTPUT_STYLE_CHOICES en lib/client.js) y se inyectan al empezar cada turno, antes del recordatorio de idioma.
 export const OUTPUT_STYLE_PLUGIN = 'estilo';
 export const OUTPUT_STYLES = {
   predeterminado: { label: 'Predeterminado', aliases: ['default', 'normal'], summary: 'responde y trabaja como siempre', text: '' },

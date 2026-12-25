@@ -1,5 +1,5 @@
 /**
- * dsh-subagent-metrics: host half.
+ * dsh-subagent-metrics — host half.
  *
  * The whole feature is presentation: the client half registers one atomic
  * Tool view (`tool.call.toolview`) keyed by the subagent delegation tool names
@@ -14,7 +14,7 @@
 /** Stable plugin name. */
 export const name = 'subagent-metrics';
 
-/** No host services are required, composition is entirely client-side. */
+/** No host services are required — composition is entirely client-side. */
 export const inject = [];
 
 /**

@@ -206,7 +206,7 @@ export class GuardedCompactionEngine extends BasicCompactionEngine {
     }
     const contextWindow = info?.context?.contextWindow;
     if (!Number.isFinite(contextWindow) || contextWindow <= 0) return null;
-    const summaryCap = this.config?.maxTokens ?? 32768;
+    const summaryCap = Math.min(this.config?.maxTokens ?? 32768, Math.floor(contextWindow * 0.25));
     const budget = Math.floor(contextWindow * CHUNK_WINDOW_RATIO) - summaryCap - CHUNK_SAFETY_TOKENS;
     return budget > 0 ? budget : null;
   }

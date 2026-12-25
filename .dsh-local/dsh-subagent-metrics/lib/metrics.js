@@ -1,5 +1,5 @@
 /**
- * dsh-subagent-metrics: pure fold layer (no React, no DOM).
+ * dsh-subagent-metrics — pure fold layer (no React, no DOM).
  *
  * Everything in this file is a pure function so the node test suite can cover
  * it directly: the client bundle imports the very same source at load time.
@@ -26,7 +26,7 @@
  *    can never be mistaken for consumed tokens.
  *
  *  - Cache hit is `cacheReadTokens / (uncachedInputTokens + cacheReadTokens +
- *    cacheWriteTokens)`, the three disjoint PROMPT-SIDE billing buckets only.
+ *    cacheWriteTokens)` — the three disjoint PROMPT-SIDE billing buckets only.
  *    Output tokens are not prompt-side and never enter that denominator. It is
  *    reported as unavailable rather than 0 when no billed input exists.
  *
@@ -34,7 +34,7 @@
  *    tokens divided by the summed decode wall time of exactly the steps that
  *    reported BOTH a decode span and an output-token count (the same numerator
  *    and denominator the stock session footer uses). It is omitted when
- *    `decodeMs` is 0 or the pair is unrecorded, never estimated from turn
+ *    `decodeMs` is 0 or the pair is unrecorded — never estimated from turn
  *    duration or from total tokens.
  */
 
@@ -50,7 +50,7 @@ const DELEGATION_EXACT = ['subagent', 'authorized_subagent'];
 export function isDelegationTool(name) {
   if (typeof name !== 'string') return false;
   if (name === 'authorized_subagent') return true;
-  return name === 'subagent' || name.startsWith('subagent_');
+  return name === 'subagent' || name.startsWith('subagent_') || name.startsWith('acp_');
 }
 
 /**
@@ -89,7 +89,7 @@ export function resultText(content) {
  *
  * This covers tools whose `render` emits JSON (`authorized_subagent` in this
  * profile). It deliberately does NOT cover the stock `subagent` tool, whose
- * render emits plain text: see {@link delegationIdentity} for that path.
+ * render emits plain text — see {@link delegationIdentity} for that path.
  * @param {readonly unknown[]} content - result content blocks.
  * @returns {unknown} parsed value, or undefined when the text is not JSON.
  */
@@ -115,7 +115,7 @@ const CHILD_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
  * Recognize the stock `subagent` tool's continuable announcement.
  *
  * The shipped tool's `render` returns exactly
- * `` `started subagent ${value.subagentId}` ``: the structured
+ * `` `started subagent ${value.subagentId}` `` — the structured
  * `{kind:'continuable', subagentId}` value never reaches the transcript. The
  * match is anchored to the WHOLE first line so surrounding prose cannot be
  * mistaken for an announcement, and the captured id must be a well-formed UUID.
@@ -127,7 +127,9 @@ export function parseContinuableAnnouncement(text) {
   const line = text.trim();
   // También el texto de `authorized_subagent` (dsh-subagent-routing `renderDelegation`): «Started
   // subagent <id> in the background. …». Sin esto la tarjeta perdía el id y daba al hijo por terminado.
-  const match = /^started subagent (\S+)$/.exec(line) ?? /^Started subagent (\S+) in the background\./.exec(line);
+  const match = /^started subagent (\S+)$/.exec(line)
+    ?? /^Started subagent (\S+) in the background\./.exec(line)
+    ?? /^Subagente (\S+) lanzado en segundo plano\./.exec(line);
   if (match === null) return null;
   if (!CHILD_ID.test(match[1])) return null;
   // The id is durable and provably a child id, but navigation still requires
@@ -153,17 +155,17 @@ export function isBackgroundAnnouncement(text) {
  * result formats this profile can produce.
  *
  * Formats, in priority order:
- *  1. JSON results (`authorized_subagent`): `{kind:'continuable',subagentId}`
+ *  1. JSON results (`authorized_subagent`) — `{kind:'continuable',subagentId}`
  *     or `{kind:'foreground',runId}`.
- *  2. The stock `subagent` tool's TEXT announcements: continuable only.
+ *  2. The stock `subagent` tool's TEXT announcements — continuable only.
  *
  * A `foreground` `runId` is NOT a session id in general: only the in-process
  * spawn driver mints `id === childId`, while a native or remote provider may
  * name no session at all. It is reported as `sessionIdVerified: false` and the
  * caller must validate it against a list row or catalog address before use.
  *
- * The stock foreground result carries NO id at all, just the child's output
- * text, so it yields `null`: an honest "no navigable child" instead of an id
+ * The stock foreground result carries NO id at all — just the child's output
+ * text — so it yields `null`: an honest "no navigable child" instead of an id
  * extrapolated from prose.
  * @param {readonly unknown[]} content - result content blocks.
  * @returns {{childSessionId:string, mode:'continuable'|'foreground', sessionIdVerified:boolean}|null} identity, or null.
@@ -217,7 +219,7 @@ export function delegationIdentity(value) {
  *
  * Every bucket read below goes through this guard: a projection field that is
  * absent, null, a string, `NaN`, or negative is treated as UNREPORTED rather
- * than coerced to 0. That distinction is the whole point: a missing bucket
+ * than coerced to 0. That distinction is the whole point — a missing bucket
  * must remove a figure from the bar, never silently become a zero.
  * @param {unknown} value - candidate reading.
  * @returns {boolean} whether the value is a usable reading.
@@ -294,7 +296,7 @@ export function cacheHitPercent(usage) {
  *
  * Numerator: provider-reported output tokens. Denominator: summed decode wall
  * time over exactly the steps that reported both. Both come from
- * `sessionStats`: the pair is never mixed across sources. Both must be real
+ * `sessionStats` — the pair is never mixed across sources. Both must be real
  * readings with a positive decode span, so turn duration is never a stand-in.
  * @param {object|undefined} stats - sessionStats projection value.
  * @returns {number|undefined} tokens per second, or undefined when unrecorded.
@@ -411,7 +413,7 @@ export function detailReadings(input) {
  * Build the bar's ordered segments from folded metrics.
  *
  * A segment is emitted only when its datum exists, so the bar degrades by
- * omission. A missing turn/step figure is dropped, never rendered as `0`.
+ * omission — a missing turn/step figure is dropped, never rendered as `0`.
  * @param {ReturnType<typeof foldMetrics>} metrics - folded metrics.
  * @returns {{key:string, text:string, title?:string}[]} display segments.
  */

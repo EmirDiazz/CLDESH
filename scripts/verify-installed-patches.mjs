@@ -6,16 +6,14 @@ import path from 'node:path';
 import { profileRoot, yaml } from './dsh-runtime.mjs';
 
 const config = yaml.load(readFileSync(path.join(profileRoot, 'pnpm-workspace.yaml'), 'utf8'));
-// web-next (host 0.2.1): solo queda el parche de better-sidebar. El de pi-ai 0.85.1 se retiró al subir
-// pi-ai a 1.x y el de BrowserSkill 0.3.1 al pasar a 0.4.1 (registra su propia skill; `dsh-browser` la
-// intercepta sin parchear). Ver PREPARACION-web-next.md.
+// web-next (host 0.3.0-rc.2): pi-ai 1.9.1 (ids repetidos), editor de modelos (layoutOf con llm-pi-ai-*),
+// host-authentication-token (bootstrap de cookie Strict) y subagent-claude-code (detalle saneado).
+// El de better-sidebar 0.28.2 y los de client-connection/goal/settings-models 0.2.1 ya no aplican.
 const required = [
-  'dsh-better-sidebar@0.28.2',
-  '@earendil-works/pi-ai@1.5.0',
-  '@deepseek-ai/dsh-subagent-claude-code@0.2.1-rc.5',
-  '@deepseek-ai/dsh-client-connection@0.2.1-rc.5',
-  '@deepseek-ai/dsh-client-ui-goal@0.2.1-rc.5',
-  '@deepseek-ai/dsh-client-ui-settings-models@0.2.1-rc.5',
+  '@earendil-works/pi-ai@1.9.1',
+  '@deepseek-ai/dsh-client-ui-settings-models@0.3.0-rc.2',
+  '@deepseek-ai/dsh-host-authentication-token@0.3.0-rc.2',
+  '@deepseek-ai/dsh-subagent-claude-code@0.3.0-rc.2',
 ];
 const missing = required.filter((name) => !Object.hasOwn(config.patchedDependencies ?? {}, name));
 const results = [];

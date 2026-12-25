@@ -15,9 +15,9 @@ const presetsDir = path.join(root, '.dsh-local', 'agent-presets');
 export const MULTI_AGENT_PATCH_FILE = path.join(presetsDir, 'multi-agent.patch.yml');
 export const BRIDGE_FLASH_PATCH_FILE = path.join(presetsDir, 'bridge-flash-only.patch.yml');
 
-/** Metadatos del preset (antes en `preset.yml`). */
+/** Metadatos del preset. */
 export const BRIDGE_FLASH_META = Object.freeze({
-  name: 'Puente: solo Flash 1017 Max',
+  name: 'Puente — solo Flash 1017 Max',
   description: 'Preset opt-in del puente. Coordinador y descendientes API limitados a river/DeepSeek-V4.1-Flash-1017 Max. No cambia las rutas globales ni controla shell o MCP externos.',
   order: 1,
 });
@@ -36,14 +36,16 @@ const STRICT_SUFFIX = [
  */
 function strictPlugins(pluginsText) {
   let result = pluginsText.replace(/\r\n/g, '\n');
-  const selection = result.match(/^( *)modelSelectionSettings: true$/m);
+  const selection = result.match(/^( *)modelSelection: true$/m);
   if (!selection) throw new Error('No se encontró el selector de subagentes del preset fuente.');
-  result = result.replace(selection[0], `${selection[1]}modelSelectionSettings: false`);
+  result = result.replace(selection[0], `${selection[1]}modelSelection: false`);
+  result = result.replace(/^( *)modelDiscovery: true$/m, '$1modelDiscovery: false');
   // Los alias fijos de subagente (API, Codex, Claude Code, ...) quedan deshabilitados; la política también
   // niega las llamadas directas aunque la herramienta esté diferida.
   result = result.split(/(?=^\s*- id:)/m).map((row) => {
     const tool = row.match(/^\s+toolName: (\S+)/m)?.[1];
-    if (!tool?.startsWith('subagent_') || KEEP_TOOLS.has(tool)) return row;
+    if ((!tool?.startsWith('subagent_') && !tool?.startsWith('acp_')) || KEEP_TOOLS.has(tool)) return row;
+    if (/^\s+disabled:\s*true$/m.test(row)) return row;
     return row.replace(/^(\s+)name: [^\n]+\n/m, (line, indent) => `${line}${indent}disabled: true\n`);
   }).join('');
   // Persona estricta: reemplaza el bloque `suffix: |-` completo (hasta la siguiente clave de su nivel).

@@ -1,3 +1,4 @@
+import { executeTool } from '../dsh-subagent-routing/test/tool-execute-compat.mjs';
 import * as dshHost from '../../scripts/dsh-runtime.mjs';
 // Mount the real multi-agent preset against DSH's Host services, without a model turn.
 import assert from 'node:assert/strict';
@@ -58,7 +59,7 @@ selection.config = {
 };
 // 0.2.x: el registro `agent-preset-registry` reemplaza a `agent-presets` y cada preset del perfil es
 // una fila `@deepseek-ai/dsh-agent-preset` propia (`preset-multi-agent`, `preset-explore`, `preset-plan`).
-for (const id of ['agent-preset-registry', 'preset-multi-agent', 'preset-explore', 'preset-plan', 'subagent-codex', 'subagent-codex-sol', 'subagent-codex-luna', 'subagent-claude-code', 'subagent-claude-opus', 'subagent-claude-sonnet', 'subagent-claude-haiku', 'subagent-claude-fable', 'subagent-cline', 'subagent-cline-free', 'subagent-opencode', ...opencodeFreeRows, 'llm-pi-ai-local', 'claude-ui', 'model-picker', 'dsh-subagent-routing', 'user-questions-relay']) {
+for (const id of ['agent-preset-registry', 'preset-multi-agent', 'preset-explore', 'preset-plan', 'subagent-codex', 'subagent-codex-sol', 'subagent-codex-luna', 'subagent-claude-code', 'subagent-claude-opus', 'subagent-claude-sonnet', 'subagent-claude-haiku', 'subagent-claude-fable', 'subagent-cline', 'subagent-cline-free', 'subagent-opencode', 'subagent-kiro', 'subagent-devin', ...opencodeFreeRows, 'llm-pi-ai-local', 'claude-ui', 'model-picker', 'dsh-subagent-routing', 'user-questions-relay']) {
   const entry = effective.find((candidate) => candidate.id === id);
   assert.ok(entry, `profile is missing ${id}`);
   if (!hostRows.includes(entry)) hostRows.push(entry);
@@ -84,7 +85,7 @@ try {
       startedBundles: profile.layers.map((layer) => layer.packageName),
       cwd: verificationHome,
       home: verificationHome,
-      overlays: [],
+      overlays: [], overlayPaths: [],
       telemetryDisabledEnv: '1',
     });
   }, pathToFileURL(join(profileDir, 'package.json')).href);
@@ -119,13 +120,13 @@ try {
   assert.equal(handle.agent.session.header.cwd, workspace, 'Agent lost the workspace cwd');
   const scopeKey = scopeOf(handle.agent.ctx);
   assert.ok(scopeKey, 'created Agent has no scope');
-  const schemas = ctx.tools.schemas(scopeKey);
+  const schemas = ctx.tools.getAll(scopeKey);
   const names = schemas.map((schema) => schema.name).sort();
   assert.equal(new Set(names).size, names.length, 'duplicate model-facing tool name');
   const expected = [
     'read', 'write', 'edit', 'pwsh', 'grep', 'glob', 'skill',
     'job_list', 'job_output', 'job_kill',
-    'subagent', 'subagent_fork', 'subagent_claude_code', 'subagent_codex', 'subagent_gemini', 'acp_cline', 'acp_cline_free', 'acp_opencode', ...opencodeFreeTools,
+    'subagent', 'subagent_fork', 'subagent_claude_code', 'subagent_codex', 'subagent_gemini', 'acp_cline', 'acp_cline_free', 'acp_opencode', 'acp_kiro', 'acp_devin', ...opencodeFreeTools,
     'subagent_claude_opus', 'subagent_claude_sonnet', 'subagent_claude_haiku', 'subagent_claude_fable', 'subagent_codex_sol', 'subagent_codex_luna',
     'subagent_claude_api',
     'list_subagent_models',
@@ -134,7 +135,7 @@ try {
   for (const name of expected) assert.ok(names.includes(name), `mounted preset is missing ${name}`);
   // Herramientas de primer nivel (`turn_summary`, `mark_chapter`, `report_findings`,
   // `hand_off_to_session` y las tres de sesiones) las monta `dsh-session-tools` en el ámbito del agente
-  // raíz, no en el plano del preset: `ctx.tools.schemas(scope)` de aquí no las ve, así que no se pueden
+  // raíz, no en el plano del preset: `ctx.tools.getAll(scope)` de aquí no las ve, así que no se pueden
   // afirmar como las demás. Lo que sí se comprueba es el riesgo real de esa carencia: que el paquete
   // siga cargándose y que su lista incluya esos nombres. Si sale de `dsh.profile.bundles`, esto falla
   // en vez de dar verde mientras cada turno de primer nivel pide herramientas que ya no existen.
@@ -151,18 +152,18 @@ try {
   childHandle = await handle.agent.ctx.agents.create({
     sessionId: randomUUID(),
     parentAgent: handle.agent,
-    meta: childSessionMeta(handle.agent, 1, false),
+    meta: childSessionMeta(handle.agent, 1),
     agentOptions: resolveChildAgentOptions(handle.agent, undefined, 1),
     setup: (agentCtx) => applyChildComposition(agentCtx, handle.agent, {}),
   });
   assert.equal(childHandle.agent.session.header.cwd, workspace, 'child lost parent workspace');
   assert.equal(childHandle.agent.session.header.delegationDepth, 1, 'child depth was not retained');
   assert.equal(ctx.agentPresets.composedPreset(childHandle.agent.ctx), 'multi-agent', 'child did not inherit preset');
-  const childNames = ctx.tools.schemas(scopeOf(childHandle.agent.ctx)).map((schema) => schema.name);
+  const childNames = ctx.tools.getAll(scopeOf(childHandle.agent.ctx)).map((schema) => schema.name);
   for (const name of expected) assert.ok(childNames.includes(name), `child did not inherit ${name}`);
   // Las de raíz son de raíz: que el hijo las tenga sería la fuga, no lo esperado.
   for (const name of rootTools) assert.ok(!childNames.includes(name), `root-only tool ${name} leaked into a child`);
-  const globalNames = new Set(ctx.tools.schemas().map((schema) => schema.name));
+  const globalNames = new Set(ctx.tools.getAll().map((schema) => schema.name));
   for (const name of ['subagent_claude_code', 'subagent_codex', 'subagent_gemini', 'subagent_claude_opus', 'subagent_codex_luna', 'subagent_claude_api']) {
     assert.ok(!globalNames.has(name), `${name} leaked into the global tool layer`);
   }
@@ -185,7 +186,7 @@ try {
     assert.ok(names.includes(toolName), `${toolName} no está montada en el preset`);
     const started = Date.now();
     try {
-      const result = await ctx.tools.execute({
+      const result = await executeTool(ctx.tools, {
         callId: randomUUID(),
         name: toolName,
         arguments: { prompt, description: 'Prueba de modelo gratuito', run_in_background: false },

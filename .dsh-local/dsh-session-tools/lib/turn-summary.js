@@ -100,7 +100,7 @@ export function buildTurnSummaryDefinition(define, output) {
         shown: true,
         status: value.status,
         asked: value.question !== undefined,
-        ...(value.shortened ? { shortened: true, note: `La tarjeta tiene topes (${TURN_SUMMARY_LIMITS.recap}/${TURN_SUMMARY_LIMITS.question}/${TURN_SUMMARY_LIMITS.option} caracteres) y el texto se acortó para entrar: lo que quedó fuera va en tu mensaje final, no lo repitas acá.` } : {}),
+        ...(value.shortened ? { shortened: true, note: `La tarjeta tiene topes (${TURN_SUMMARY_LIMITS.recap}/${TURN_SUMMARY_LIMITS.question}/${TURN_SUMMARY_LIMITS.option} caracteres) y el texto se acortó para entrar: lo que quedó fuera va en tu mensaje final, no lo repitas aquí.` } : {}),
       });
     },
   });

@@ -1,5 +1,5 @@
 ========================================================================
-  CLDESH: perfil multiagente completo con motor 0.2.x
+  CLDESH: perfil multiagente completo con motor 0.3.x
 ========================================================================
 
 Qué incluye este paquete:
@@ -34,7 +34,7 @@ Qué incluye este paquete:
 
   El paquete incluye `pnpm-lock.yaml`: la instalación usa exactamente las versiones que ya
   se probaron en este perfil, en vez de resolver versiones nuevas al instalar.
-  El host DSH (0.2.x) se instala DENTRO del perfil (`node_modules\@deepseek-ai\dsh`):
+  El host DSH (0.3.x) se instala DENTRO del perfil (`node_modules\@deepseek-ai\dsh`):
   no hace falta instalar `@deepseek-ai/dsh` global, y si ya tienes uno no se toca.
 
 ------------------------------------------------------------------------
@@ -47,7 +47,7 @@ Qué incluye este paquete:
        powershell -ExecutionPolicy Bypass -File .\INSTALAR.ps1
 
   El instalador:
-    - Verifica Node.js (22 o más nuevo) y pnpm (si falta, lo instala con `npm install -g pnpm`)
+    - Verifica Node.js 24.22.3 o más nuevo (o 26.13.1+) y pnpm (si falta, lo instala con `npm install -g pnpm`)
     - Copia el perfil a `%USERPROFILE%\.dsh\profiles\web` (si ya existía, lo mueve a
       `web.respaldo-<fecha>`)
     - Ajusta las rutas a tu usuario de Windows y a tu ejecutable de Python
@@ -115,7 +115,11 @@ Qué incluye este paquete:
       vez. Si abres uno con el otro ya abierto, el lanzador pregunta si reiniciarlo en el
       modo pedido (la respuesta en curso de un chat se corta); si no sabe con qué modo
       arrancó, abre el que ya está. Para volver al modo normal,
-      cierra CLDESH desde el icono de la bandeja («Cerrar CLDESH y salir») y abre `CLDESH`.
+      cierra CLDESH desde el icono de la bandeja («Cerrar CLDESH…») y abre `CLDESH`.
+    - El color, la animación de carga y el ícono de los accesos se cambian en
+      Ajustes → Aspecto (seis íconos incluidos o una imagen tuya).
+    - El menú del ícono de la bandeja abre, reinicia y cierra CLDESH, muestra los
+      registros y puede dejarlo listo al iniciar Windows.
 
   Guía completa de uso y comportamiento de agentes:
     %USERPROFILE%\.dsh\profiles\web\GUIA-MULTIAGENTE.md
@@ -126,14 +130,14 @@ Qué incluye este paquete:
 ------------------------------------------------------------------------
   - «La ejecución de scripts está deshabilitada»: ejecuta el instalador con
       powershell -ExecutionPolicy Bypass -File .\INSTALAR.ps1
-  - Node.js viejo: instala Node 22 LTS desde https://nodejs.org y vuelve a correr el instalador.
+  - Node.js viejo: instala Node 24 LTS (24.22.3+) desde https://nodejs.org y vuelve a correr el instalador.
   - Falla `pnpm install`: revisa la conexión a Internet y vuelve a correr el instalador
     (mueve otra vez el perfil anterior a `web.respaldo-<fecha>`, no lo borra).
   - El puerto 3080 está ocupado por otro programa: arranca en otro puerto con
       powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.dsh\profiles\web\Start-MultiAgent.ps1" -Port 3090
   - La página muestra «Failed to load plugins»: el modo seguro recarga sin el plugin que
     falló y te avisa cuál fue; al reiniciar CLDESH se vuelve a intentar lo normal.
-  - Registro del arranque por acceso directo: `%LOCALAPPDATA%\dsh-cldesh\dsh.log`.
+  - Registro del arranque por acceso directo: `%LOCALAPPDATA%\dsh-web-next\dsh.log`.
   - Volver al perfil anterior: cierra CLDESH, borra `%USERPROFILE%\.dsh\profiles\web` y
     renombra `web.respaldo-<fecha>` a `web`.
 

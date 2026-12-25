@@ -1,9 +1,9 @@
 // El host no expone el último seq de un registro: al pedir `throughSeq` más allá del final, rechaza
-// con «… past cursor N». Esa es la única fuente del corte inmutable que usan el puente y los scripts
+// con «… past cursor N» (0.2) o «session history cut X exceeds N» (0.3). Esa es la única fuente del corte inmutable que usan el puente y los scripts
 // de auditoría. Este módulo es el ÚNICO sitio que interpreta ese texto: si el host lo cambia, se
 // arregla aquí y en `test/history-cursor.test.mjs`.
 
-const PAST_CURSOR = /past cursor (-?\d+)\b/u;
+const PAST_CURSOR = /(?:past cursor|history cut \d+ exceeds) (-?\d+)\b/u;
 
 /**
  * Cursor informado por un rechazo del host, o `undefined` si el error no lo trae o no es un seq

@@ -1,5 +1,7 @@
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { forkSessionFromAgent } from '../../dsh-subagent-routing/lib/commands-f7-f9.js';
+import { readSessionTokenUsage, resolveCurrentAgentConfig } from '../../dsh-subagent-routing/lib/usage-accounting.js';
+import { cacheHitPercent } from '../../dsh-subagent-metrics/lib/metrics.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -122,13 +124,28 @@ export function createBranchesFetch(state) {
 export function hostAgents(ctx) {
   const local = ctx.agents;
   let root;
-  try { root = ctx.root?.get?.('agents'); } catch { root = undefined; }
+  try { root = ctx?.[Symbol.for('cordis.root')]?.get?.('agents'); } catch { root = undefined; }
   if (!root || root === local) return local;
   return {
     create: (options) => root.create(options),
     resume: (options) => root.resume(options),
     get: (id) => local.get(id),
-    roots: () => local.roots(),
+    roots: () => rootAgents(local),
+  };
+}
+
+/** En 0.3 el registro expone list(); roots() quedó atrás. Los subagentes no son chats de la persona. */
+function rootAgents(agents) {
+  if (typeof agents?.roots === 'function') return agents.roots();
+  if (typeof agents?.list === 'function') return agents.list().filter((agent) => agent?.session?.header?.origin !== 'subagent');
+  return [];
+}
+
+function inspectAgent(ctx, agent) {
+  const usage = readSessionTokenUsage(ctx, agent.session);
+  return {
+    model: resolveCurrentAgentConfig(agent).label,
+    usage: { ...usage, cacheHitPercent: cacheHitPercent(usage) },
   };
 }
 
@@ -140,6 +157,7 @@ export function apply(ctx) {
     get userQuestions() { return ctx.get?.('userQuestions'); },
     get sessionTitle() { return ctx.get?.('sessionTitle'); },
     get workspaceRegistry() { return ctx.get?.('workspaceRegistry'); },
+    inspectAgent: (agent) => inspectAgent(ctx, agent),
     warn: (message) => ctx.logger?.warn?.(message),
     fork: (agent, label) => forkSessionFromAgent(ctx, { agent, label }),
     // Archivo propio del plugin, fuera de storages/ y sessions/.
@@ -153,13 +171,10 @@ export function apply(ctx) {
   }), 'session-tools.branches()'));
   ctx.effect(() => {
     const disposers = [];
-    // Solo los chats de primer nivel reciben las herramientas: un subagente no abre chats.
-    disposers.push(ctx.on('agent/created', ({ agent }) => {
+    const mounted = new WeakSet();
+    const mount = (agent) => {
       try {
-        // `agents` está inyectado, pero un registro que no devuelva el agente esperado hacía que
-        // `roots()` explotara dentro del listener y se perdieran las tres herramientas.
-        const roots = typeof ctx.agents?.roots === 'function' ? ctx.agents.roots() : [];
-        if (!Array.isArray(roots) || !roots.includes(agent)) return;
+        if (!rootAgents(ctx.agents).includes(agent) || mounted.has(agent)) return;
         if (typeof agent.ctx?.tools?.register !== 'function') {
           ctx.logger?.warn?.('session-tools: el agente no expone tools.register; no se montan start_session/list_sessions/send_session_message');
           return;
@@ -173,10 +188,14 @@ export function apply(ctx) {
           }
           return () => { for (const dispose of undo) { try { dispose?.(); } catch { /* ignore */ } } };
         }, 'session-tools.tools()');
+        mounted.add(agent);
       } catch (error) {
         ctx.logger?.warn?.(`session-tools: no se registraron las herramientas: ${error?.message ?? String(error)}`);
       }
-    }));
+    };
+    // Solo los chats de primer nivel reciben las herramientas: un subagente no abre chats.
+    disposers.push(ctx.on('agent/created', ({ agent }) => mount(agent)));
+    for (const agent of rootAgents(ctx.agents)) mount(agent);
     disposers.push(ctx.on('agent/status', ({ agent, status }) => {
       try { state.onStatus(agent, status); } catch { /* un aviso nunca rompe al agente */ }
     }));

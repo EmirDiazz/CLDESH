@@ -127,8 +127,8 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = [
-      ".dgw-root{--dgw-add:#1A7F37;--dgw-del:var(--cldesh-error,#BF4D43);--dgw-accent:var(--cldesh-accent-solid,#B54F2F);--dgw-ring:var(--cldesh-focus,#B54F2F);--dgw-ren:#3F6AA8;--dgw-muted:var(--dsw-alias-label-secondary,var(--cldesh-muted,#66655F))}",
-      "body[data-ds-dark-theme] .dgw-root{--dgw-add:#3FB950;--dgw-accent:#D97757;--dgw-ring:var(--cldesh-focus,#D97757);--dgw-ren:#8FB0E0}",
+      ".dgw-root{--dgw-add:#1A7F37;--dgw-del:var(--cldesh-error,#BF4D43);--dgw-accent:var(--cldesh-accent-solid,#1F6B42);--dgw-ring:var(--cldesh-focus,#1F6B42);--dgw-ren:#3F6AA8;--dgw-muted:var(--dsw-alias-label-secondary,var(--cldesh-muted,#5F5F5B))}",
+      "body[data-ds-dark-theme] .dgw-root{--dgw-add:#3FB950;--dgw-accent:var(--cldesh-accent,#62BE8A);--dgw-ring:var(--cldesh-focus,#62BE8A);--dgw-ren:#8FB0E0}",
       ".dgw-root{display:flex;flex-direction:column;flex:auto;min-height:0;min-width:0;width:100%;font-size:13px;color:var(--dsw-alias-label-primary,inherit)}",
       ".dgw-head{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-bottom:.5px solid var(--dsw-alias-border-l4,rgba(128,128,128,.3))}",
       ".dgw-row{display:flex;align-items:center;gap:8px;min-width:0}",
@@ -177,12 +177,11 @@ window.__ModuleLoader__.load({
       ".dgw-sign{width:14px;flex:none;user-select:none}",
       ".dgw-diff-note{color:var(--dgw-muted);padding:6px 12px;margin:0;font-size:12px}",
       ".dgw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}",
-      ".dgw-spin{display:inline-block;flex:none;width:12px;height:12px;box-sizing:border-box;border-radius:50%;corner-shape:round;border:2px solid currentColor;border-right-color:transparent;animation:dgw-spin 2.4s linear infinite}",
-      "@keyframes dgw-spin{to{transform:rotate(360deg)}}",
+      ".dgw-spin{display:inline-block;flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards}",
       ".dgw-loading{display:flex;align-items:center;gap:8px}",
       ".dgw-retry{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:12px}",
       "@media (pointer:coarse),(max-width:760px){.dgw-btn,.dgw-file-toggle,.dgw-open,.dgw-filter,.dgw-chip{min-height:44px}.dgw-btn{padding:6px 12px}.dgw-open{opacity:1;padding:4px 10px}.dgw-name{max-width:55%}}",
-      "@media (prefers-reduced-motion:reduce){.dgw-spin{animation:none;border-right-color:currentColor;opacity:.6}}"
+      "@media (prefers-reduced-motion:reduce){.dgw-spin{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}"
     ].join("\n");
 
     function injectStyle() {
@@ -212,11 +211,31 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function onBecameVisible(fn) {
-      if (typeof document === "undefined" || typeof document.addEventListener !== "function") return () => {};
-      const listener = () => { if (document.visibilityState === "visible") fn(); };
-      document.addEventListener("visibilitychange", listener);
-      return () => document.removeEventListener("visibilitychange", listener);
+    // Sondeo encadenado: una lectura por vez, sin latir oculto y con relectura al mostrarse.
+    function startWorktreePolling(refresh, doc, schedule = setTimeout, cancel = clearTimeout) {
+      let timer, pending, wake = null, stopped = false;
+      const visible = () => doc?.visibilityState !== "hidden";
+      function kick(manual = false) {
+        cancel(timer);
+        if (stopped || !visible()) return;
+        if (pending) {
+          if (manual === true) wake = true;
+          else if (wake !== true) wake = false;
+          return pending;
+        }
+        pending = Promise.resolve().then(() => refresh(manual === true)).then(() => {}, () => {})
+          .finally(() => {
+            pending = undefined;
+            if (stopped || !visible()) { wake = null; return; }
+            if (wake !== null) { const again = wake; wake = null; return kick(again); }
+            timer = schedule(kick, POLL_MS);
+          });
+        return pending;
+      }
+      const onVisibility = () => { if (visible()) kick(false); else cancel(timer); };
+      doc?.addEventListener?.("visibilitychange", onVisibility);
+      kick();
+      return { kick, stop() { stopped = true; cancel(timer); doc?.removeEventListener?.("visibilitychange", onVisibility); } };
     }
 
     /** Cargador redondo; el texto de al lado es lo que se anuncia. */
@@ -315,21 +334,34 @@ window.__ModuleLoader__.load({
         const [openError, setOpenError] = React.useState("");
         const alive = React.useRef(true);
         const lastSignature = React.useRef("");
+        const generation = React.useRef(0);
+        const abortRef = React.useRef(null);
+        const pollRef = React.useRef(null);
+        const diffPending = React.useRef(new Map());
+        const diffWanted = React.useRef(new Map());
+        const loadDiffRef = React.useRef(null);
 
         // manual: Actualizar o Reintentar; solo entonces el botón muestra el cargador (el sondeo no parpadea).
         const refresh = React.useCallback((manual) => {
-          const rpc = getRpc();
           if (typeof sessionId !== "string") return Promise.resolve();
+          const token = generation.current;
+          const current = () => alive.current && token === generation.current;
+          const fail = (message) => setState((s) => (s.status === "error" && s.error === message ? s : { ...s, status: "error", error: message }));
+          let rpc;
+          try { rpc = getRpc(); } catch { rpc = undefined; }
+          if (manual === true) setRefreshing(true);
           if (typeof rpc !== "function") {
-            setState((s) => ({ ...s, status: "error", error: "La conexión con CLDESH no está disponible." }));
+            if (current()) {
+              fail("La conexión con CLDESH no está disponible.");
+              if (manual === true) setRefreshing(false);
+            }
             return Promise.resolve();
           }
-          if (manual === true) setRefreshing(true);
           return Promise.resolve()
-            .then(() => rpc("status", { sessionId }))
-            .finally(() => { if (alive.current && manual === true) setRefreshing(false); })
+            .then(() => rpc("status", { sessionId }, abortRef.current ? abortRef.current.signal : undefined))
+            .finally(() => { if (current() && manual === true) setRefreshing(false); })
             .then((response) => {
-              if (!alive.current) return;
+              if (!current()) return;
               if (response && response.ok === true && response.value) {
                 // El sondeo cada pocos segundos trae casi siempre el mismo estado: sin cambios, sin re-render.
                 const signature = JSON.stringify(response.value);
@@ -337,56 +369,84 @@ window.__ModuleLoader__.load({
                 lastSignature.current = signature;
                 setState((s) => (!changed && s.status === "ready" ? s : { status: "ready", value: response.value, error: "" }));
               }
-              else setState((s) => ({ ...s, status: "error", error: errorMessage(response, "No se pudo leer el repositorio.") }));
+              else fail(errorMessage(response, "No se pudo leer el repositorio."));
             }, () => {
-              if (alive.current) setState((s) => ({ ...s, status: "error", error: "No se pudo leer el repositorio." }));
+              if (current()) fail("No se pudo leer el repositorio.");
             });
         }, [sessionId]);
 
         React.useEffect(() => {
           alive.current = true;
-          if (!visible) return () => { alive.current = false; };
-          refresh();
-          const timer = setInterval(() => {
-            if (typeof document === "undefined" || document.visibilityState !== "hidden") refresh();
-          }, POLL_MS);
-          // Al volver a la pestaña del navegador se relee enseguida, sin esperar al próximo sondeo.
-          const stopVisible = onBecameVisible(refresh);
-          return () => {
+          generation.current += 1;
+          setRefreshing(false);
+          const controller = typeof AbortController === "function" ? new AbortController() : undefined;
+          abortRef.current = controller;
+          const leave = () => {
             alive.current = false;
-            clearInterval(timer);
-            stopVisible();
+            if (controller) controller.abort();
+            if (abortRef.current === controller) abortRef.current = null;
+          };
+          if (!visible) return leave;
+          const poll = startWorktreePolling(refresh, typeof document === "undefined" ? undefined : document);
+          pollRef.current = poll;
+          return () => {
+            leave();
+            poll.stop();
+            pollRef.current = null;
           };
         }, [refresh, visible]);
 
         const loadDiff = React.useCallback((file) => {
-          const rpc = getRpc();
           const key = diffKey(file);
+          let rpc;
+          try { rpc = getRpc(); } catch { rpc = undefined; }
           if (typeof rpc !== "function") return;
+          const token = generation.current;
+          diffWanted.current.set(file.path, { token, key, file });
+          const flight = diffPending.current.get(file.path);
+          if (flight && flight.token === token) return;
+          diffPending.current.set(file.path, { token, key });
           setDiffs((current) => new Map(current).set(file.path, { key, status: "loading" }));
+          const settle = (build) => {
+            const own = diffPending.current.get(file.path);
+            if (!own || own.token !== token || own.key !== key) return;
+            diffPending.current.delete(file.path);
+            if (!alive.current || token !== generation.current) return;
+            const wanted = diffWanted.current.get(file.path);
+            if (wanted && wanted.token === token && wanted.key !== key) {
+              loadDiffRef.current(wanted.file);
+              return;
+            }
+            diffWanted.current.delete(file.path);
+            setDiffs((current) => new Map(current).set(file.path, build()));
+          };
           Promise.resolve()
-            .then(() => rpc("diff", { sessionId, path: file.path }))
+            .then(() => rpc("diff", { sessionId, path: file.path }, abortRef.current ? abortRef.current.signal : undefined))
             .then((response) => {
-              if (!alive.current) return;
               const entry = response && response.ok === true
                 ? { key, status: "ready", value: response.value }
                 : { key, status: "error", error: errorMessage(response, "No se pudo leer el diff.") };
-              setDiffs((current) => new Map(current).set(file.path, entry));
+              settle(() => entry);
             }, () => {
-              if (alive.current) setDiffs((current) => new Map(current).set(file.path, { key, status: "error", error: "No se pudo leer el diff." }));
+              settle(() => ({ key, status: "error", error: "No se pudo leer el diff." }));
             });
         }, [sessionId]);
+        loadDiffRef.current = loadDiff;
 
         const files = state.value && Array.isArray(state.value.files) ? state.value.files : [];
 
         // Un diff abierto se vuelve a pedir si el archivo cambió desde la última vez (otro +/−).
         React.useEffect(() => {
+          if (!visible) return;
           for (const file of files) {
             if (!openPaths.has(file.path)) continue;
             const entry = diffs.get(file.path);
-            if (!entry || (entry.status !== "loading" && entry.key !== diffKey(file))) loadDiff(file);
+            const key = diffKey(file);
+            const flight = diffPending.current.get(file.path);
+            const loading = Boolean(flight && flight.token === generation.current && flight.key === key);
+            if (!entry || entry.key !== key || (entry.status === "loading" && !loading)) loadDiff(file);
           }
-        }, [files, openPaths]);
+        }, [files, openPaths, diffs, visible, loadDiff]);
 
         const onToggle = React.useCallback((file) => {
           setOpenPaths((current) => {
@@ -397,7 +457,13 @@ window.__ModuleLoader__.load({
           });
         }, []);
 
-        const sidebar = getSidebar();
+        let sidebar;
+        try { sidebar = getSidebar(); } catch { sidebar = undefined; }
+        const wake = () => {
+          if (typeof sessionId !== "string") return Promise.resolve();
+          setRefreshing(true);
+          return pollRef.current ? pollRef.current.kick(true) : refresh(true);
+        };
         const onOpen = sidebar && typeof sidebar.openResource === "function" && state.value && state.value.root
           ? (file) => {
               try {
@@ -416,7 +482,7 @@ window.__ModuleLoader__.load({
         let content;
         if (typeof sessionId !== "string") content = h("p", { className: "dgw-note" }, "Abre una conversación para ver su repositorio.");
         else if (state.status === "loading") content = h("p", { className: "dgw-note dgw-loading", role: "status" }, h(Spinner), "Leyendo el repositorio…");
-        else if (state.status === "error" && !value) content = h(Retry, { text: state.error, busy: refreshing, onRetry: () => { refresh(true); } });
+        else if (state.status === "error" && !value) content = h(Retry, { text: state.error, busy: refreshing, onRetry: wake });
         else if (value && value.repo === false) content = h("p", { className: "dgw-note" }, "La carpeta de esta conversación no es un repositorio git.");
         else if (files.length === 0) content = h("p", { className: "dgw-note" }, "Sin cambios: el árbol de trabajo coincide con el último commit.");
         else if (visibleFiles.length === 0) content = h("p", { className: "dgw-note" }, "Ningún archivo coincide con el filtro.");
@@ -442,7 +508,7 @@ window.__ModuleLoader__.load({
                 repo ? h("span", { className: "dgw-arrow" }, "→ árbol de trabajo") : null
               ),
               sync ? h("span", { className: "dgw-meta", title: "Commits adelante / atrás de " + value.branch.upstream }, sync) : null,
-              h("button", { type: "button", className: "dgw-btn", disabled: refreshing, "aria-busy": refreshing ? "true" : undefined, onClick: () => { refresh(true); } }, refreshing ? h(Spinner) : null, "Actualizar")
+              h("button", { type: "button", className: "dgw-btn", disabled: refreshing, "aria-busy": refreshing ? "true" : undefined, onClick: wake }, refreshing ? h(Spinner) : null, "Actualizar")
             ),
             totals ? h("div", { className: "dgw-row" },
               h("span", { className: "dgw-meta" }, filesLabel(totals.files)),
@@ -471,7 +537,7 @@ window.__ModuleLoader__.load({
             ) : null
           ),
           h("div", { className: "dgw-scroll" },
-            state.status === "error" && value ? h(Retry, { text: state.error, busy: refreshing, onRetry: () => { refresh(true); } }) : null,
+            state.status === "error" && value ? h(Retry, { text: state.error, busy: refreshing, onRetry: wake }) : null,
             repo && value.truncated ? h("p", { className: "dgw-note" }, "Hay demasiados archivos: se muestran los primeros " + formatCount(files.length) + ".") : null,
             openError ? h("p", { className: "dgw-note", role: "status", "data-dgw-open-error": "" }, openError) : null,
             content
@@ -495,10 +561,14 @@ window.__ModuleLoader__.load({
         }
       };
       const getRpc = () => {
-        const connection = getService("connection");
-        const rpc = connection && connection.rpc;
-        if (!rpc || typeof rpc.call !== "function") return undefined;
-        return (endpoint, payload, signal) => rpc.call("/api", ROUTE_PREFIX + endpoint, payload === undefined ? {} : payload, signal);
+        try {
+          const connection = getService("connection");
+          const rpc = connection && connection.rpc;
+          if (!rpc || typeof rpc.call !== "function") return undefined;
+          return (endpoint, payload, signal) => rpc.call("/api", ROUTE_PREFIX + endpoint, payload === undefined ? {} : payload, signal);
+        } catch {
+          return undefined;
+        }
       };
 
       ctx.effect(injectStyle, PKG + ": styles");
@@ -508,6 +578,7 @@ window.__ModuleLoader__.load({
         priority: "extension",
         title: () => "Árbol de trabajo",
         guide: [{
+          id: "worktree",
           order: 41,
           title: () => "Árbol de trabajo",
           description: () => "Rama actual y archivos cambiados en git, con el diff de cada uno.",
@@ -539,6 +610,7 @@ window.__ModuleLoader__.load({
       kindCounts,
       diffKey,
       errorMessage,
+      startWorktreePolling,
       makeBody,
       KINDS,
       CSS,

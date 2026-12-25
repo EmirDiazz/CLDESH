@@ -38,19 +38,56 @@ const ENTRY_DIRS = ['', 'public', 'src', 'dist', 'build', 'docs', 'www', 'site',
 const LIVE_PATH = '/__dsh_live';
 const LIVE_SCRIPT = `<script>(()=>{try{const e=new EventSource('${LIVE_PATH}');e.onmessage=()=>location.reload();}catch(_){}})();</script>`;
 
+const FIND_CACHE_TTL_MS = 30000;
+const FIND_CACHE_MAX = 32;
+const WATCH_TOP_DIRS_MAX = 64;
+const findCache = new Map();
+
 const hidden = (name) => name.startsWith('.') || SECRET_FILE.test(name);
 
-/** Si `dir` (o alguno de sus padres dentro de `root`) tiene un marcador de proyecto. */
-function hasProjectMarker(root, dir) {
-  let current = dir;
-  for (;;) {
-    for (const marker of PROJECT_MARKERS) {
-      try { if (fs.existsSync(path.join(root, current, marker))) return true; } catch { /* sin acceso */ }
-    }
-    if (!current) return false;
-    const at = current.lastIndexOf('/');
-    current = at === -1 ? '' : current.slice(0, at);
+function normalizeRootKey(root) {
+  const resolved = path.resolve(root);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+function dirMtimeToken(dirPath) {
+  try {
+    const stat = fs.statSync(dirPath, { bigint: true });
+    return stat.isDirectory() ? String(stat.mtimeNs) : 'not-dir';
+  } catch {
+    return 'missing';
   }
+}
+
+function buildStamp(root, watchDirs) {
+  const out = new Array(watchDirs.length);
+  for (let i = 0; i < watchDirs.length; i += 1) {
+    const rel = watchDirs[i];
+    out[i] = rel === '' ? dirMtimeToken(root) : dirMtimeToken(path.join(root, rel));
+  }
+  return out;
+}
+
+function sameStamp(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** Si `dir` (o alguno de sus padres dentro de `root`) tiene un marcador de proyecto. */
+function hasProjectMarker(root, dir, markerCache) {
+  if (markerCache && markerCache.has(dir)) return markerCache.get(dir);
+  let found = false;
+  for (const marker of PROJECT_MARKERS) {
+    try { if (fs.existsSync(path.join(root, dir, marker))) { found = true; break; } } catch { /* sin acceso */ }
+  }
+  if (!found && dir) {
+    const at = dir.lastIndexOf('/');
+    const parent = at === -1 ? '' : dir.slice(0, at);
+    found = hasProjectMarker(root, parent, markerCache);
+  }
+  if (markerCache) markerCache.set(dir, found);
+  return found;
 }
 
 /**
@@ -59,7 +96,7 @@ function hasProjectMarker(root, dir) {
  * Lo más profundo pesa más y una página dentro de un proyecto con marcador (package.json…) gana a una
  * suelta.
  */
-function pageScore(root, rel) {
+function pageScore(root, rel, markerCache) {
   const parts = rel.split('/');
   const name = parts[parts.length - 1];
   const dir = parts.slice(0, -1).join('/');
@@ -70,7 +107,7 @@ function pageScore(root, rel) {
   let score = isIndex ? (known > 0 ? 10 + known : 40) : 200;
   if (!isIndex && known > 0) score -= 20;
   score += depth * 5;
-  if (hasProjectMarker(root, dir)) score -= 15;
+  if (hasProjectMarker(root, dir, markerCache)) score -= 15;
   return score;
 }
 
@@ -80,13 +117,26 @@ function pageScore(root, rel) {
  * relativas con «/». No entra en carpetas de trabajo (tmp, test, backups…): una vista previa suelta
  * no es el proyecto.
  */
-export function findEntries(root, { depth = 3, limit = 20, maxDirs = 4000 } = {}) {
+export function findEntries(root, { depth = 3, limit = 20, maxDirs = 4000, cacheTtlMs = FIND_CACHE_TTL_MS } = {}) {
+  const useCache = Number.isFinite(cacheTtlMs) && cacheTtlMs > 0;
+  const resolvedRoot = path.resolve(root);
+  const cacheKey = `${normalizeRootKey(resolvedRoot)}\0${depth}\0${limit}\0${maxDirs}`;
+  if (useCache) {
+    let rootStat;
+    try { rootStat = fs.statSync(resolvedRoot); } catch { findCache.delete(cacheKey); return []; }
+    if (!rootStat.isDirectory()) { findCache.delete(cacheKey); return []; }
+    const cached = findCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < cacheTtlMs && sameStamp(cached.stamp, buildStamp(resolvedRoot, cached.watchDirs))) {
+      return cached.entries.slice();
+    }
+  }
   const found = [];
   const seen = new Set();
+  const topDirs = [];
   const add = (rel) => { if (!seen.has(rel)) { seen.add(rel); found.push(rel); } };
   for (const dir of ENTRY_DIRS) {
     const rel = dir ? `${dir}/index.html` : 'index.html';
-    try { if (fs.statSync(path.join(root, rel)).isFile()) add(rel); } catch { /* no está */ }
+    try { if (fs.statSync(path.join(resolvedRoot, rel)).isFile()) add(rel); } catch { /* no está */ }
   }
   let level = [''];
   let dirs = 0;
@@ -96,22 +146,44 @@ export function findEntries(root, { depth = 3, limit = 20, maxDirs = 4000 } = {}
       if (dirs >= maxDirs) break;
       dirs += 1;
       let names;
-      try { names = fs.readdirSync(path.join(root, dir), { withFileTypes: true }); } catch { continue; }
+      try { names = fs.readdirSync(path.join(resolvedRoot, dir), { withFileTypes: true }); } catch { continue; }
       names.sort((a, b) => a.name.localeCompare(b.name));
       for (const entry of names) {
         if (hidden(entry.name)) continue;
         const rel = dir ? `${dir}/${entry.name}` : entry.name;
         if (entry.isFile() && /\.html?$/iu.test(entry.name)) add(rel);
-        else if (entry.isDirectory() && !SKIP_DIRS.has(entry.name) && !JUNK_DIRS.has(entry.name.toLowerCase())) next.push(rel);
+        else if (entry.isDirectory() && !SKIP_DIRS.has(entry.name) && !JUNK_DIRS.has(entry.name.toLowerCase())) {
+          next.push(rel);
+          if (depthNow === 0 && topDirs.length < WATCH_TOP_DIRS_MAX) topDirs.push(rel);
+        }
       }
     }
     level = next;
   }
-  return found
-    .map((rel) => ({ rel, score: pageScore(root, rel) }))
+  const markerCache = new Map();
+  const entries = found
+    .map((rel) => ({ rel, score: pageScore(resolvedRoot, rel, markerCache) }))
     .sort((a, b) => a.score - b.score || a.rel.localeCompare(b.rel))
     .slice(0, limit)
     .map(({ rel }) => rel);
+  if (useCache) {
+    const watchSet = new Set(ENTRY_DIRS);
+    for (const rel of topDirs) watchSet.add(rel);
+    for (const rel of entries) {
+      let at = rel.lastIndexOf('/');
+      while (at !== -1) {
+        const parent = rel.slice(0, at);
+        watchSet.add(parent);
+        at = parent.lastIndexOf('/');
+      }
+    }
+    const watchDirs = [...watchSet];
+    if (findCache.size >= FIND_CACHE_MAX && !findCache.has(cacheKey)) {
+      findCache.delete(findCache.keys().next().value);
+    }
+    findCache.set(cacheKey, { at: Date.now(), watchDirs, stamp: buildStamp(resolvedRoot, watchDirs), entries });
+  }
+  return entries.slice();
 }
 
 /** Ruta absoluta dentro de `realRoot` para un pathname pedido, o null si sale de la carpeta o está oculta. */

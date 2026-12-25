@@ -18,12 +18,22 @@ $version = $manifest.version
 $destination = [IO.Path]::GetFullPath((Join-Path $Root "cline-$version"))
 $binary = Join-Path $destination 'bin\cline.exe'
 $installedPath = Join-Path $Root 'installed.json'
+# No depende de la carga automática de Microsoft.PowerShell.Utility en PowerShell 5.1.
+function Get-ClineSha256([string]$FilePath) {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $stream = [IO.File]::OpenRead($FilePath)
+    try { return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() }
+    finally { $stream.Dispose() }
+  } finally { $sha.Dispose() }
+}
+
 if ($Check) {
   # Solo lectura: nunca ejecuta cline.exe ni toca la red.
   if (-not (Test-Path -LiteralPath $binary)) { Write-Output "Cline ${version}: no instalado. Instálalo con scripts/install-cline.ps1."; exit 1 }
   if (-not (Test-Path -LiteralPath $installedPath)) { Write-Output "Cline ${version}: hay binario pero falta installed.json; reinstala."; exit 2 }
   $installed = Get-Content -Raw -Encoding UTF8 $installedPath | ConvertFrom-Json
-  $actualHash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()
+  $actualHash = Get-ClineSha256 $binary
   $hashOk = $actualHash -eq $manifest.binarySha256
   $manifestOk = $installed.version -eq $version -and $installed.integrity -eq $manifest.integrity -and $installed.binarySha256 -eq $manifest.binarySha256
   if ($hashOk -and $manifestOk) { Write-Output "Cline ${version}: instalado, hash ok."; exit 0 }
@@ -34,7 +44,7 @@ if ($Check) {
 if (Test-Path -LiteralPath $binary) {
   if (Test-Path -LiteralPath $installedPath) {
     $installed = Get-Content -Raw -Encoding UTF8 $installedPath | ConvertFrom-Json
-    $actualHash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()
+    $actualHash = Get-ClineSha256 $binary
     if ($installed.version -eq $version -and $installed.integrity -eq $manifest.integrity -and $installed.binarySha256 -eq $manifest.binarySha256 -and $actualHash -eq $manifest.binarySha256) {
       Write-Output "Cline $version ya está instalado y verificado."
       exit 0
@@ -72,7 +82,7 @@ try {
   $extracted = Join-Path $staging 'package'
   $candidate = Join-Path $extracted 'bin\cline.exe'
   if (-not (Test-Path -LiteralPath $candidate)) { throw 'El paquete no contiene bin/cline.exe' }
-  $binaryHash = (Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash.ToLowerInvariant()
+  $binaryHash = Get-ClineSha256 $candidate
   if ($binaryHash -ne $manifest.binarySha256) { throw 'SHA256 del binario no coincide' }
   Move-Item -LiteralPath $extracted -Destination $destination
   $installed = [ordered]@{ package = $manifest.package; version = $version; integrity = $manifest.integrity; binarySha256 = $binaryHash; license = $manifest.license; licenseUrl = $manifest.licenseUrl }

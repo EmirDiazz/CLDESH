@@ -1,8 +1,7 @@
 // dsh-opencode-models: los modelos gratuitos de OpenCode como modelos de chat de CLDESH.
 //
-// Antes, OpenCode solo existía como subagente ACP (`acp_opencode_free*`). Esto agrega el proveedor
-// «OpenCode gratis» al catálogo de modelos, así que aparece en el selector de modelos junto a los
-// demás y su catálogo se puede actualizar como cualquier otro.
+// Agrega el proveedor «OpenCode gratis» al catálogo de modelos (aparte del subagente ACP
+// `acp_opencode_free*`): sale en el selector y su catálogo se actualiza como cualquier otro.
 //
 // El servidor del CLI se arranca una vez, en una carpeta de trabajo privada, y se apaga con el
 // host. No lee ni escribe credenciales de DSH: la autenticación es la que ya tiene el CLI.
@@ -101,7 +100,7 @@ export function apply(ctx, config) {
   // qué modelos anunció el servidor la última vez.
   ctx.provide('opencodeModels', {
     provider: PROVIDER_ID,
-    refresh: () => adapter.refreshCatalog(undefined),
+    refresh: () => adapter.refreshCatalog(undefined, { force: true }),
     modelIds: () => adapter.liveModelIds(undefined),
     catalog: () => adapter.liveCatalog,
     server: () => pool.current(),
@@ -175,7 +174,7 @@ export async function handleRefresh(request, adapter) {
   let result;
   try {
     request.signal?.throwIfAborted?.();
-    const models = await adapter.refreshCatalog(request.signal);
+    const models = await adapter.refreshCatalog(request.signal, { force: true });
     // `undefined` es «no se pudo leer», no «no hay modelos»: anunciarlo como éxito con cero modelos
     // dejaba el selector diciendo «catálogo actualizado» sobre una lectura que nunca ocurrió.
     if (!Array.isArray(models)) {

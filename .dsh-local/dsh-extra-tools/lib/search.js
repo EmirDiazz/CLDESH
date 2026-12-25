@@ -2,7 +2,7 @@
 // y `grep` es el extendido.
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import * as host from '@deepseek-ai/dsh-tool-fs-search';
-import { registerGrep } from './grep.js';
+import { byModifiedAscending, registerGrep } from './grep.js';
 import { wrapContext } from './wrap.js';
 
 export const name = 'extra-tools-search';
@@ -32,11 +32,14 @@ export function globDescription(caps) {
 
 /**
  * `glob` del host en el mismo objeto (el hook `tools/post-execute` del host compara identidad para el
- * recorte y el archivo con la lista completa): textos más cortos y `sort`. El host ordena por fecha de
- * modificación ascendente (`rg --sort=modified`); `newest` la invierte y `path` ordena por ruta, ANTES del
- * recorte, así que con muchos resultados quedan los más recientes y no los más viejos.
+ * recorte y el archivo con la lista completa): textos más cortos y `sort`. El orden por fecha ascendente
+ * es el del host, pero lo pone `sortPaths` (ver `withoutModifiedSort`); `newest` lo invierte y `path`
+ * ordena por ruta, ANTES del recorte, así que con muchos resultados quedan los más recientes.
+ * @param {any} def
+ * @param {any} caps
+ * @param {(paths: string[], exec: any) => Promise<string[]>} [sortPaths] sin él, el orden que trae el host.
  */
-export function extendGlob(def, caps) {
+export function extendGlob(def, caps, sortPaths) {
   def.description = globDescription(caps);
   const props = def.parameters?.properties ?? {};
   if (props.pattern) props.pattern.description = 'Glob, e.g. "**/*.ts" or "src/**/*.test.js". Without "/" it matches the file name at any depth ("*.ts" = every .ts).';
@@ -63,18 +66,41 @@ export function extendGlob(def, caps) {
       if (error?.code !== undefined) Object.assign(better, { code: error.code });
       throw better;
     }
-    if (!sort || sort === 'oldest' || !Array.isArray(value?.paths)) return value;
-    const paths = sort === 'newest' ? value.paths.toReversed() : value.paths.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    if (!Array.isArray(value?.paths)) return value;
+    if (sort === 'path') return { ...value, paths: value.paths.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)) };
+    const oldest = sortPaths ? await sortPaths(value.paths, exec) : value.paths;
+    const paths = sort === 'newest' ? oldest.toReversed() : oldest;
     return { ...value, paths };
   };
   return def;
 }
 
+/**
+ * `subprocess` sin `--sort=modified`: con esa opción ripgrep recorre el árbol con un solo hilo (7 s contra
+ * 2 s con node_modules). El orden por fecha lo pone después `extendGlob`.
+ */
+export function withoutModifiedSort(subprocess) {
+  return new Proxy(subprocess, {
+    get(target, key) {
+      const value = Reflect.get(target, key, target);
+      if (typeof value !== 'function') return value;
+      if (key !== 'spawn') return value.bind(target);
+      return (spec, ...rest) => value.call(target, Array.isArray(spec?.argv) ? { ...spec, argv: spec.argv.filter((arg) => arg !== '--sort=modified') } : spec, ...rest);
+    },
+  });
+}
+
 /** @param {import('@deepseek-ai/cordis').Context} ctx */
 export function apply(ctx, config) {
   const caps = resolveCaps(config);
+  const sortPaths = async (paths, exec) => {
+    // Las rutas que devuelve el host son relativas al directorio vigente, no al `path` pedido.
+    const cwd = exec?.agent === undefined ? process.cwd() : await /** @type {any} */ (ctx).workingDirectory.ensure(exec.agent, exec.signal);
+    return byModifiedAscending(paths, cwd, exec?.signal);
+  };
   host.applyGlobTool(wrapContext(ctx, {
-    register: (def, register) => register(def.name === 'glob' ? extendGlob(def, caps.glob) : def),
+    register: (def, register) => register(def.name === 'glob' ? extendGlob(def, caps.glob, sortPaths) : def),
+    services: { subprocess: withoutModifiedSort(ctx.subprocess) },
   }), caps.glob);
   registerGrep(ctx, defineTool, caps.grep, host);
 }

@@ -9,14 +9,14 @@
 //  - una llamada sin agente (el panel, las rutas) conserva el comportamiento global.
 import { TOOL } from './tool-names.js';
 
-const NOT_OWNED = (name, sessionId) => new Error(`${name}: session "${sessionId}" does not belong to this plugin: only sessions created by ${TOOL.session} action=start are visible and operable here`);
+const NOT_OWNED = (name, sessionId) => new Error(`${name}: session "${sessionId}" does not belong to this plugin; only sessions created by ${TOOL.session} action=start are visible and operable here`);
 
 /**
- * @param {{ ownerIds: (agentId: string) => string[], now?: () => number, idleMs?: number, closeSession?: (sessionId: string) => unknown }} deps
+ * @param {{ ownerIds: (agentId: string) => string[], now?: () => number, idleMs?: number, closeSession?: (sessionId: string) => unknown, pageOf?: (sessionId: string) => Promise<string | undefined> }} deps
  * `ownerIds` devuelve el chat y sus ancestros. `closeSession` cierra de verdad la sesión huérfana;
- * si no viene, se usa el `stop` del propio plugin. Sin ninguno de los dos, al menos no queda estado sucio.
+ * si no viene, se usa el `stop` del propio plugin. `pageOf` da la dirección abierta en una sesión. Sin ninguno de los dos, al menos no queda estado sucio.
  */
-export function createIsolation({ ownerIds, now = () => Date.now(), idleMs = 30 * 60 * 1000, closeSession } = {}) {
+export function createIsolation({ ownerIds, now = () => Date.now(), idleMs = 30 * 60 * 1000, closeSession, pageOf } = {}) {
   /** @type {Map<string, Set<string>>} sesión → chats dueños, en orden de apertura */
   const owners = new Map();
   /** @type {Map<string, string>} chat → última sesión usada */
@@ -133,6 +133,29 @@ export function createIsolation({ ownerIds, now = () => Date.now(), idleMs = 30 
     };
   }
 
+  /** Dirección sin consulta ni ancla: ahí viajan tokens y datos personales. */
+  function plainAddress(value) {
+    try { const url = new URL(value); return url.protocol === 'about:' ? value : url.origin + url.pathname; } catch { return ''; }
+  }
+
+  /** Sin lugar para otra sesión: se dice cuáles son propias y qué tienen abierto, para reutilizar una en vez de adivinar. */
+  async function limitReached(cause, lineage, exec) {
+    const all = (await live(exec).catch(() => undefined)) ?? [];
+    const own = all.filter((s) => visible(s.sessionId, lineage));
+    const rows = await Promise.all(own.map(async ({ sessionId }) => {
+      const page = plainAddress(await Promise.resolve(typeof pageOf === 'function' ? pageOf(sessionId) : undefined).catch(() => undefined));
+      const used = lastUsed.get(sessionId);
+      const idle = used === undefined ? '' : `, sin uso hace ${Math.max(0, Math.round((now() - used) / 60_000))} min`;
+      return `${sessionId} (${page || 'página desconocida'}${idle})`;
+    }));
+    const foreign = all.length - own.length;
+    return Object.assign(new Error([
+      `Ya hay ${all.length || SESSION_LIMIT} sesiones de navegador abiertas y el máximo es ${SESSION_LIMIT}.`,
+      own.length ? `Tuyas: ${rows.join('; ')}. Reutiliza una pasando su id en session, o cierra la que ya no uses con ${TOOL.session} action=stop session=<id>.` : 'Ninguna es de este chat.',
+      foreign > 0 ? `${foreign} ${foreign === 1 ? 'es de otro chat y no la puedes cerrar' : 'son de otros chats y no las puedes cerrar'}: la persona puede hacerlo en el panel Navegador; sin uso, se cierran solas a los ${Math.round(idleMs / 60_000)} min.` : '',
+    ].filter(Boolean).join(' '), { cause }), { code: 'session_limit' });
+  }
+
   /** Filtra y resuelve la sesión de cada llamada: va FUERA de todo, antes de cualquier otra extensión. */
   function enforce(def) {
     if (!def || !Object.values(TOOL).includes(def.name) || typeof def.execute !== 'function') return def;
@@ -146,7 +169,12 @@ export function createIsolation({ ownerIds, now = () => Date.now(), idleMs = 30 
         const key = lineage[0];
 
         if (def.name === TOOL.session) {
-          if (args?.action === 'start') return originalExecute(args, exec);
+          if (args?.action === 'start') {
+            try { return await originalExecute(args, exec); } catch (error) {
+              if (!/session limit reached/u.test(String(error?.message))) throw error;
+              throw await limitReached(error, lineage, exec);
+            }
+          }
           if (args?.action === 'list') {
             const value = await originalExecute(args, exec);
             const all = value?.sessions ?? [];

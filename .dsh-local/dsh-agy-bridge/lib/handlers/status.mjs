@@ -1,6 +1,6 @@
 // Identidad, estado y control: dsh_identity, dsh_context_health, dsh_connection_status, dsh_model y
 // dsh_goal. Las consultas de estado devuelven un texto breve para el modelo y el detalle en
-// structuredContent; antes el mismo JSON viajaba dos veces.
+// structuredContent, sin repetir el mismo JSON.
 import { resolveDshBase } from '../base-url.mjs';
 import { normalizeAgentIdentity } from '../agent-identity.mjs';
 import { readContextHealth, DEFAULT_CONTEXT_HEALTH_TIMEOUT_MS, MAX_CONTEXT_HEALTH_TIMEOUT_MS } from '../context-health.mjs';

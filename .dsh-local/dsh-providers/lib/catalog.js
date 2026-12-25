@@ -5,6 +5,21 @@ import {
   validateApiProtocol, validateBaseUrl, validateDisplayName, validateModelIds, validateRouteId,
 } from './helpers.js';
 
+// Proveedores del catálogo instalado con endpoint público de lista. El host responde el
+// catálogo del paquete sin tocar la red cuando se pide por `provider`: un modelo nuevo del
+// proveedor jamás aparecería. Para estos ids se consulta el endpoint vivo (sin `provider`,
+// con la clave) y el catálogo queda como respaldo. `baseURL`/`api` son los defaults del
+// catálogo instalado; una ruta con valores propios los reemplaza.
+const LIVE_DISCOVERY = {
+  google: { baseURL: 'https://generativelanguage.googleapis.com/v1beta', api: 'google-generative-ai' },
+  anthropic: { baseURL: 'https://api.anthropic.com', api: 'anthropic-messages' },
+  openai: { baseURL: 'https://api.openai.com/v1', api: 'openai-completions' },
+  deepseek: { baseURL: 'https://api.deepseek.com', api: 'openai-completions' },
+  openrouter: { baseURL: 'https://openrouter.ai/api/v1', api: 'openai-completions' },
+  xai: { baseURL: 'https://api.x.ai/v1', api: 'openai-completions' },
+};
+const LISTABLE_PROTOCOLS = new Set(['anthropic-messages', 'google-generative-ai', 'openai-completions', 'openai-responses']);
+
 /**
  * @param {object} deps
  * @param {(name:string)=>any} deps.getService
@@ -225,6 +240,7 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     mistral: 'Modelos Mistral por clave API.',
     openrouter: 'Modelos de varios proveedores con una sola clave.',
     zenmux: 'Modelos de varios proveedores con una sola cuenta.',
+    modal: 'Modelos de chat open-weight en Modal por Proxy Token (wk-id.ws-secret en MODAL_API_KEY).',
   });
   const UNLOCK_BY_KIND = Object.freeze({
     native: 'Cuenta de suscripción con su runtime oficial.',
@@ -234,7 +250,7 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
   });
 
   function unlocksFor(id, kind, name) {
-    if (id === 'claude-code') return 'Modelos de Claude con tu plan y los subagentes Claude Code.';
+    if (id === 'claude-code') return 'Subagentes de Claude Code con tu plan de Claude.';
     if (id === 'codex') return 'Modelos de Codex con tu plan y los subagentes Codex.';
     if (id === 'openai-codex') return 'Modelos de ChatGPT con tu suscripción, sin clave API.';
     if (UNLOCKS[id]) return UNLOCKS[id];
@@ -389,10 +405,11 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     }
   }
 
-  async function connectKey(payload) {
+  async function connectKey(payload, context = {}) {
     const id = providerIdOf(payload);
     // Validate the key before anything else; from here on it is never logged nor returned.
     let apiKey = validateApiKey(payload.apiKey);
+    let liveKey;
     if (id === 'claude-code' || id === 'codex' || id === 'openai-codex') throw new ProvidersError('unsupported', 'Este proveedor se conecta con su cuenta, no con una clave API.');
     const credentials = getService('credentials');
     if (!credentials || typeof credentials.set !== 'function') throw new ProvidersError('unavailable', 'El servicio de credenciales de CLDESH no está disponible.');
@@ -405,6 +422,7 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     if (!isCredentialRefName(ref)) throw new ProvidersError('invalid_provider', 'No se puede guardar una clave para este proveedor.');
     try {
       await credentials.set(ref, apiKey);
+      liveKey = apiKey;
     } catch (error) {
       const message = String(error?.message ?? '').split(apiKey).join('[redactado]');
       log('warn', 'dsh-providers: storing credential for %s failed: %s', id, message);
@@ -438,7 +456,8 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     clearFallbackVeto(id);
     // Con la clave ya guardada, el proveedor puede decir qué modelos ofrece: se descubren y se suman
     // los que falten, sin esperar a que alguien pulse «Actualizar modelos».
-    const discovery = await discoverAfterKey(id);
+    const discovery = await discoverAfterKey(id, context.signal, liveKey);
+    liveKey = undefined;
     return { ...(await providerView(id)), ...discovery };
   }
 
@@ -491,7 +510,7 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
    * credenciales. Si el guardado de la clave falla, la ruta se retira para no dejar un proveedor que
    * no puede hablar con nadie (el adaptador daría MISSING_CREDENTIAL en el primer turno).
    */
-  async function createProvider(payload) {
+  async function createProvider(payload, context = {}) {
     const route = validateRouteId(payload.route);
     const displayName = validateDisplayName(payload.displayName);
     const baseURL = validateBaseUrl(payload.baseURL);
@@ -545,7 +564,7 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
         const message = String(error?.message ?? '').split(String(apiKey)).join('[redactado]');
         log('warn', 'dsh-providers: la clave de %s no se pudo guardar: %s', route, message);
         // Sin credencial la ruta no sirve: se deshace para no dejar un proveedor roto a la vista.
-        try { await settings.mutate(ns, [{ op: 'unset', path: ['providers', route] }]); } catch { /* queda la ruta sin clave; el panel la muestra en error */ }
+        try { await rollbackRoute(ns, route, value); } catch { /* queda la ruta sin clave; el panel la muestra en error */ }
         throw new ProvidersError('store_failed', 'No se pudo guardar la clave API. El proveedor no se creó.');
       } finally {
         apiKey = undefined;
@@ -555,8 +574,26 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     // Con clave guardada, el proveedor dice qué modelos ofrece: se descubren y se agregan. Si no
     // contesta, el proveedor queda creado igual y la respuesta lo informa (`discoveryFailed`).
     clearFallbackVeto(route);
-    const discovery = keyRef === undefined ? {} : await discoverAfterKey(route);
+    const discovery = keyRef === undefined ? {} : await discoverAfterKey(route, context.signal);
     return { ...(await providerView(route)), ...discovery };
+  }
+
+  /**
+   * Retira una ruta recién creada solo si en los ajustes sigue siendo exactamente la que escribimos.
+   * Si otro escritor la reemplazó (o el conflicto de revisión impide confirmarlo), no se toca nada.
+   */
+  async function rollbackRoute(ns, id, value) {
+    try {
+      const settings = getService('settings');
+      if (!settings || typeof settings.mutate !== 'function') return false;
+      const fresh = await catalogContext();
+      const current = fresh.routesByNs.get(ns)?.[id];
+      if (!isObject(current) || JSON.stringify(current) !== JSON.stringify(value)) return false;
+      await settings.mutate(ns, [{ op: 'unset', path: ['providers', id] }], fresh.revisions.get(ns));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   let pendingAccount = Promise.resolve();
@@ -597,20 +634,24 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
       }
       const displayName = `${info.displayName || source.route.displayName || info.builtin?.name || base} ${n}`;
       const value = structuredClone({ ...source.route, apiKeyEnv: ref, displayName });
+      // Los ajustes son el punto de reserva del id: primero se escribe la ruta y solo después su clave.
+      // Al revés, una cuenta y un proveedor nuevos podían elegir el mismo id/ref a la vez; el conflicto
+      // de ajustes retiraba entonces la clave del proveedor que sí había quedado creado.
+      try {
+        await settings.mutate(source.ns, [{ op: 'set', path: ['providers', id], value }], cx.revisions.get(source.ns));
+      } catch (error) {
+        const raw = typeof error?.message === 'string' ? error.message : '';
+        const reason = raw.split(apiKey).join('[redactado]').split(/\r?\n/)[0].trim().slice(0, 300);
+        log('warn', 'dsh-providers: alta de la cuenta %s rechazada por los ajustes: %s', id, reason || String(error?.code ?? 'error'));
+        throw new ProvidersError('settings_failed', `No se pudo guardar la cuenta en los ajustes y no se guardó ninguna clave nueva.${reason ? ` Motivo: ${reason}` : ''}`);
+      }
       try {
         await credentials.set(ref, apiKey);
       } catch {
-        throw new ProvidersError('store_failed', 'No se pudo guardar la clave API.');
-      }
-      try {
-        await settings.mutate(source.ns, [{ op: 'set', path: ['providers', id], value }], cx.revisions.get(source.ns));
-      } catch {
-        try {
-          await credentials.unset(ref);
-        } catch {
-          throw new ProvidersError('store_failed', `No se pudo guardar la cuenta ${id}. Su clave quedó guardada y no se pudo retirar.`);
-        }
-        throw new ProvidersError('settings_failed', 'No se pudo guardar la cuenta en los ajustes. Se retiró la clave nueva.');
+        const rolled = await rollbackRoute(source.ns, id, value);
+        throw new ProvidersError('store_failed', rolled
+          ? 'No se pudo guardar la clave API. La cuenta nueva no se creó.'
+          : 'No se pudo guardar la clave API. La cuenta quedó guardada sin clave; vuelve a guardarla desde Modelos.');
       }
       invalidate();
       clearFallbackVeto(id);
@@ -683,9 +724,16 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
       throw new ProvidersError('unavailable', 'El servicio de ajustes de CLDESH no está disponible.');
     }
     const route = isObject(cx.routes[id]) ? cx.routes[id] : undefined;
-    if (!route) throw new ProvidersError('unknown_provider', 'Ese proveedor no tiene una ruta que se pueda editar desde aquí.');
-    const ns = piProviderIds(cx).get(id)?.settingsNs ?? cx.defaultNs;
+    const info = piProviderIds(cx).get(id);
+    if (!route && !info) throw new ProvidersError('unknown_provider', 'Ese proveedor no tiene una ruta que se pueda editar desde aquí.');
+    const ns = info?.settingsNs ?? cx.defaultNs ?? PI_SETTINGS_NS;
     if (typeof ns !== 'string' || !ns) throw new ProvidersError('unavailable', 'No pude resolver el espacio de ajustes de este proveedor.');
+    // Un proveedor de catálogo sin ruta propia no tiene dónde guardar modelos. Se materializa su ruta
+    // de usuario en el diccionario `providers`; una fila de proveedor (settingsPath []) o una ruta
+    // declarada fuera de ese diccionario no se pisan por esta vía.
+    const settingsPath = Array.isArray(info?.settingsPath) ? info.settingsPath : ['providers', id];
+    const materializable = settingsPath.length === 2 && settingsPath[0] === 'providers' && settingsPath[1] === id;
+    if (!route && !materializable) throw new ProvidersError('unknown_provider', 'Ese proveedor no tiene una ruta que se pueda editar desde aquí.');
     const userRoute = isObject(cx.userRoutesByNs.get(ns)?.[id]) ? cx.userRoutesByNs.get(ns)[id] : undefined;
     const baseRoute = isObject(cx.baseRoutesByNs.get(ns)?.[id]) ? cx.baseRoutesByNs.get(ns)[id] : undefined;
     // Precedencia: lo curado del perfil > lo que ya está en los ajustes > lo descubierto.
@@ -749,34 +797,71 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
   }
 
   /**
+   * Lista viva del proveedor para los ids de `LIVE_DISCOVERY`, o `undefined` para seguir por
+   * el camino actual (catálogo del host o endpoint de una ruta sin catálogo). La clave solo
+   * viaja a la consulta del propio proveedor: nunca se registra ni vuelve en respuestas.
+   * Cualquier fallo (red, clave inválida, protocolo no listable) devuelve `undefined` y el
+   * llamador usa su respaldo; una cancelación sí se propaga.
+   */
+  async function discoverLive(cx, id, { signal, apiKey } = {}) {
+    const live = LIVE_DISCOVERY[id];
+    if (!live || !cx.llm || typeof cx.llm.discoverModels !== 'function') return undefined;
+    const route = isObject(cx.routes[id]) ? cx.routes[id] : undefined;
+    const baseURL = typeof route?.baseURL === 'string' && route.baseURL ? route.baseURL : live.baseURL;
+    const api = typeof route?.api === 'string' && route.api ? route.api : live.api;
+    if (!LISTABLE_PROTOCOLS.has(api)) return undefined;
+    let key = apiKey;
+    if (typeof key !== 'string' || !key) {
+      const ref = typeof route?.apiKeyEnv === 'string' && isCredentialRefName(route.apiKeyEnv) ? route.apiKeyEnv : deriveKeyRef(id);
+      const resolved = await safe(() => cx.credentials?.resolve?.(ref));
+      key = typeof resolved?.value === 'string' && resolved.value ? resolved.value : undefined;
+    }
+    const ns = piProviderIds(cx).get(id)?.settingsNs ?? cx.defaultNs;
+    const request = { baseURL, api, ...(key ? { apiKey: key } : {}) };
+    try {
+      const discovered = await boundedDiscovery(() => cx.llm.discoverModels(ns, request, signal), signal, discoveryMs);
+      const entries = toModelEntries(discovered);
+      return entries.length > 0 ? entries : undefined;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      const message = key ? String(error?.message ?? '').split(key).join('[redactado]') : String(error?.message ?? '');
+      log('warn', 'dsh-providers: descubrimiento vivo de %s falló, se usa el catálogo: %s', id, message);
+      return undefined;
+    }
+  }
+
+  /**
    * Pregunta al proveedor qué modelos ofrece y los guarda fusionados con los ya declarados.
    *
    * Se llama al guardar una clave API: antes había que pulsar «Actualizar modelos» o pedirle a un
    * agente que agregara a mano el que faltaba. Nunca lanza: si el proveedor no contesta, la clave
    * queda guardada y la respuesta lo informa. Devuelve la lista guardada, o `undefined` si no pudo.
    */
-  async function discoverInto(cx, id, { signal } = {}) {
+  async function discoverInto(cx, id, { signal, apiKey } = {}) {
     if (!cx.llm || typeof cx.llm.discoverModels !== 'function') return undefined;
     const route = isObject(cx.routes[id]) ? cx.routes[id] : undefined;
     if (!route) return undefined;
-    const request = { provider: id };
-    if (typeof route.baseURL === 'string' && route.baseURL) request.baseURL = route.baseURL;
-    if (typeof route.api === 'string' && route.api) request.api = route.api;
-    const ns = piProviderIds(cx).get(id)?.settingsNs ?? cx.defaultNs;
-    const discovered = await boundedDiscovery(() => cx.llm.discoverModels(ns, request), signal, discoveryMs);
-    const entries = toModelEntries(discovered);
-    if (entries.length === 0) return undefined;
+    let entries = await discoverLive(cx, id, { signal, apiKey });
+    if (!entries) {
+      const request = { provider: id };
+      if (typeof route.baseURL === 'string' && route.baseURL) request.baseURL = route.baseURL;
+      if (typeof route.api === 'string' && route.api) request.api = route.api;
+      const ns = piProviderIds(cx).get(id)?.settingsNs ?? cx.defaultNs;
+      const discovered = await boundedDiscovery(() => cx.llm.discoverModels(ns, request, signal), signal, discoveryMs);
+      entries = toModelEntries(discovered);
+      if (entries.length === 0) return undefined;
+    }
     return persistModels(cx, id, mergeModels(route.models, entries));
   }
 
   /** Redescubre tras guardar una credencial y cuenta lo que se sumó; nunca rompe el guardado. */
-  async function discoverAfterKey(id) {
+  async function discoverAfterKey(id, signal, apiKey) {
     try {
       invalidate();
       const fresh = await catalogContext();
       const before = new Set((Array.isArray(fresh.routes[id]?.models) ? fresh.routes[id].models : [])
         .map((m) => (typeof m?.id === 'string' ? m.id : '')).filter(Boolean));
-      const list = await discoverInto(fresh, id);
+      const list = await discoverInto(fresh, id, { signal, apiKey });
       if (!Array.isArray(list)) return { modelsDiscovered: 0, modelsAdded: 0 };
       const added = list.filter((m) => !before.has(m.id)).length;
       return { modelsDiscovered: list.length, modelsAdded: added };
@@ -798,8 +883,8 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     const wanted = validateModelIds(payload.models ?? (typeof payload.model === 'string' ? [payload.model] : undefined));
     const cx = await catalogContext();
     const route = isObject(cx.routes[id]) ? cx.routes[id] : undefined;
-    if (!route) throw new ProvidersError('unknown_provider', 'Ese proveedor no tiene una ruta que se pueda editar desde aquí.');
-    const current = Array.isArray(route.models) && route.models.length ? route.models : cx.pi.models(id).map((m) => ({ id: m.id }));
+    if (!route && !piProviderIds(cx).has(id)) throw new ProvidersError('unknown_provider', 'Ese proveedor no tiene una ruta que se pueda editar desde aquí.');
+    const current = Array.isArray(route?.models) && route.models.length ? route.models : cx.pi.models(id).map((m) => ({ id: m.id }));
     const byId = new Map((Array.isArray(current) ? current : [])
       .filter((m) => isObject(m) && typeof m.id === 'string' && m.id)
       .map((m) => [m.id, m]));
@@ -877,13 +962,19 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     if (id !== 'openai-codex' && !ids.has(id)) throw new ProvidersError('unknown_provider', 'Proveedor desconocido.');
     const route = isObject(cx.routes[id]) ? cx.routes[id] : undefined;
     let models;
+    let liveEntries;
     if (cx.llm && typeof cx.llm.discoverModels === 'function' && id !== 'openai-codex') {
+      liveEntries = await discoverLive(cx, id, { signal: context.signal });
+    }
+    if (liveEntries) {
+      models = liveEntries;
+    } else if (cx.llm && typeof cx.llm.discoverModels === 'function' && id !== 'openai-codex') {
       const request = { provider: id };
       if (typeof route?.baseURL === 'string' && route.baseURL) request.baseURL = route.baseURL;
       if (typeof route?.api === 'string' && route.api) request.api = route.api;
       const discoverNs = ids.get(id)?.settingsNs ?? cx.defaultNs;
       try {
-        models = await boundedDiscovery(() => cx.llm.discoverModels(discoverNs, request), context.signal, discoveryMs);
+        models = await boundedDiscovery(() => cx.llm.discoverModels(discoverNs, request, context.signal), context.signal, discoveryMs);
       } catch (error) {
         if (error instanceof ProvidersError) {
           log('warn', 'dsh-providers: discovery for %s stopped: %s', id, error.message);
@@ -895,17 +986,17 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     } else {
       models = cx.pi.models(id);
     }
-    const discovered = toModelEntries(models);
+    const discovered = liveEntries ?? toModelEntries(models);
     // `openai-codex` no es una ruta pi editable desde el panel: se informa sin guardar nada.
     if (id === 'openai-codex' || !isObject(cx.routes[id])) {
-      return { modelCount: discovered.length, models: discovered, saved: false };
+      return { modelCount: discovered.length, models: discovered, saved: false, live: Boolean(liveEntries) };
     }
     const list = mergeModels(cx.routes[id].models, discovered);
     await persistModels(cx, id, list);
-    return { modelCount: list.length, models: list, saved: true };
+    return { modelCount: list.length, models: list, saved: true, live: Boolean(liveEntries) };
   }
 
-  // -- models/meta ------------------------------------------------------------
+  // models/meta
 
   async function modelsMeta(payload) {
     const routes = payload.routes;
@@ -991,5 +1082,29 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     return { meta };
   }
 
-  return { catalog, providerView, connectKey, disconnectProvider, refreshProvider, updateModels, visibleModels, createProvider, createAccount, deleteProvider, modelsMeta };
+  /**
+   * Tras un OAuth pi autorizado: si el proveedor no tiene ruta en los ajustes, crea la suya vacía
+   * (`providers.<id> = {}`, sin `apiKeyEnv`) para que el adaptador lo registre y use la credencial
+   * OAuth. Devuelve `true` si la creó; no lanza por falta de servicio de ajustes.
+   */
+  async function ensureProviderRoute(id) {
+    const settings = getService('settings');
+    if (!settings || typeof settings.mutate !== 'function') return false;
+    const cx = await catalogContext();
+    if (isObject(cx.routes[id])) return false;
+    const info = piProviderIds(cx).get(id);
+    if (!info) return false;
+    const ns = info.settingsNs ?? cx.defaultNs ?? PI_SETTINGS_NS;
+    const path = Array.isArray(info.settingsPath) && info.settingsPath.length > 0 ? [...info.settingsPath] : ['providers', id];
+    try {
+      await settings.mutate(ns, [{ op: 'set', path, value: {} }], cx.revisions.get(ns));
+    } catch (error) {
+      log('warn', 'dsh-providers: no se pudo activar la ruta %s tras el OAuth: %s', id, error?.message);
+      throw new ProvidersError('settings_failed', 'La cuenta quedó conectada, pero no se pudo activar el proveedor en los ajustes. Revisa Modelos y vuelve a intentarlo.');
+    }
+    invalidate();
+    return true;
+  }
+
+  return { catalog, providerView, connectKey, disconnectProvider, refreshProvider, updateModels, visibleModels, createProvider, createAccount, deleteProvider, modelsMeta, ensureProviderRoute };
 }

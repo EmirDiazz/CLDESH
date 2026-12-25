@@ -67,9 +67,8 @@ const SELECTOR_PARAM = Object.freeze({
   description: 'CSS selector for html, alternative to an @eN ref.',
 });
 const SINCE_PARAM = Object.freeze({
-  // El registro de carencias tenía dos fallos «since must be an integer»: alguien pasó el cursor de
-  // `observe` (formato «13e45b48:1978»), que no sirve acá. El texto del error lo pone el esquema del
-  // host y no se puede cambiar desde el paquete; esta descripción lo evita antes de la llamada.
+  // El error «since must be an integer» (cursor de `observe` pasado como since) lo pone el esquema del
+  // host y no se puede cambiar desde el paquete: esta descripción lo evita antes de la llamada.
   description: 'Cursor: un número de secuencia o "now" para saltar todo lo emitido antes de esta llamada. El cursor que devuelve observe (formato «x:y») no sirve como since.',
 });
 const SCREENSHOT_ANIMATIONS_PARAM = Object.freeze({
@@ -183,8 +182,7 @@ function addParameters(parameters, added) {
 
 /**
  * Acciones propias sobre una herramienta combinada del plugin (cuyo despacho no las conoce), en UNA tabla
- * `{ acción: handler }`. Antes eran seis envoltorios encadenados más un despacho a mano con un `if` por acción:
- * cada acción nueva tocaba dos lugares. `handler`: `{ execute, render?, presentCall?, presentResult?, when? }`.
+ * `{ acción: handler }`. `handler`:`{ execute, render?, presentCall?, presentResult?, when? }`.
  * `when(args)` dice si la llamada es propia (por defecto, toda llamada con esa acción); si no, va entera al
  * plugin (ejecución, texto y tarjeta). Sin `render`/`presentCall`/`presentResult`, se usan los del plugin.
  * `listed: false` marca un caso nuevo de una acción que el plugin ya tiene (no se repite en el enum).
@@ -355,7 +353,7 @@ export function extendInspect(def, { runner, tool, readRules, fs = nodeFs }) {
   const streamingSince = {
     when: (args) => sinceNow(args) || invalidSince(args),
     async execute(args, exec) {
-      if (invalidSince(args)) throw new Error('since tiene que ser un entero (secuencia de next_since) o "now"; el cursor de observe ("x:y") no sirve acá. Pasa next_since de la llamada anterior o desde "now".');
+      if (invalidSince(args)) throw new Error('since tiene que ser un entero (secuencia de next_since) o "now"; el cursor de observe ("x:y") no sirve aquí. Pasa next_since de la llamada anterior o desde "now".');
       checkKnownArgs(args, ['action', 'session', 'tabId', 'since', 'limit', 'maxTextChars', 'includeStack'], args.action);
       const { session } = await resolveSession(tool, args, exec);
       const reply = await runCommand(runner, [
@@ -366,7 +364,7 @@ export function extendInspect(def, { runner, tool, readRules, fs = nodeFs }) {
       ], exec, session, args.action);
       return { session, tabId: reply.tab_id, entries: reply.entries ?? [], nextSince: reply.next_since ?? 0, truncated: reply.truncated === true };
     },
-    // Antes solo decía cuántas entradas había: si llegaba alguna, el modelo no la veía nunca.
+    // Con solo el conteo de entradas el modelo nunca las vería.
     render: (_args, value) => [{ type: 'text', text: renderSinceNow(value) }],
     presentCall: (args) => ({ card: 'terminal', title: `${args.action} · desde ahora`, description: 'Solo lo emitido después de esta llamada' }),
   };
@@ -472,7 +470,6 @@ export function extendInspect(def, { runner, tool, readRules, fs = nodeFs }) {
       render: (_args, value) => [{ type: 'text', text: value.html }],
       presentCall: (args) => ({ card: 'terminal', title: `html · ${args.selector ?? args.ref}`, description: 'HTML del elemento seleccionado' }),
     },
-    // Antes `network` con since "now" se iba al plugin: solo `console` estaba en el despacho propio.
     console: streamingSince,
     network: { ...streamingSince, listed: false },
     observe: {
@@ -652,7 +649,7 @@ export function extendPage(def, { runner, tool }) {
 
 /**
  * bsk_interact: `upload` con el cerco de DSH. BrowserSkill 0.4.x ya trae `drag` (`to`, `deltaX/deltaY`, offsets): lo
- * ejecuta el runner interno tal cual (ver `drag` en headless-runner.js), así que acá no hay un `drag` propio.
+ * ejecuta el runner interno tal cual (ver `drag` en headless-runner.js), así que aquí no hay un `drag` propio.
  * `upload` sí se intercepta: el del plugin acepta cualquier ruta local y 20 archivos; este solo admite archivos de la
  * carpeta del chat, sin nombres de secretos y con las reglas de `read`.
  */

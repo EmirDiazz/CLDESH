@@ -28,6 +28,8 @@ const MESSAGES = {
   newer: 'El archivo se modificó en un turno posterior; revierte primero el turno más reciente.',
   unrestorable: 'El registro previo de este archivo no es restaurable (demasiado grande o dañado).',
   outside: 'Ese archivo queda fuera del espacio de trabajo de la sesión; no se revierte.',
+  changed: 'El archivo cambió después de mostrarse; no se revirtió nada. Actualiza la lista y revisa el estado actual.',
+  unseen: 'Falta la huella del estado mostrado; no se revirtió nada. Recarga la página y vuelve a intentarlo.',
 };
 
 class DiffReviewError extends Error {
@@ -119,14 +121,39 @@ async function noLinks(target, fs) {
     catch (error) { if (error.code === 'ENOENT') return; throw error; }
   }
 }
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// Por tramos: un archivo grande no se carga entero en memoria solo para saber si cambió.
+async function hashFile(target, fs) {
+  const handle = await fs.open(target, 'r');
+  try {
+    const hash = createHash('sha256');
+    const chunk = Buffer.allocUnsafe(64 * 1024);
+    for (;;) {
+      const { bytesRead } = await handle.read(chunk, 0, chunk.length, null);
+      if (!bytesRead) return hash.digest('hex');
+      hash.update(chunk.subarray(0, bytesRead));
+    }
+  } finally { await handle.close(); }
+}
+
 export function createDiskReader(fs = nodeFs.promises) {
+  // El sondeo relee a menudo; `revert` usa un lector nuevo, así que nunca decide con esta caché.
+  const large = new Map();
   return async function readCurrent(target) {
     try {
       await noLinks(target, fs);
       const stat = await fs.stat(target);
       if (!stat.isFile()) return { state: 'binary', size: 0 };
-      if (stat.size > MAX_TEXT_BYTES) return { state: 'large', size: stat.size };
-      return describeBytes(await fs.readFile(target));
+      // `sha` es la huella de lo que se muestra: sale de los mismos bytes y `revert` la exige.
+      if (stat.size > MAX_TEXT_BYTES) {
+        const key = `${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.ino}`;
+        let known = large.get(target);
+        if (known?.key !== key) large.set(target, known = { key, sha: await hashFile(target, fs) });
+        return { state: 'large', size: stat.size, sha: known.sha };
+      }
+      const bytes = await fs.readFile(target);
+      return { ...describeBytes(bytes), sha: sha256(bytes) };
     } catch (error) {
       if (error.code === 'ENOENT') return { state: 'absent' };
       return { state: 'missing' };
@@ -180,8 +207,14 @@ export function createDiffReview({ store, getAgents = () => undefined, fs = node
   }
   async function list(payload) {
     const sessionId = sessionIdOf(payload);
-    const groups = await (await getStore()).list(sessionId);
-    return { ok: true, value: { sessionId, busy: isBusy(sessionId) === true, groups: await buildChangeSet(groups, readCurrent) } };
+    const allGroups = await (await getStore()).list(sessionId);
+    // El índice/registro está en disco y no se autentica: listar no debe convertirse en una lectura
+    // arbitraria de archivos fuera del workspace. Se excluyen esas rutas antes de leer el estado actual.
+    const groups = allGroups
+      .map(group => ({ ...group, records: group.records.filter(record => insideWorkspace(sessionId, record.path)) }))
+      .filter(group => group.records.length > 0);
+    const safeRead = file => insideWorkspace(sessionId, file) ? readCurrent(file) : Promise.resolve({ state: 'missing' });
+    return { ok: true, value: { sessionId, busy: isBusy(sessionId) === true, groups: await buildChangeSet(groups, safeRead) } };
   }
   async function revert(payload) {
     const sessionId = sessionIdOf(payload);
@@ -203,8 +236,15 @@ export function createDiffReview({ store, getAgents = () => undefined, fs = node
     for (let j = index - 1; j >= 0; j--) if (groups[j].records.some(r => r.path === target)) throw new DiffReviewError('conflict', MESSAGES.newer);
     if (record.missing || record.tooLarge) throw new DiffReviewError('unrestorable', MESSAGES.unrestorable);
     if (isBusy(sessionId)) throw new DiffReviewError('busy', MESSAGES.busy);
+    // Sin huella no se sabe qué vio la persona (cliente viejo): se niega en vez de pisar a ciegas.
+    if (typeof payload.expected !== 'string') throw new DiffReviewError('conflict', MESSAGES.unseen);
+    const assertShown = async () => {
+      const current = await createDiskReader(fs)(target);
+      if ((current.state === 'absent' ? 'absent' : current.sha) !== payload.expected) throw new DiffReviewError('conflict', MESSAGES.changed);
+    };
     if (record.absent || record.existed === false) {
       await noLinks(target, fs);
+      await assertShown();
       // Segunda comprobación pegada a la mutación: entre la validación y aquí el agente pudo arrancar.
       if (isBusy(sessionId)) throw new DiffReviewError('busy', MESSAGES.busy);
       try { await fs.unlink(target); } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -214,12 +254,17 @@ export function createDiffReview({ store, getAgents = () => undefined, fs = node
     // arrancó mientras tanto, se borra el temporal y no se pisa su trabajo.
     const temp = path.join(path.dirname(target), `.${path.basename(target)}.${randomUUID()}.tmp`);
     await noLinks(target, fs);
+    // Antes de crear carpetas, para que un rechazo no deje nada.
+    await assertShown();
     await fs.mkdir(path.dirname(target), { recursive: true });
     await noLinks(target, fs);
     try {
       await fs.writeFile(temp, Buffer.from(record.contentBase64, 'base64'), { flag: 'wx', mode: 0o600 });
       if (isBusy(sessionId)) throw new DiffReviewError('busy', MESSAGES.busy);
       await noLinks(target, fs);
+      // Pegada al rename: es la ventana más corta posible para un cambio ajeno.
+      await assertShown();
+      if (isBusy(sessionId)) throw new DiffReviewError('busy', MESSAGES.busy);
       await fs.rename(temp, target);
     } finally {
       try { await fs.unlink(temp); } catch { /* ya no existe */ }

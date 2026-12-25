@@ -8,6 +8,7 @@
 // Este módulo no importa nada del host: recibe los servicios por parámetro para poder probarlo.
 
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 
 export const PLUGIN = 'session-tools';
 /** Avisos máximos por enlace: corta un ping-pong infinito entre dos chats. */
@@ -15,7 +16,7 @@ export const MAX_NOTICES_PER_LINK = 20;
 export const NOTICE_PREVIEW_CHARS = 2400;
 
 const OPTION_NEW = 'Chat nuevo (Recomendado)';
-const OPTION_HERE = 'Hacerlo acá';
+const OPTION_HERE = 'Hacerlo aquí';
 
 function deepFreeze(value) {
   if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -65,6 +66,17 @@ export function lastAssistantText(events) {
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max)}…` : text);
 const oneLine = (text) => String(text ?? '').replace(/\s+/gu, ' ').trim();
+
+/** Misma carpeta en Windows aunque cambien mayúsculas, barras o la barra final. */
+export function workspacePathKey(value) {
+  if (typeof value !== 'string' || value.trim() === '') return undefined;
+  const raw = value.trim();
+  if (process.platform === 'win32') {
+    const normalized = path.win32.normalize(raw).replace(/\\+$/u, '');
+    return normalized === '' ? '\\' : normalized.toLowerCase();
+  }
+  return path.posix.normalize(raw).replace(/\/+$/u, '') || '/';
+}
 
 /**
  * Asocia `childId` al workspace que contiene a `parentId`, como hace el host al crear o
@@ -265,10 +277,20 @@ export function createSessionTools(deps) {
    * cualquier chat de un host que no trae esa cabecera.
    */
   function foreignWorkspace(target, id, sender) {
-    const mine = cwdOf(sender);
-    const theirs = cwdOf(target);
-    if (typeof mine !== 'string' || typeof theirs !== 'string') return `No sé en qué workspace está el chat ${id}: no le escribo.`;
+    const mine = workspacePathKey(cwdOf(sender));
+    const theirs = workspacePathKey(cwdOf(target));
+    if (mine === undefined || theirs === undefined) return `No sé en qué workspace está el chat ${id}: no le escribo.`;
     return mine === theirs ? undefined : `El chat ${id} es de otro workspace; no le escribo.`;
+  }
+
+  /** Preset efectivo de una sesión viva: la proyección del host manda sobre el header inicial. */
+  function effectivePreset(session) {
+    try {
+      const projected = deps.agentPresets?.presetForSession?.(session);
+      if (typeof projected === 'string' && projected !== '') return projected;
+    } catch { /* sin proyección: queda el registro persistido del header */ }
+    const header = session?.header?.agentPreset;
+    return typeof header === 'string' && header !== '' ? header : undefined;
   }
 
   async function askNewOrHere(agent, title, why, signal) {
@@ -297,7 +319,7 @@ export function createSessionTools(deps) {
   }
 
   async function createFresh(agent, title, brief) {
-    const presetId = agent?.session?.header?.agentPreset;
+    const presetId = effectivePreset(agent?.session);
     const cwd = cwdOf(agent);
     const sessionId = `session-${randomUUID()}`;
     const handle = await agents.create({
@@ -348,7 +370,7 @@ export function createSessionTools(deps) {
         return {
           started: false,
           choice: 'here',
-          note: decision.custom ? `La persona respondió: ${decision.custom}` : 'La persona prefiere hacerlo en este chat: sigue acá.',
+          note: decision.custom ? `La persona respondió: ${decision.custom}` : 'La persona prefiere hacerlo en este chat: sigue aquí.',
         };
       }
     }
@@ -390,7 +412,7 @@ export function createSessionTools(deps) {
     };
   }
 
-  /** Lista chats raíz vivos del mismo workspace y los enlazados con este chat. */
+  /** Lista chats raíz vivos del mismo workspace y los enlazados; incluye modelo y consumo cuando están disponibles. */
   function listSessions(args, exec) {
     const agent = exec?.agent;
     const me = agent?.session?.id;
@@ -403,12 +425,17 @@ export function createSessionTools(deps) {
       const id = other?.session?.id;
       // Sin carpeta propia no se listan chats ajenos: antes el filtro se saltaba y un chat creado sin
       //  veía el título y el estado de los chats raíz de TODOS los workspaces.
-      if (!id || id === me || typeof cwd !== 'string' || cwdOf(other) !== cwd) continue;
+      if (!id || id === me || typeof cwd !== 'string' || workspacePathKey(cwdOf(other)) !== workspacePathKey(cwd)) continue;
       const link = links.get(id);
       const relation = link?.parentId === me ? 'abierto por este chat' : links.get(me)?.parentId === id ? 'abrió este chat' : undefined;
       if (args?.linked_only && !relation) continue;
       seen.add(id);
-      rows.push({ session_id: id, title: titleOf(other), status: statusOf(other), ...(relation ? { relation } : {}) });
+      let details;
+      try {
+        const value = deps.inspectAgent?.(other);
+        if (value && typeof value === 'object' && !Array.isArray(value)) details = value;
+      } catch { details = undefined; }
+      rows.push({ session_id: id, title: titleOf(other), status: statusOf(other), ...(relation ? { relation } : {}), ...details });
     }
     for (const [id, link] of links) {
       if (seen.has(id) || link.parentId !== me) continue;
@@ -422,12 +449,14 @@ export function createSessionTools(deps) {
     try { target = agents.get(id); } catch { target = undefined; }
     if (target) return { target };
     if (typeof agents?.resume !== 'function') return { error: `El chat ${id} no está abierto y este host no permite reabrirlo.` };
-    const presetId = sender?.session?.header?.agentPreset;
     let handle;
     try {
       handle = await agents.resume({
         resumeSessionId: id,
-        setup: async (agentCtx) => {
+        setup: async (agentCtx, resumed) => {
+          // El destino puede tener un preset distinto del remitente y haberlo cambiado
+          // después de abrirse: manda la proyección de la sesión reanudada.
+          const presetId = effectivePreset(resumed?.session);
           if (presetId !== undefined && typeof deps.agentPresets?.mount === 'function') await deps.agentPresets.mount(agentCtx, presetId);
         },
       });
@@ -604,7 +633,7 @@ export function createSessionTools(deps) {
       ].join('\n'),
     }, exec, 'handoff');
     if (!result.started) return result;
-    return { ...result, note: 'La tarea siguió en el chat nuevo. Acá déjala y responde el mensaje nuevo de la persona, sin repasar lo anterior.' };
+    return { ...result, note: 'La tarea siguió en el chat nuevo. Aquí déjala y responde el mensaje nuevo de la persona, sin repasar lo anterior.' };
   }
 
   return { startSession, handOffToSession, listSessions, sendSessionMessage, onStatus, branchesOf, links, handles };
@@ -625,7 +654,7 @@ export const TOOL_TEXT = {
     'Use it when a NEW user message about something else arrives mid-task. Not for small corrections, and not when the user said to keep the work here.',
     'remaining_plan: the steps left, the files involved and what done looks like. Write a bold title line and one sentence right before the call; after it, stop that task here and answer the new message without a recap.',
   ].join(' '),
-  list_sessions: 'List the other open top-level chats in this workspace (session_id, title, status) and the chats this one opened (relation). Use it to find a session_id for send_session_message, not to poll for progress: you are notified when a chat you opened finishes a turn.',
+  list_sessions: 'List the other open top-level chats in this workspace (session_id, title, status) and the chats this one opened (relation). Live chats also report model, accumulated token usage by bucket and cacheHitPercent when those readings are available. Use it to find a session_id for send_session_message or to read usage, not to poll for progress: you are notified when a chat you opened finishes a turn.',
   send_session_message: [
     'Send a message to another top-level chat in this workspace (by session_id from list_sessions, a notice, or an incoming message\'s from attribute).',
     'If that chat is idle the message starts a turn; if it is working it reads it at its next step. A closed chat is reopened. Returns delivery confirmation only, never its answer: you get a notice when a chat you opened finishes a turn.',

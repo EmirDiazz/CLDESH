@@ -23,7 +23,7 @@ export function toTemplateBody(css) {
 export function renderBlock(css) {
   const body = css.endsWith('\n') ? css : css + '\n';
   return [
-    `    ${BEGIN} (generado por scripts/build-client-css.mjs desde lib/client.css: no editar a mano)`,
+    `    ${BEGIN} (generado por scripts/build-client-css.mjs desde lib/client.css — no editar a mano)`,
     '    const CSS = `',
     toTemplateBody(body) + '`;',
     `    ${END}`
@@ -32,6 +32,9 @@ export function renderBlock(css) {
 
 /** client.js con el bloque reemplazado; lanza si faltan los marcadores. */
 export function applyBlock(source, css) {
+  // Un clon en Windows trae CRLF: se compone en LF y se devuelve con el salto de línea de client.js.
+  if (source.includes('\r\n')) return applyBlock(source.replaceAll('\r\n', '\n'), css).replaceAll('\n', '\r\n');
+  css = css.replaceAll('\r\n', '\n');
   const start = source.indexOf(BEGIN);
   const finish = source.indexOf(END);
   if (start < 0 || finish < 0 || finish < start) throw new Error(`No encuentro ${BEGIN} … ${END} en lib/client.js`);

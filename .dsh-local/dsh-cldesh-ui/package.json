@@ -12,7 +12,7 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-command-goal": "0.2.1-rc.5"
+    "@deepseek-ai/dsh-command-goal": "0.3.0-rc.2"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

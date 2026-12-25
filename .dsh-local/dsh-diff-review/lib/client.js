@@ -332,15 +332,19 @@ window.__ModuleLoader__.load({
     function relativeTime(createdAt, now) {
       if (typeof createdAt !== "number") return "";
       const seconds = Math.max(0, Math.floor((now - createdAt) / 1000));
-      if (seconds < 60) return "hace " + seconds + " s";
+      // Los segundos quedarían quietos hasta el próximo sondeo.
+      if (seconds < 60) return "hace un momento";
       if (seconds < 3600) return "hace " + Math.floor(seconds / 60) + " min";
       if (seconds < 86400) return "hace " + Math.floor(seconds / 3600) + " h";
       return "hace " + Math.floor(seconds / 86400) + " d";
     }
 
-    function onBecameVisible(fn) {
+    function onBecameVisible(fn, onHidden) {
       if (typeof document === "undefined" || typeof document.addEventListener !== "function") return () => {};
-      const listener = () => { if (document.visibilityState === "visible") fn(); };
+      const listener = () => {
+        if (document.visibilityState === "visible") fn();
+        else if (typeof onHidden === "function") onHidden();
+      };
       document.addEventListener("visibilitychange", listener);
       return () => document.removeEventListener("visibilitychange", listener);
     }
@@ -384,19 +388,20 @@ window.__ModuleLoader__.load({
      */
     function startPoll(timer, run) {
       let stopped = false;
+      let paused = false;
       let handle = null;
       let inFlight = false;
       let delay = POLL_MS;
       const loop = () => {
         handle = null;
-        if (inFlight) return undefined; // ya hay una vuelta en curso: al terminar, se reprograma sola
+        if (stopped || paused || inFlight) return undefined; // ya hay una vuelta en curso: al terminar, se reprograma sola
         inFlight = true;
         return Promise.resolve()
           .then(run)
           .catch(() => {})
           .then(() => {
             inFlight = false;
-            if (!stopped && handle === null) handle = timer.setTimeout(loop, delay);
+            if (!stopped && !paused && handle === null) handle = timer.setTimeout(loop, delay);
           });
       };
       handle = timer.setTimeout(loop, delay);
@@ -406,18 +411,31 @@ window.__ModuleLoader__.load({
           if (handle !== null) timer.clearTimeout(handle);
           handle = null;
         },
+        /** Oculta o en segundo plano: sin temporizador ni sondeo hasta `resume()` o `now()`. */
+        pause() {
+          paused = true;
+          if (handle !== null) { timer.clearTimeout(handle); handle = null; }
+        },
+        /** Reanuda el ritmo normal si estaba en pausa (no lanza un sondeo inmediato). */
+        resume() {
+          if (stopped || !paused) return;
+          paused = false;
+          if (!inFlight && handle === null) handle = timer.setTimeout(loop, delay);
+        },
         /** El próximo sondeo, en `ms`: alargarlo o acortarlo reprograma el temporizador pendiente. */
         setDelay(ms) {
           if (!(ms > 0) || stopped) return;
           if (ms === delay && handle !== null) return;
           delay = ms;
           // Con una vuelta en curso no se programa otra: `loop` la reprograma al terminar, con este `delay`.
-          if (handle !== null) { timer.clearTimeout(handle); handle = timer.setTimeout(loop, delay); }
+          if (handle !== null && !paused) { timer.clearTimeout(handle); handle = timer.setTimeout(loop, delay); }
         },
         /** Vuelve a sondear ya (la persona tocó Actualizar o el turno terminó). */
         now() {
-          if (stopped || inFlight) return;
+          if (stopped) return;
           delay = POLL_MS;
+          paused = false;
+          if (inFlight) return;
           if (handle !== null) { timer.clearTimeout(handle); handle = null; }
           loop();
         },
@@ -459,8 +477,8 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = [
-      ".ddr-root,.ddr-dock{--ddr-add:#1A7F37;--ddr-del:var(--cldesh-error,#BF4D43);--ddr-accent:var(--cldesh-accent-solid,#B54F2F);--ddr-ring:var(--cldesh-focus,#B54F2F);--ddr-muted:var(--dsw-alias-label-secondary,var(--cldesh-muted,#66655F))}",
-      "body[data-ds-dark-theme] .ddr-root,body[data-ds-dark-theme] .ddr-dock{--ddr-add:#3FB950;--ddr-accent:#D97757;--ddr-ring:var(--cldesh-focus,#D97757)}",
+      ".ddr-root,.ddr-dock{--ddr-add:#1A7F37;--ddr-del:var(--cldesh-error,#BF4D43);--ddr-accent:var(--cldesh-accent-solid,#1F6B42);--ddr-ring:var(--cldesh-focus,#1F6B42);--ddr-muted:var(--dsw-alias-label-secondary,var(--cldesh-muted,#5F5F5B))}",
+      "body[data-ds-dark-theme] .ddr-root,body[data-ds-dark-theme] .ddr-dock{--ddr-add:#3FB950;--ddr-accent:var(--cldesh-accent,#62BE8A);--ddr-ring:var(--cldesh-focus,#62BE8A)}",
       ".ddr-root{display:flex;flex-direction:column;flex:auto;min-height:0;min-width:0;width:100%;font-size:13px;color:var(--dsw-alias-label-primary,inherit)}",
       ".ddr-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border-bottom:.5px solid var(--dsw-alias-border-l4,rgba(128,128,128,.3))}",
       ".ddr-title{font-weight:600;flex:auto}",
@@ -535,13 +553,12 @@ window.__ModuleLoader__.load({
       ".ddr-totals{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ddr-muted);white-space:nowrap}",
       ".ddr-nav{display:inline-flex;gap:4px}",
       ".ddr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}",
-      ".ddr-spin{display:inline-block;flex:none;width:12px;height:12px;box-sizing:border-box;border-radius:50%;corner-shape:round;border:2px solid currentColor;border-right-color:transparent;animation:ddr-spin 2.4s linear infinite;vertical-align:-2px}",
-      "@keyframes ddr-spin{to{transform:rotate(360deg)}}",
+      ".ddr-spin{display:inline-block;flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards;vertical-align:-2px}",
       ".ddr-loading{display:flex;align-items:center;gap:8px}",
       ".ddr-retry{display:flex;align-items:center;gap:8px;flex-wrap:wrap}",
       ".ddr-file[data-focused]{border-color:var(--ddr-ring)}",
       "@media (pointer:coarse),(max-width:760px){.ddr-btn,.ddr-group-title,.ddr-file-name,.ddr-dock-row,.ddr-dock-toggle,.ddr-dock-review{min-height:44px}.ddr-nav .ddr-btn{min-width:44px}.ddr-btn{padding:6px 12px}.ddr-dock-toggle{padding:4px 8px}}",
-      "@media (prefers-reduced-motion:reduce){.ddr-btn,.ddr-dock-toggle,.ddr-dock-review,.ddr-dock-row{transition:none}.ddr-spin{animation:none;border-right-color:currentColor;opacity:.6}}",
+      "@media (prefers-reduced-motion:reduce){.ddr-btn,.ddr-dock-toggle,.ddr-dock-review,.ddr-dock-row{transition:none}.ddr-spin{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}",
       ".ddr-dock-list{transition:opacity 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1)}",
       ".ddr-dock-list{@starting-style{opacity:0;transform:translateY(4px)}}",
       ".ddr-btn:active,.ddr-dock-toggle:active,.ddr-dock-review:active{transform:translateY(1px)}",
@@ -670,8 +687,19 @@ window.__ModuleLoader__.load({
 
     function FileRow({ file, groupId, base, accepted, busy, pending, focusedPath, focusTick, onAccept, onRevert }) {
       const [open, setOpen] = React.useState(() => focusedPath === file.path);
-      const [confirming, setConfirming] = React.useState(false);
+      // Guarda el archivo tal como se veía al pulsar «Revertir»: el panel se refresca solo y, si cambió
+      // antes de confirmar, el servidor tiene que recibir la huella vieja y rechazarlo.
+      const [confirming, setConfirming] = React.useState(null);
       const rowRef = React.useRef(null);
+      const revertBtnRef = React.useRef(null);
+      const restoreRevertFocus = React.useRef(false);
+      React.useEffect(() => {
+        if (!confirming && restoreRevertFocus.current) {
+          restoreRevertFocus.current = false;
+          if (revertBtnRef.current && typeof revertBtnRef.current.focus === "function") revertBtnRef.current.focus({ preventScroll: true });
+        }
+      }, [confirming]);
+      const cancelConfirm = () => { restoreRevertFocus.current = true; setConfirming(null); };
       const focused = focusedPath === file.path;
       React.useEffect(() => {
         if (!focused) return;
@@ -682,8 +710,8 @@ window.__ModuleLoader__.load({
           try { node.scrollIntoView({ block: "start", behavior: "auto" }); } catch { /* sin scroll */ }
         }
       }, [focused, file.path, focusTick]);
-      const diff = React.useMemo(() => (open ? computeDiff(file) : null), [open, file]);
       const stats = React.useMemo(() => computeDiff(file), [file]);
+      const diff = open ? stats : null;
       const rel = relativePath(file.path, base);
       const canRevert = file.revertible && !busy && !pending;
       const reason = file.reason ? REASONS[file.reason] : undefined;
@@ -697,7 +725,7 @@ window.__ModuleLoader__.load({
           if (event.key !== "Escape") return;
           event.preventDefault();
           event.stopPropagation();
-          setConfirming(false);
+          cancelConfirm();
         } : undefined,
       },
         h("div", { className: "ddr-file-head" },
@@ -710,9 +738,9 @@ window.__ModuleLoader__.load({
             ? h(React.Fragment, null,
                 // Foco seguro en «Cancelar» primero: evita revertir por accidente con Enter y permite
                 // cancelar enseguida con Esc o Enter.
-                h("button", { type: "button", className: "ddr-btn", autoFocus: true, onClick: () => setConfirming(false) }, "Cancelar"),
-                h("button", { type: "button", className: "ddr-btn ddr-btn-danger", disabled: !canRevert, onClick: () => { setConfirming(false); onRevert(file); } }, "Confirmar"))
-            : h("button", { type: "button", className: "ddr-btn ddr-btn-danger", disabled: !canRevert, "aria-busy": pending ? "true" : undefined, title: busy ? "Espera a que termine la respuesta actual." : reason, onClick: () => setConfirming(true) }, pending ? h(Spinner) : null, pending ? "Revirtiendo…" : "Revertir archivo"),
+                h("button", { type: "button", className: "ddr-btn", autoFocus: true, onClick: cancelConfirm }, "Cancelar"),
+                h("button", { type: "button", className: "ddr-btn ddr-btn-danger", disabled: !canRevert, onClick: () => { setConfirming(null); onRevert(confirming); } }, "Confirmar"))
+            : h("button", { type: "button", ref: revertBtnRef, className: "ddr-btn ddr-btn-danger", disabled: !canRevert, "aria-busy": pending ? "true" : undefined, title: busy ? "Espera a que termine la respuesta actual." : reason, onClick: () => setConfirming(file) }, pending ? h(Spinner) : null, pending ? "Revirtiendo…" : "Revertir archivo"),
           accepted ? null : h("button", { type: "button", className: "ddr-btn ddr-btn-primary", disabled: file.status === "unchanged" || pending, onClick: () => onAccept(file) }, "Aceptar")
         ),
         reason && !file.revertible ? h("p", { className: "ddr-reason" }, reason) : null,
@@ -768,6 +796,8 @@ window.__ModuleLoader__.load({
         }
         const [state, setState] = React.useState({ status: "loading", groups: [], busy: false, error: "" });
         const [accepted, setAccepted] = React.useState(() => (typeof sessionId === "string" ? loadAccepted(sessionId) : []));
+        const acceptedRef = React.useRef(accepted);
+        acceptedRef.current = accepted;
         const [pending, setPending] = React.useState("");
         const [message, setMessage] = React.useState("");
         const [now, setNow] = React.useState(() => Date.now());
@@ -779,25 +809,59 @@ window.__ModuleLoader__.load({
         const [refreshing, setRefreshing] = React.useState(false);
         const alive = React.useRef(true);
         const lastSignature = React.useRef("");
+        const sessionRef = React.useRef(sessionId);
+        sessionRef.current = sessionId;
+        const inFlight = React.useRef(null);
+        const refreshAgain = React.useRef(false);
+        const manualPending = React.useRef(false);
         const pace = React.useMemo(() => createPollPace(), []);
         const paceRef = React.useRef(null);
         const visibleNow = () => (typeof document === "undefined" || document.visibilityState !== "hidden");
 
         // manual: la persona tocó Actualizar o Reintentar; solo entonces se muestra el cargador (el sondeo
-        // cada POLL_MS no hace parpadear el botón).
-        const refresh = React.useCallback((manual) => {
+        // cada POLL_MS no hace parpadear el botón). `requeue`: la lectura en curso puede ser anterior a un
+        // cambio (revertir) y hay que leer otra vez al terminar.
+        const refresh = React.useCallback((manual, requeue) => {
           const rpc = getRpc();
           if (typeof sessionId !== "string") return Promise.resolve();
           if (typeof rpc !== "function") {
-            setState((s) => ({ ...s, status: "error", error: "La conexión con CLDESH no está disponible." }));
+            const message = "La conexión con CLDESH no está disponible.";
+            setState((s) => (s.status === "error" && s.error === message ? s : { ...s, status: "error", error: message }));
             return Promise.resolve();
           }
-          if (manual === true) setRefreshing(true);
-          return Promise.resolve()
+          if (manual === true) {
+            manualPending.current = true;
+            setRefreshing(true);
+          }
+          const current = inFlight.current;
+          if (current && current.session === sessionId) {
+            // Ya hay una lectura en curso: se reusa y, si hacía falta, se encadena otra al terminar.
+            if (requeue === true || (manual === true && !current.manual)) refreshAgain.current = true;
+            return current.promise;
+          }
+          let pending = null;
+          const settle = () => {
+            if (!inFlight.current || inFlight.current.promise !== pending) return;
+            inFlight.current = null;
+            if (!alive.current || sessionRef.current !== sessionId) {
+              manualPending.current = false;
+              if (alive.current) setRefreshing(false);
+              return;
+            }
+            if (refreshAgain.current) {
+              refreshAgain.current = false;
+              refresh(manualPending.current === true, false);
+              return;
+            }
+            if (manualPending.current) {
+              manualPending.current = false;
+              setRefreshing(false);
+            }
+          };
+          pending = Promise.resolve()
             .then(() => rpc("list", { sessionId }))
-            .finally(() => { if (alive.current && manual === true) setRefreshing(false); })
             .then((response) => {
-              if (!alive.current) return;
+              if (!alive.current || sessionRef.current !== sessionId) return;
               if (response && response.ok === true && response.value) {
                 // El sondeo trae casi siempre lo mismo: sin cambios no hay estado nuevo ni re-render.
                 const signature = JSON.stringify(response.value);
@@ -810,25 +874,38 @@ window.__ModuleLoader__.load({
                 const next = pace.note(visibleNow(), changed, reviewActivity(response.value));
                 if (paceRef.current) paceRef.current.setDelay(next);
               } else {
-                setState((s) => ({ ...s, status: "error", error: errorMessage(response, "No se pudieron leer los cambios.") }));
+                const message = errorMessage(response, "No se pudieron leer los cambios.");
+                setState((s) => (s.status === "error" && s.error === message ? s : { ...s, status: "error", error: message }));
               }
             }, () => {
-              if (alive.current) setState((s) => ({ ...s, status: "error", error: "No se pudieron leer los cambios." }));
-            });
+              if (!alive.current || sessionRef.current !== sessionId) return;
+              const message = "No se pudieron leer los cambios.";
+              setState((s) => (s.status === "error" && s.error === message ? s : { ...s, status: "error", error: message }));
+            })
+            .then(settle, settle);
+          inFlight.current = { session: sessionId, manual: manual === true, promise: pending };
+          return pending;
         }, [sessionId]);
 
         React.useEffect(() => {
           alive.current = true;
-          refresh();
-          // Un temporizador que se reprograma: invisible espera, quieto se espacia, con actividad va rápido.
+          lastSignature.current = "";
+          refreshAgain.current = false;
+          if (visibleNow()) refresh();
+          // Un temporizador que se reprograma: oculto se pausa, quieto se espacia, con actividad va rápido.
           const poll = startPoll(timers, () => {
             // Oculta no se consulta: al volver a la pestaña se lee en el acto.
             // `poll` todavía no existe cuando corre el primer sondeo (lo asigna `paceRef` enseguida).
-            if (!visibleNow()) { const next = pace.note(false, false, false); if (paceRef.current) paceRef.current.setDelay(next); return undefined; }
+            if (!visibleNow()) {
+              const next = pace.note(false, false, false);
+              if (paceRef.current) { paceRef.current.setDelay(next); paceRef.current.pause(); }
+              return undefined;
+            }
             return refresh();
           });
           paceRef.current = poll;
-          const stopVisible = onBecameVisible(() => { pace.reset(); poll.now(); });
+          if (!visibleNow()) poll.pause();
+          const stopVisible = onBecameVisible(() => { pace.reset(); poll.now(); }, () => poll.pause());
           const unsub = bus && typeof bus.subscribe === "function" ? bus.subscribe((evt) => {
             if (!evt || evt.sessionId !== sessionId) return;
             if (evt.type === "focus") {
@@ -845,12 +922,11 @@ window.__ModuleLoader__.load({
         }, [refresh, sessionId]);
 
         const onAccept = React.useCallback((group, file) => {
-          setAccepted((current) => {
-            const next = current.concat(acceptKey(group.id, file));
-            if (typeof sessionId === "string") saveAccepted(sessionId, next);
-            if (bus && typeof bus.notify === "function") bus.notify(sessionId);
-            return next;
-          });
+          const next = acceptedRef.current.concat(acceptKey(group.id, file));
+          acceptedRef.current = next;
+          setAccepted(next);
+          if (typeof sessionId === "string") saveAccepted(sessionId, next);
+          if (bus && typeof bus.notify === "function") bus.notify(sessionId);
           setMessage("Archivo aceptado: " + relativePath(file.path, splitPath(file.path).slice(0, -1)));
         }, [sessionId]);
 
@@ -860,17 +936,18 @@ window.__ModuleLoader__.load({
           setPending(group.id + "|" + file.path);
           setMessage("");
           Promise.resolve()
-            .then(() => rpc("revert", { sessionId, groupId: group.id, path: file.path }))
+            .then(() => rpc("revert", { sessionId, groupId: group.id, path: file.path, expected: file.after && (file.after.state === "absent" ? "absent" : file.after.sha) }))
             .then((response) => {
               if (!alive.current) return;
               setPending("");
               if (response && response.ok === true) {
                 setMessage("Archivo revertido: " + relativePath(file.path, splitPath(file.path).slice(0, -1)));
                 if (bus && typeof bus.notify === "function") bus.notify(sessionId);
+                return refresh(false, true);
               } else {
                 setMessage(errorMessage(response, "No se pudo revertir el archivo."));
               }
-              return refresh();
+              return refresh(false, true);
             }, () => {
               if (!alive.current) return;
               setPending("");
@@ -975,19 +1052,39 @@ window.__ModuleLoader__.load({
         const [open, setOpen] = React.useState(false);
         const alive = React.useRef(true);
         const lastSignature = React.useRef("");
+        const sessionRef = React.useRef(sessionId);
+        sessionRef.current = sessionId;
+        const inFlight = React.useRef(null);
+        const refreshAgain = React.useRef(false);
         const runningRef = React.useRef(running);
         runningRef.current = running;
         const pace = React.useMemo(() => createPollPace(), []);
         const paceRef = React.useRef(null);
         const visibleNow = () => (typeof document === "undefined" || document.visibilityState !== "hidden");
 
-        const refresh = React.useCallback(() => {
+        const refresh = React.useCallback((requeue) => {
           const rpc = typeof getRpc === "function" ? getRpc() : undefined;
           if (typeof sessionId !== "string" || !sessionId || typeof rpc !== "function") return Promise.resolve();
-          return Promise.resolve()
+          const current = inFlight.current;
+          if (current && current.session === sessionId) {
+            // Ya hay una lectura en curso: se reusa y, si hacía falta, se encadena otra al terminar.
+            if (requeue === true) refreshAgain.current = true;
+            return current.promise;
+          }
+          let pending = null;
+          const settle = () => {
+            if (!inFlight.current || inFlight.current.promise !== pending) return;
+            inFlight.current = null;
+            if (!alive.current || sessionRef.current !== sessionId) return;
+            if (refreshAgain.current) {
+              refreshAgain.current = false;
+              refresh(false);
+            }
+          };
+          pending = Promise.resolve()
             .then(() => rpc("list", { sessionId }))
             .then((response) => {
-              if (!alive.current) return;
+              if (!alive.current || sessionRef.current !== sessionId) return;
               if (response && response.ok === true && response.value) {
                 const signature = JSON.stringify(response.value);
                 const changed = signature !== lastSignature.current;
@@ -1002,27 +1099,43 @@ window.__ModuleLoader__.load({
                 const idle = runningRef.current || !reviewActivity(response.value);
                 if (paceRef.current) paceRef.current.setDelay(pace.note(visibleNow(), changed, !idle));
               }
-            }, () => { /* silencioso en el dock */ });
+            }, () => { /* silencioso en el dock */ })
+            .then(settle, settle);
+          inFlight.current = { session: sessionId, promise: pending };
+          return pending;
         }, [sessionId]);
 
         React.useEffect(() => {
           alive.current = true;
           setOpen(false);
-          setAccepted(typeof sessionId === "string" ? loadAccepted(sessionId) : []);
-          refresh();
+          const initialAccepted = typeof sessionId === "string" ? loadAccepted(sessionId) : [];
+          setAccepted((current) => (sameList(current, initialAccepted) ? current : initialAccepted));
+          lastSignature.current = "";
+          refreshAgain.current = false;
+          if (visibleNow()) refresh();
           // Con una respuesta en curso el resumen no se muestra y se relee al terminar: no se sondea.
           const poll = startPoll(timers, () => {
             if (runningRef.current) return undefined;
             // `poll` todavía no existe cuando corre el primer sondeo (lo asigna `paceRef` enseguida).
-            if (!visibleNow()) { const next = pace.note(false, false, false); if (paceRef.current) paceRef.current.setDelay(next); return undefined; }
+            if (!visibleNow()) {
+              const next = pace.note(false, false, false);
+              if (paceRef.current) { paceRef.current.setDelay(next); paceRef.current.pause(); }
+              return undefined;
+            }
             return refresh();
           });
           paceRef.current = poll;
-          const stopVisible = onBecameVisible(() => { pace.reset(); poll.now(); });
+          if (!visibleNow()) poll.pause();
+          const stopVisible = onBecameVisible(() => {
+            pace.reset();
+            if (!runningRef.current) poll.now();
+          }, () => poll.pause());
           const unsub = bus && typeof bus.subscribe === "function" ? bus.subscribe((evt) => {
-            if (!evt || evt.sessionId !== sessionId) return;
-            setAccepted(loadAccepted(sessionId));
-            refresh();
+            // Los focus solo mueven el cursor del panel; el resumen no cambia y no gasta otra lectura.
+            if (!evt || evt.sessionId !== sessionId || evt.type !== "update") return;
+            const nextAccepted = loadAccepted(sessionId);
+            setAccepted((curr) => (sameList(curr, nextAccepted) ? curr : nextAccepted));
+            refresh(true);
           }) : null;
           return () => {
             alive.current = false;
@@ -1034,13 +1147,16 @@ window.__ModuleLoader__.load({
 
         // Al terminar un turno (`running` pasa de true a false) se despliega solo y se refresca
         // enseguida. Al montarse sin turno previo no se despliega: abrir el chat lo muestra cerrado.
-        const wasRunningRef = React.useRef(false);
+        const wasRunningRef = React.useRef(running);
         React.useEffect(() => {
-          const finished = dockShouldOpen(wasRunningRef.current, running);
+          const wasRunning = wasRunningRef.current;
           wasRunningRef.current = running;
+          if (wasRunning === running) return;
           if (running) return;
-          if (finished) setOpen(true);
+          if (dockShouldOpen(wasRunning, running)) setOpen(true);
           pace.reset();
+          // Oculta no se consulta; el aviso de visibilidad reanudará el sondeo.
+          if (!visibleNow()) return;
           if (paceRef.current) paceRef.current.now();
           else refresh();
         }, [running, refresh]);

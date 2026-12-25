@@ -1,8 +1,7 @@
 // Relay de OpenCode para el subagente ACP: reenvía el protocolo tal cual y, apenas el cliente crea
 // la sesión, fija el modelo indicado con `session/set_config_option`. Existe porque el CLI no acepta
 // el modelo por variable de entorno ni por bandera, y el plugin ACP del host no envía esa opción.
-// Verificado a mano: con `opencode/big-pickle` la sesión responde por ACP; con el modelo que el
-// equipo tiene por defecto (`zenmux/qwen/qwen3.8-max`) el proveedor devuelve `provider.quota`.
+// Sin fijarlo, el modelo por defecto del equipo puede responder `provider.quota`.
 //
 // Uso: node opencode-free-proxy.js --model opencode/big-pickle [--command <ruta opencode.exe>]
 // No lee ni escribe credenciales: la autenticación es la del propio CLI.
@@ -28,7 +27,7 @@ export function relayEnv(base = process.env) {
 
 /**
  * Sin `--command`, el CLI se busca igual que en el catálogo de orígenes (DSH_OPENCODE_BIN, npm
- * global, PATH). Antes había una ruta fija de este equipo y el paquete exportado no la tenía.
+ * global, PATH): nunca una ruta fija, el paquete exportado corre en otros equipos.
  * El plugin ACP puede pasar un entorno corto: si falta APPDATA, se deduce de la carpeta personal.
  */
 export function defaultOpencodeCommand({ env = process.env, resolve = resolveOpencodeCommand } = {}) {

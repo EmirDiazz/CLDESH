@@ -458,8 +458,8 @@ function uniqueWindow(text, lines, [start, end]) {
 
 /**
  * Qué hacer cuando `edit`/`multi_edit` rechazan el cambio porque `old_string` aparece varias veces (el host
- * dice cuántas y nada más). Agrega los renglones de cada aparición, número de línea y la línea tal cual,
- * hasta MAX_AMBIGUOUS_SHOWN apariciones, y cómo desambiguar: contexto de arriba o de abajo, que se ofrece ya
+ * dice cuántas y nada más). Agrega los renglones de cada aparición —número de línea y la línea tal cual,
+ * hasta MAX_AMBIGUOUS_SHOWN apariciones— y cómo desambiguar: contexto de arriba o de abajo, que se ofrece ya
  * armado cuando alcanza, o `replace_all`. Tope MAX_EXCERPT_CHARS y nunca contenido binario, como el resto.
  * El mensaje del host queda arriba del todo: la clave del registro de carencias no cambia.
  * @param {string} content contenido actual del archivo.

@@ -6,10 +6,15 @@
 # Si CLDESH ya está abierto en el otro modo, el lanzador pregunta si reiniciarlo en el modo pedido (cuando
 # sabe con qué modo arrancó); si no lo sabe, abre el que está. Para volver al modo normal: cerrar CLDESH
 # desde la bandeja y abrir «CLDESH».
-# El ícono es un marcador «>_» en terracota generado acá: CLDESH no tiene logo propio y no se inventa uno.
+# El ícono es el logo de CLDESH (centro y cuatro pétalos) en blanco sobre el verde de la app. La geometría
+# es la de .dsh-local/dsh-cldesh-ui/lib/look.js. Si la persona eligió otro en Ajustes -> Aspecto, se usa ese.
 param(
   [string]$DesktopPath = [Environment]::GetFolderPath('Desktop'),
-  [switch]$FullAccess
+  [switch]$FullAccess,
+  # Solo para pruebas: dónde queda la copia del ícono, los respaldos y qué ícono elegido usar.
+  [string]$PublicIconDir,
+  [string]$BackupDir = (Join-Path $env:LOCALAPPDATA 'dsh-web-next\shortcut-backups'),
+  [string]$ChosenIcon = (Join-Path $env:LOCALAPPDATA 'dsh-web-next\dsh-home\aspecto\icono.ico')
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -39,45 +44,45 @@ function Test-MarkerIcon([string]$Path) {
   } catch { return $false }
 }
 
-# Marcador «>_» blanco sobre cuadrado redondeado terracota, dibujado a cada resolución (no se deja el
-# escalado al shell). A 16 px el «_» se empasta, así que ahí va solo el chevron, más grande.
+# El logo, dibujado a cada resolución (no se deja el escalado al shell).
 function New-MarkerBitmap([int]$Size) {
   Add-Type -AssemblyName System.Drawing
   $scale = $Size / 256.0
   $bmp = New-Object System.Drawing.Bitmap $Size, $Size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $graphics = [System.Drawing.Graphics]::FromImage($bmp)
   $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
   $graphics.Clear([System.Drawing.Color]::Transparent)
-  $radius = [Math]::Max(2.0, 56 * $scale)
+  $diameter = [Math]::Max(4.0, 112 * $scale)
   $square = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $diameter = $radius * 2
   $square.AddArc(0, 0, $diameter, $diameter, 180, 90)
   $square.AddArc($Size - $diameter, 0, $diameter, $diameter, 270, 90)
   $square.AddArc($Size - $diameter, $Size - $diameter, $diameter, $diameter, 0, 90)
   $square.AddArc(0, $Size - $diameter, $diameter, $diameter, 90, 90)
   $square.CloseFigure()
-  $fill = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 217, 119, 87))
+  $fill = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 31, 107, 66))
   $graphics.FillPath($fill, $square)
-  $small = $Size -le 24
-  $chevron = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([float](26 * $scale))
-  $chevron.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-  $chevron.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $chevron.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $points = if ($small) { @(64, 78, 126, 128, 64, 178) } else { @(72, 92, 122, 128, 72, 164) }
-  $graphics.DrawLines($chevron, @(
-      (New-Object System.Drawing.PointF ([float]($points[0] * $scale)), ([float]($points[1] * $scale))),
-      (New-Object System.Drawing.PointF ([float]($points[2] * $scale)), ([float]($points[3] * $scale))),
-      (New-Object System.Drawing.PointF ([float]($points[4] * $scale)), ([float]($points[5] * $scale)))
-    ))
-  if (-not $small) {
-    $under = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([float](20 * $scale))
-    $under.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $under.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $graphics.DrawLine($under, ([float](132 * $scale)), ([float](188 * $scale)), ([float](192 * $scale)), ([float](188 * $scale)))
-    $under.Dispose()
+
+  # Las medidas son las de `mark` en dsh-cldesh-ui/lib/look.js, desde el centro de un cuadrado de 32.
+  $unit = $Size / 32.0
+  $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
+  $edge = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([float](0.8 * $unit))
+  $edge.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+  $graphics.TranslateTransform([float]($Size / 2.0), [float]($Size / 2.0))
+  foreach ($turn in 0..3) {
+    $petal = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $petal.AddBezier([float](4.4 * $unit), [float]0, [float](16 * $unit), [float](9.6 * $unit), [float](16 * $unit), [float](-9.6 * $unit), [float](4.4 * $unit), [float]0)
+    $petal.CloseFigure()
+    $graphics.FillPath($white, $petal)
+    $graphics.DrawPath($edge, $petal)
+    $petal.Dispose()
+    $graphics.RotateTransform(90)
   }
+  $core = 3 * $unit
+  $graphics.FillEllipse($white, [float](-$core), [float](-$core), [float](2 * $core), [float](2 * $core))
   $graphics.Dispose()
-  $chevron.Dispose()
+  $edge.Dispose()
+  $white.Dispose()
   $fill.Dispose()
   $square.Dispose()
   return $bmp
@@ -168,8 +173,10 @@ if (-not (Test-MarkerIcon $icon)) {
 # El Explorador no expande las variables del bloque de ícono. Si la ruta del .ico queda bajo el perfil,
 # el .lnk la guarda como %USERPROFILE%\... y el Escritorio dibuja la hoja genérica aunque el archivo sea
 # válido. Por eso los accesos apuntan a una copia en una ruta literal (sin variables).
+# El ícono elegido en Ajustes -> Aspecto manda sobre el de fábrica.
+if (Test-MarkerIcon $ChosenIcon) { $icon = $ChosenIcon }
 $publicRoot = if ($env:PUBLIC -and (Test-Path -LiteralPath $env:PUBLIC)) { $env:PUBLIC } else { $env:ProgramData }
-$publicDir = Join-Path $publicRoot 'CLDESH'
+$publicDir = if ($PublicIconDir) { $PublicIconDir } else { Join-Path $publicRoot 'CLDESH' }
 New-Item -ItemType Directory -Path $publicDir -Force | Out-Null
 $shortcutIcon = Join-Path $publicDir 'dsh.ico'
 $sourceIcon = Get-Item -LiteralPath $icon
@@ -201,9 +208,8 @@ try {
   $sc.WindowStyle = 7
   $sc.Save()
   if (Test-Path -LiteralPath $lnk) {
-    $backupDir = Join-Path $env:LOCALAPPDATA 'dsh-cldesh\shortcut-backups'
-    New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
-    $backup = Join-Path $backupDir (([IO.Path]::GetFileName($lnk)) + ".bak-$(Get-Date -Format yyyyMMddHHmmss)-$([Guid]::NewGuid().ToString('N').Substring(0,6))")
+    New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null
+    $backup = Join-Path $BackupDir (([IO.Path]::GetFileName($lnk)) + ".bak-$(Get-Date -Format yyyyMMddHHmmss)-$([Guid]::NewGuid().ToString('N').Substring(0,6))")
     Copy-Item -LiteralPath $lnk -Destination $backup -Force
     try {
       [IO.File]::Replace($tempLnk, $lnk, $null, $true)

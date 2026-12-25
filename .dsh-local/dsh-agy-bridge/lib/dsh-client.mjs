@@ -24,7 +24,7 @@ export const DEFAULT_HISTORY_MAX_PAGES = 64;
 /** @typedef {{ base?: string, env?: Record<string, string | undefined>, token?: string, logFiles?: string[], fetchImpl?: typeof globalThis.fetch, timeoutMs?: number, descriptorStore?: AccessDescriptorStore, retryDelays?: readonly number[] }} DshClientOptions */
 /** @typedef {{ logsOnly?: boolean }} LoginOptions */
 /** @typedef {{ refresh?: boolean, expectedCookie?: string }} AuthenticationOptions */
-/** @typedef {{ retry?: boolean, signal?: AbortSignal, rawPayload?: boolean }} CallOptions */
+/** @typedef {{ retry?: boolean, signal?: AbortSignal, rawPayload?: boolean, timeoutMs?: number, resend?: boolean }} CallOptions `resend: false`: no repetir en otro origen un pedido que DSH pudo recibir */
 /** @typedef {{ kind: 'session', sessionId: string } | { kind: 'subagent', parentSessionId: string, childSessionId: string, mode: string }} NativeAddress */
 /** @typedef {{ maxMessages?: number, requestId?: string, address?: NativeAddress, signal?: AbortSignal, timeoutMs?: number, maxPages?: number }} EventsOptions */
 /** @typedef {{ workspaceId?: string, sessionId?: string }} CreateSessionOptions */
@@ -32,7 +32,7 @@ export const DEFAULT_HISTORY_MAX_PAGES = 64;
 
 export function defaultLogFiles(env = process.env) {
   if (!env.LOCALAPPDATA) return [];
-  return ['dsh-cldesh', 'dsh-web-next', 'dsh-web'].flatMap((dir) =>
+  return ['dsh-web-next', 'dsh-web'].flatMap((dir) =>
     ['dsh.log', 'dsh.err.log'].map((file) => path.join(env.LOCALAPPDATA, dir, file)));
 }
 
@@ -89,10 +89,12 @@ function safeDetail(value) {
 }
 
 export class DshError extends Error {
-  constructor(message, code) {
+  /** `unsent`: DSH no llegó a recibir el pedido (conexión rechazada o login sin respuesta). */
+  constructor(message, code, { unsent = false } = {}) {
     super(message);
     this.name = 'DshError';
     this.code = code;
+    this.unsent = unsent;
   }
 }
 
@@ -112,7 +114,7 @@ function waitForSignal(promise, signal) {
 /** Espera creciente entre reintentos de lectura cuando DSH no responde (≈3,5 s en total). */
 export const DEFAULT_RETRY_DELAYS_MS = Object.freeze([250, 1000, 2250]);
 /** Métodos sin efectos: repetirlos tras un corte no cambia nada en DSH. */
-export const READ_ONLY_METHODS = new Set(['session/page', 'session/list', 'session/projections', 'session/modelCatalog', 'subagents/list', 'dsh-subagent-routing/catalog', 'codex-subscription/status', 'codex-subscription/usage/accounts']);
+export const READ_ONLY_METHODS = new Set(['session/page', 'session/list', 'session/projections', 'models/catalog', 'subagents/list', 'commands/list', 'skills/list', 'dsh-subagent-routing/catalog', 'codex-subscription/status', 'codex-subscription/usage/accounts']);
 
 function abortableDelay(ms, signal) {
   if (signal?.aborted) return Promise.reject(signal.reason);
@@ -148,7 +150,8 @@ export function createDshClient({
   // must not receive credentials discovered implicitly from the real profile.
   /** @type {AccessDescriptorStore} */
   const accessDescriptors = descriptorStore ?? (fetchImpl === nativeFetch ? createAccessDescriptorStore() : { tokens: () => [] });
-  let currentUrl = parseLocalUrl(explicitBase ? base : resolveDshBase({ env, store: accessDescriptors }));
+  const discoveryLogs = fetchImpl === nativeFetch ? logFiles : undefined;
+  let currentUrl = parseLocalUrl(explicitBase ? base : resolveDshBase({ env, store: accessDescriptors, logFiles: discoveryLogs }));
   let origin = currentUrl.origin;
   let cookie;
   let loginPromise;
@@ -172,7 +175,7 @@ export function createDshClient({
       try {
         res = await fetchImpl(`${origin}/?token=${encodeURIComponent(t)}`, requestOptions({ redirect: 'manual' }));
       } catch {
-        throw new DshError(`DSH no responde en el puerto local configurado.`, 'offline');
+        throw new DshError(`DSH no responde en el puerto local configurado.`, 'offline', { unsent: true });
       }
       // The redirect body is never read; release the socket instead of waiting for GC.
       try { await res.body?.cancel?.(); } catch { /* nothing to release */ }
@@ -210,7 +213,7 @@ export function createDshClient({
   function rediscoverOrigin() {
     if (explicitBase) return false;
     let next;
-    try { next = resolveDshBase({ env, store: accessDescriptors }); } catch { return false; }
+    try { next = resolveDshBase({ env, store: accessDescriptors, logFiles: discoveryLogs }); } catch { return false; }
     if (typeof next !== 'string' || next === '') return false;
     let parsed;
     try { parsed = parseLocalUrl(next); } catch { return false; }
@@ -227,7 +230,8 @@ export function createDshClient({
     for (let attempt = 0; ; attempt += 1) {
       try { return await callOnce(method, args, options); }
       catch (error) {
-        if (error?.code === 'offline' && !rediscoveredInCall && rediscoverOrigin()) {
+        const repeatable = options.resend !== false || error?.code !== 'offline' || error.unsent;
+        if (repeatable && ['offline', 'no-token', 'bad-token'].includes(error?.code) && !rediscoveredInCall && rediscoverOrigin()) {
           rediscoveredInCall = true;
           continue;
         }
@@ -239,29 +243,31 @@ export function createDshClient({
   }
 
   /** @param {string} method @param {object} [args] @param {CallOptions} [options] */
-  async function callOnce(method, args = {}, { retry = true, signal, rawPayload = false } = {}) {
+  async function callOnce(method, args = {}, { retry = true, signal, rawPayload = false, timeoutMs: ownTimeoutMs } = {}) {
     signal?.throwIfAborted();
     if (!cookie) await waitForSignal(ensureLogin(), signal);
     signal?.throwIfAborted();
     const sentCookie = cookie;
+    const deadline = AbortSignal.timeout(ownTimeoutMs ?? timeoutMs);
     let res;
     try {
       res = await fetchImpl(`${origin}/api/${method}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie: sentCookie },
         body: JSON.stringify({ type: 'client-request', rpcId: randomUUID(), method, payload: rawPayload ? args : { args } }),
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
+        signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
       });
-    } catch {
+    } catch (error) {
       signal?.throwIfAborted();
-      throw new DshError(`DSH no responde en el puerto local configurado.`, 'offline');
+      if (ownTimeoutMs !== undefined && deadline.aborted) throw new DshError(`${method}: DSH no terminó en ${Math.round(ownTimeoutMs / 1000)} s.`, 'timeout');
+      throw new DshError(`DSH no responde en el puerto local configurado.`, 'offline', { unsent: error?.cause?.code === 'ECONNREFUSED' });
     }
     signal?.throwIfAborted();
     if (res.status === 401 && retry) {
       if (cookie === sentCookie) cookie = undefined;
       if (!cookie) await waitForSignal(ensureLogin({ logsOnly: true }), signal);
       signal?.throwIfAborted();
-      return callOnce(method, args, { retry: false, signal, rawPayload });
+      return callOnce(method, args, { retry: false, signal, rawPayload, timeoutMs: ownTimeoutMs });
     }
     const text = await waitForSignal(res.text(), signal);
     signal?.throwIfAborted();
@@ -349,7 +355,7 @@ export function createDshClient({
     createSession: (cwd, agentPreset, { workspaceId, sessionId } = {}) =>
       call('session/create', { request: { ...(workspaceId ? { workspaceId } : cwd ? { cwd } : {}), ...(sessionId === undefined ? {} : { sessionId }), ...(agentPreset ? { agentPreset } : {}) } }),
     listSessions: (options) => call('session/list', { _request: {} }, options),
-    modelCatalog: () => call('session/modelCatalog', {}),
+    modelCatalog: () => call('models/catalog', {}),
     subagentRoutes: () => call('dsh-subagent-routing/catalog', {}, { rawPayload: true }),
     selectModel: (sessionId, provider, model, reasoningEffort) =>
       call('session/selectModel', { request: { sessionId, provider, model, ...(reasoningEffort ? { reasoningEffort } : {}) } }),

@@ -25,6 +25,8 @@ try {
   // 0.2.x: SubagentRuntime inyecta `workingDirectory`. La sonda no lanza ningún hijo de modelo, así que alcanza
   // con la carpeta actual; el servicio real (fs + proyecciones + prompt) no aporta nada a lo que se verifica.
   ctx.provide('workingDirectory', { get: () => process.cwd(), ensure: async () => process.cwd(), resolve: () => process.cwd() });
+  // 0.3.x: SubagentRuntime también inyecta `sessionProjections` (registra sus proyecciones al montar).
+  ctx.provide('sessionProjections', { async register() { return { stateOf: () => undefined }; }, getProjections: () => undefined, getProjectionsFromCache: () => undefined });
   await mount(SubagentRuntime);
   await mount(LocalSubprocessRuntime);
   await mount(codex, { permissionMode: 'approve-for-me' });

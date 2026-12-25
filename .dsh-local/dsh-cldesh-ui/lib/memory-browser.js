@@ -23,19 +23,19 @@ export function createMemoryBrowser({ home = resolveDshHome(), now = Date.now, s
   function redeem(request) {
     const authority = request.headers.get('host');
     if (!local(authority)) return response('La vinculación solo está disponible en la máquina local.', 403);
-    if (request.headers.get('sec-fetch-site') === 'cross-site') return response('Abrí la dirección directamente en tu navegador.', 403);
+    if (request.headers.get('sec-fetch-site') === 'cross-site') return response('Abre la dirección directamente en tu navegador.', 403);
     let stamp;
     let hash;
     try {
       stamp = fs.lstatSync(file);
-      if (!stamp.isFile() || stamp.isSymbolicLink() || stamp.size > 66 || now() - stamp.mtimeMs > PAIR_MS || stamp.mtimeMs > now() + 1000) return response('No hay un código vigente. Generá uno desde la terminal local.', 410);
+      if (!stamp.isFile() || stamp.isSymbolicLink() || stamp.size > 66 || now() - stamp.mtimeMs > PAIR_MS || stamp.mtimeMs > now() + 1000) return response('No hay un código vigente. Genera uno desde la terminal local.', 410);
       hash = fs.readFileSync(file, 'utf8').trim();
     } catch (error) {
-      return response(error.code === 'ENOENT' ? 'No hay un código vigente. Generá uno desde la terminal local.' : 'No se pudo abrir el código local.', error.code === 'ENOENT' ? 410 : 503);
+      return response(error.code === 'ENOENT' ? 'No hay un código vigente. Genera uno desde la terminal local.' :'No se pudo abrir el código local.', error.code === 'ENOENT' ? 410 : 503);
     }
     const basic = /^Basic ([A-Za-z0-9+/=]{1,160})$/iu.exec(request.headers.get('authorization') ?? '');
     const pair = basic && /^memoria:([a-f0-9]{64})$/u.exec(Buffer.from(basic[1], 'base64').toString('utf8'));
-    if (!pair || !equals(hash, digest(pair[1]))) return response('Usá memoria como usuario y el código local como contraseña.', 401, { 'WWW-Authenticate': 'Basic realm="Vincular memoria de CLDESH", charset="UTF-8"' });
+    if (!pair || !equals(hash, digest(pair[1]))) return response('Usa memoria como usuario y el código local como contraseña.', 401, { 'WWW-Authenticate': 'Basic realm="Vincular memoria de CLDESH", charset="UTF-8"' });
     try { fs.unlinkSync(file); } catch { return response('No pude consumir el código local. La vinculación no se activó.', 503); }
     const token = randomBytes(32).toString('hex');
     binding = { hash: digest(token), authority: authority.toLowerCase(), expires: now() + BROWSER_MS };

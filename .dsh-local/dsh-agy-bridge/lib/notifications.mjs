@@ -174,6 +174,8 @@ export async function readNewEvents(client, sessionId, afterSeq, address = { kin
   return { events: [...events.values()].sort((a, b) => a.seq - b.seq), throughSeq };
 }
 
+const foreignSession = () => Object.assign(new Error('La sesión no pertenece al proyecto observado.'), { code: 'foreign-session' });
+
 /** @param {NotificationMonitorOptions} options */
 export function createNotificationMonitor({ client, remote, cwd, journal, pollMs = 2000, inspectModels }) {
   const listeners = new Set();
@@ -398,7 +400,7 @@ export function createNotificationMonitor({ client, remote, cwd, journal, pollMs
     async address(sessionId) {
       if (!members.has(sessionId)) await syncScope();
       const value = members.get(sessionId);
-      if (!value) throw new Error('La sesión no pertenece al proyecto observado.');
+      if (!value) throw foreignSession();
       return { ...value };
     },
     pendingFor: (sessionId) => pending().filter((p) => rootFor(p.sessionId) === rootFor(sessionId)),
@@ -445,7 +447,7 @@ export function createNotificationMonitor({ client, remote, cwd, journal, pollMs
     },
     async respond({ sessionId, eventId, answer }) {
       await syncScope();
-      if (!members.has(sessionId)) throw new Error('La sesión no pertenece al proyecto observado.');
+      if (!members.has(sessionId)) throw foreignSession();
       const item = pending().find((p) => p.eventId === eventId && (p.sessionId ?? p.agentId) === sessionId);
       if (!item) throw new Error('La pregunta ya no está pendiente; no se envió otra respuesta.');
       return remote.respond({ sessionId, eventId, value: answer });

@@ -133,8 +133,7 @@ export function lastSeen(entry) {
 }
 
 function sortRecent(entries) {
-  // Dos carencias del mismo milisegundo se ordenaban por el sufijo aleatorio del id, así que «la más
-  // reciente» cambiaba entre corridas. El desempate ahora es por posición: la última registrada primero.
+  // Mismo milisegundo: desempata la posición (la última registrada primero); el sufijo del id es aleatorio.
   const indexed = entries.map((entry, index) => ({ entry, index }));
   indexed.sort((a, b) => lastSeen(b.entry) - lastSeen(a.entry) || b.index - a.index);
   return indexed.map((item) => item.entry);
@@ -291,9 +290,13 @@ export function createToolGapStore(options = {}) {
     const key = normalizeSummary(entry.summary);
     const tool = entry.tool ?? '';
     const reference = now();
+    // La procedencia forma parte del duplicado: una carencia igual en otra sesión, agente o
+    // modelo no es la misma entrada y no debe perder su alcance al fusionarse.
+    const provenance = [entry.sessionId ?? '', entry.agentId ?? '', entry.model ?? ''].join('\u0000');
     return entries.find((candidate) => candidate.id !== entry.id
       && candidate.kind === entry.kind
       && (candidate.tool ?? '') === tool
+      && [candidate.sessionId ?? '', candidate.agentId ?? '', candidate.model ?? ''].join('\u0000') === provenance
       && normalizeSummary(candidate.summary) === key
       && reference - lastSeen(candidate) <= DEDUPE_WINDOW_MS);
   }

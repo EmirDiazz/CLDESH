@@ -15,6 +15,9 @@
     "./subagent": "./lib/subagent.js",
     "./title": "./lib/title.js",
     "./deferred": "./lib/deferred.js",
+    "./deferred-mcp": "./lib/deferred-mcp.js",
+    "./mcp-status": "./lib/mcp-status.js",
+    "./config-editor-cache": "./lib/config-editor-cache.js",
     "./compaction": "./lib/compaction.js",
     "./jobs": "./lib/jobs.js",
     "./gaps": "./lib/tool-gaps-panel.js",
@@ -41,15 +44,15 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.2",
-    "@deepseek-ai/dsh-tools": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-tool-fs-search": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-tool-pwsh": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-tool-pwsh-persistent": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-tool-web": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-tool-fs": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-tool-subagent": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-llm": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-timeout": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-compaction-basic": "0.2.1-rc.5"
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-tool-fs-search": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-tool-pwsh": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-tool-pwsh-persistent": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-tool-web": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-tool-fs": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-tool-subagent": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-timeout": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-compaction-basic": "0.3.0-rc.2"
   }
 }

@@ -11,6 +11,7 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { stopChild, waitForClose } from '../../dsh-external-agents/lib/child-io.js';
 
 const MAX_LOG_LINE = 64 * 1024;
 
@@ -60,6 +61,7 @@ export class OpencodeServer {
     this.fetchImpl = fetchImpl;
     this.closed = false;
     this.failed = false;
+    this.stopping = undefined;
   }
 
   static async start({ command, workDir, env = process.env, timeoutMs = 30_000, spawnImpl = nodeSpawn, log } = {}) {
@@ -110,10 +112,8 @@ export class OpencodeServer {
       }
       attempts.push(started.reason);
       child.kill?.();
-      // Un puerto ocupado se resuelve con otro intento. La prueba vieja miraba el motivo, pero el texto
-      // del hijo («EADDRINUSE») nunca llega al motivo: va al banner. Un hijo que sale con código distinto
-      // de cero en el primer intento también merece el segundo, así que se reintenta salvo que el
-      // binario no exista (eso no cambia entre intentos).
+      // Un puerto ocupado se resuelve con otro intento, pero «EADDRINUSE» va al banner y no llega al
+      // motivo: se reintenta siempre salvo que el binario no exista (eso no cambia entre intentos).
       const fatal = /no se encontró|ENOENT|spawn .* ENOENT|no está instalado/iu.test(started.reason);
       if (fatal) break;
     }
@@ -227,9 +227,23 @@ export class OpencodeServer {
   }
 
   stop() {
-    if (this.closed) return;
+    if (this.closed) return this.stopping ?? Promise.resolve({ method: 'none', tree: false, closed: true });
     this.closed = true;
-    try { this.child?.kill?.(); } catch { /* ya terminó */ }
+    const child = this.child;
+    const exited = () => !child
+      || (child.exitCode !== null && child.exitCode !== undefined)
+      || (child.signalCode !== null && child.signalCode !== undefined);
+    if (exited() || typeof child.kill !== 'function' || typeof child.once !== 'function') {
+      try { child?.kill?.(); } catch { /* ya terminó */ }
+      return Promise.resolve({ method: 'kill', tree: false, closed: true });
+    }
+    this.stopping = (async () => {
+      const result = await stopChild(child, { graceMs: 0, timeoutMs: 2000 })
+        .catch(error => ({ method: 'kill', tree: false, error }));
+      const closed = await waitForClose(child, 2000, () => child.exitCode !== null || child.signalCode !== null);
+      return { ...result, closed };
+    })();
+    return this.stopping;
   }
 }
 

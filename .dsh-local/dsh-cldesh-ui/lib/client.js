@@ -15,12 +15,229 @@ window.__ModuleLoader__.load({
 
     // Constantes y textos
     const PKG = "dsh-cldesh-ui";
-    const ACCENT = "#D97757";
-    const ACCENT_HOVER = "#C6613F";
-    // Nombre propio (no el de otro producto). El símbolo ✻ lo eligió la persona usuaria.
+    // El color lo elige la persona (Ajustes → Aspecto); los valores salen de lib/look.js.
+    const ACCENT = "var(--cldesh-accent)";
+    const ACCENT_SOLID = "var(--cldesh-accent-solid)";
+    const ACCENT_SOLID_HOVER = "var(--cldesh-accent-hover)";
+    const ACCENT_TEXT = "var(--cldesh-accent-text)";
+    // Nombre propio (no el de otro producto).
     const TITLE_SUFFIX = " · CLDESH";
     const PRODUCT_NAME = "CLDESH";
-    const BRAND_GLYPH = "✻";
+    // BEGIN:logo (scripts/build-logo.mjs, desde lib/logo.js: no editar a mano)
+    const LOGO = {
+      "still": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'></path></g><circle cx='12' cy='12' r='2.15' fill='currentColor'></circle>",
+      "intro": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 10.1C17.2 -0.9 6.8 -0.9 12 10.1;M12 10.1C17.2 -0.9 6.8 -0.9 12 10.1;M11.92 4C11.98 4 12.02 4 12.08 4;M11.92 4C11.98 4 12.02 4 12.08 4;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M16.03 5.78C12.76 3.14 8.02 3.47 5.15 6.54;M16.03 5.78C12.76 3.14 8.02 3.47 5.15 6.54;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.1;0.24;0.36;0.46;0.6;0.72;0.8;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M10.35 11.05C3.42 1.05 -1.78 10.05 10.35 11.05;M10.35 11.05C3.42 1.05 -1.78 10.05 10.35 11.05;M5.03 8.07C5.06 8.02 5.08 7.98 5.11 7.93;M4 12.08C4 12.02 4 11.98 4 11.92;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46;M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.1;0.24;0.36;0.46;0.6;0.72;0.8;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 13.9C6.8 24.9 17.2 24.9 12 13.9;M12 13.9C6.8 24.9 17.2 24.9 12 13.9;M12.08 20C12.02 20 11.98 20 11.92 20;M12.08 20C12.02 20 11.98 20 11.92 20;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M5.15 17.46C8.02 20.53 12.76 20.86 16.03 18.22;M5.15 17.46C8.02 20.53 12.76 20.86 16.03 18.22;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.1;0.24;0.36;0.46;0.6;0.72;0.8;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M13.65 11.05C25.78 10.05 20.58 1.05 13.65 11.05;M13.65 11.05C25.78 10.05 20.58 1.05 13.65 11.05;M18.89 7.93C18.92 7.98 18.94 8.02 18.97 8.07;M20 11.92C20 11.98 20 12.02 20 12.08;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4;M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.1;0.24;0.36;0.46;0.6;0.72;0.8;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' opacity='0'><animate attributeName='d' values='M10.35 12.95C-1.78 13.95 3.42 22.95 10.35 12.95;M10.35 12.95C-1.78 13.95 3.42 22.95 10.35 12.95;M5.11 16.07C5.08 16.02 5.06 15.98 5.03 15.93;M4 12.08C4 12.02 4 11.98 4 11.92;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46;M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.1;0.24;0.36;0.46;0.6;0.72;0.8;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/><animate attributeName='opacity' values='1;0' keyTimes='0;0.36' calcMode='discrete' dur='2.4s' fill='freeze'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12' opacity='0'><animate attributeName='d' values='M13.65 12.95C20.58 22.95 25.78 13.95 13.65 12.95;M13.65 12.95C20.58 22.95 25.78 13.95 13.65 12.95;M18.97 15.93C18.94 15.98 18.92 16.02 18.89 16.07;M20 11.92C20 11.98 20 12.02 20 12.08;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4;M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.1;0.24;0.36;0.46;0.6;0.72;0.8;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/><animate attributeName='opacity' values='1;0' keyTimes='0;0.36' calcMode='discrete' dur='2.4s' fill='freeze'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;-360 12 12;-360 12 12;0 12 12;0 12 12' keyTimes='0;0.14;0.6;0.72;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/><animate attributeName='stroke-width' values='1.5;1.5;3.7;3.3;3.3;3.7;1.5;1.5' keyTimes='0;0.1;0.24;0.6;0.72;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/><animate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.24;0.88' calcMode='discrete' dur='2.4s' fill='freeze'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='0.6;0.6;2.7;0;0;2.7;2.15' keyTimes='0;0.1;0.26;0.54;0.74;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.4s' fill='freeze'/></circle>"
+    };
+    function randomLogo(loaders, { random = Math.random, plays = 12, intro } = {}) {
+      // El nombre es propio de cada serie: en una página, dos <svg> con el mismo id se sincronizarían entre sí.
+      const clock = `z${Math.floor(random() * 1e9).toString(36)}`;
+      const two = (value) => Number(value.toFixed(2));
+      let at = 0;
+      let last;
+      let groups = '';
+      for (let i = 0; i < plays; i += 1) {
+        const options = loaders.length > 1 ? loaders.filter((loader) => loader !== last) : loaders;
+        last = options[Math.floor(random() * options.length)];
+        const pace = 0.85 + random() * 0.4;
+        const seconds = two(last.seconds * pace);
+        const begin = `begin='${clock}.begin+${two(at)}s'`;
+        const body = last.body.replace(/dur='([\d.]+)s' repeatCount='indefinite'/g, `dur='${seconds}s' ${begin}`);
+        const quarter = Math.floor(random() * 4) * 90;
+        const mirror = random() < 0.5 ? 'translate(24 0) scale(-1 1) ' : '';
+        const place = last.upright ? '' : ` transform='${mirror}rotate(${quarter} 12 12)'`;
+        groups += `<g display='none'${place}><set attributeName='display' to='inline' ${begin} dur='${seconds}s'/>${body}</g>`;
+        at += seconds;
+      }
+      const seconds = two(at);
+      const start = intro ? intro.seconds : 0;
+      const opening = intro ? `<g>${intro.body}<set attributeName='display' to='none' begin='${start}s' fill='freeze'/></g>` : '';
+      return { body: `${opening}<g><animate id='${clock}' attributeName='opacity' values='1;1' begin='${start}s;${clock}.end' dur='${seconds}s'/>${groups}</g>`, seconds: two(start + seconds) };
+    }
+    const LOOK = {
+      "accents": {
+        "verde": {
+          "name": "Verde",
+          "solid": "#1F6B42"
+        },
+        "cobre": {
+          "name": "Cobre",
+          "solid": "#8C4A1C"
+        },
+        "ciruela": {
+          "name": "Ciruela",
+          "solid": "#7E3A6C"
+        },
+        "grafito": {
+          "name": "Grafito",
+          "solid": "#3D3D3A"
+        }
+      },
+      "accent": "verde",
+      "loaders": {
+        "auto": {
+          "name": "Al azar",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' stroke-width='1.5'/><path d='M4 12.08C4 12.02 4 11.98 4 11.92' stroke-width='3.7'/><path d='M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13' stroke-width='3.3' fill='none'/><path d='M16.3 12C21.5 15.9 21.5 8.1 16.3 12' stroke-width='1.5'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'/>"
+        },
+        "tarea": {
+          "name": "Según la tarea"
+        },
+        "orbita": {
+          "name": "Órbita",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;-360 12 12;-360 12 12' keyTimes='0;0.12;0.88;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;3.7;3.3;3.7;1.5;1.5' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/><animate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.22;0.74' calcMode='discrete' dur='1.3s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;1.5;1.5;2.7;2.15' keyTimes='0;0.3;0.7;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='none' stroke='currentColor' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'><path d='M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87'/><path d='M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86'/><path d='M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13'/><path d='M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14'/></g><circle cx='12' cy='12' r='1.5' fill='currentColor'/>",
+          "seconds": 1.3,
+          "upright": false
+        },
+        "letra": {
+          "name": "Letra C",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M16.03 5.78C12.76 3.14 8.02 3.47 5.15 6.54;M16.03 5.78C12.76 3.14 8.02 3.47 5.15 6.54;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.1;0.22;0.34;0.5;0.66;0.78;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46;M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.1;0.22;0.34;0.5;0.66;0.78;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M5.15 17.46C8.02 20.53 12.76 20.86 16.03 18.22;M5.15 17.46C8.02 20.53 12.76 20.86 16.03 18.22;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.1;0.22;0.34;0.5;0.66;0.78;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4;M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.1;0.22;0.34;0.5;0.66;0.78;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;-360 12 12;-360 12 12;0 12 12;0 12 12' keyTimes='0;0.18;0.5;0.66;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;1.5;3.7;3.3;3.3;3.7;1.5;1.5' keyTimes='0;0.1;0.22;0.5;0.66;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/><animate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.22;0.87' calcMode='discrete' dur='3.2s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;2.15;2.7;0;0;2.7;2.15' keyTimes='0;0.1;0.24;0.44;0.7;0.88;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='none' stroke='currentColor' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'><path d='M16.03 5.78C12.76 3.14 8.02 3.47 5.15 6.54'/><path d='M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46'/><path d='M5.15 17.46C8.02 20.53 12.76 20.86 16.03 18.22'/><path d='M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4'/></g><circle cx='12' cy='12' r='0' fill='currentColor'/>",
+          "seconds": 3.2,
+          "upright": true
+        },
+        "relevo": {
+          "name": "Relevo",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.16;0.34;0.4;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;3.7;1.5;1.5;1.5' keyTimes='0;0.16;0.34;0.4;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.6;0.76;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;1.5;3.7;1.5;1.5' keyTimes='0;0.6;0.76;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.4;0.56;0.74;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;1.5;3.7;1.5;1.5;1.5' keyTimes='0;0.4;0.56;0.74;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.2;0.36;0.54;0.6;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;1.5;3.7;1.5;1.5;1.5' keyTimes='0;0.2;0.36;0.54;0.6;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></path></g><circle cx='12' cy='12' r='2.15' fill='currentColor'></circle>",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'/><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'/><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'/><path d='M20 11.92C20 11.98 20 12.02 20 12.08' stroke-width='3.7'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'/>",
+          "seconds": 1.6,
+          "upright": false
+        },
+        "latido": {
+          "name": "Latido",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12 17.3C7.8 25 16.2 25 12 17.3;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M17.3 12C25 16.2 25 7.8 17.3 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/></path></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;1.5;3;1.8;2.7;2.15;2.15' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 7.7C15.9 2.5 8.1 2.5 12 7.7'/><path d='M7.7 12C2.5 8.1 2.5 15.9 7.7 12'/><path d='M12 16.3C8.1 21.5 15.9 21.5 12 16.3'/><path d='M16.3 12C21.5 15.9 21.5 8.1 16.3 12'/></g><circle cx='12' cy='12' r='3' fill='currentColor'/>",
+          "seconds": 1.5,
+          "upright": false
+        },
+        "molino": {
+          "name": "Molino",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.45;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.45;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.45;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.45;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;90 12 12;90 12 12' keyTimes='0;0.08;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'></circle>",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' transform='rotate(45 12 12)'><path d='M12 6.7C16.2 -1 7.8 -1 12 6.7'/><path d='M6.7 12C-1 7.8 -1 16.2 6.7 12'/><path d='M12 17.3C7.8 25 16.2 25 12 17.3'/><path d='M17.3 12C25 16.2 25 7.8 17.3 12'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'/>",
+          "seconds": 1.1,
+          "upright": false
+        },
+        "cruce": {
+          "name": "Cruce",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.08;0.26;0.68;0.86;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.08;0.26;0.68;0.86;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.08;0.26;0.68;0.86;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.08;0.26;0.68;0.86;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><animate attributeName='stroke-width' values='1.5;1.5;3.7;3.7;1.5;1.5' keyTimes='0;0.08;0.26;0.68;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;1.5;3.4;1.5;2.15;2.15' keyTimes='0;0.26;0.47;0.68;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='3.7' stroke-linecap='round' stroke-linejoin='round'><path d='M11.92 4C11.98 4 12.02 4 12.08 4'/><path d='M4 12.08C4 12.02 4 11.98 4 11.92'/><path d='M12.08 20C12.02 20 11.98 20 11.92 20'/><path d='M20 11.92C20 11.98 20 12.02 20 12.08'/></g><circle cx='12' cy='12' r='3.4' fill='currentColor'/>",
+          "seconds": 1.7,
+          "upright": false
+        },
+        "espiral": {
+          "name": "Espiral",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.39 7.64C13.22 7.38 15.01 8.3 15.88 9.93;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M7.64 12.61C7.38 10.78 8.3 8.99 9.93 8.12;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.61 16.36C10.78 16.62 8.99 15.7 8.12 14.07;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M16.36 11.39C16.62 13.22 15.7 15.01 14.07 15.88;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;270 12 12;540 12 12;540 12 12' keyTimes='0;0.1;0.54;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;3.7;3.3;2.4;3.3;3.7;1.5;1.5' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/><animate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.16;0.88' calcMode='discrete' dur='1.9s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;1.5;0.6;1.5;2.15' keyTimes='0;0.3;0.54;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M11.39 7.64C13.22 7.38 15.01 8.3 15.88 9.93'/><path d='M7.64 12.61C7.38 10.78 8.3 8.99 9.93 8.12'/><path d='M12.61 16.36C10.78 16.62 8.99 15.7 8.12 14.07'/><path d='M16.36 11.39C16.62 13.22 15.7 15.01 14.07 15.88'/></g><circle cx='12' cy='12' r='0.6' fill='currentColor'/>",
+          "seconds": 1.9,
+          "upright": false
+        },
+        "marco": {
+          "name": "Marco",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M7 4C10.33 4 13.67 4 17 4;M7 4C10.33 4 13.67 4 17 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 17C4 13.67 4 10.33 4 7;M4 17C4 13.67 4 10.33 4 7;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M17 20C13.67 20 10.33 20 7 20;M17 20C13.67 20 10.33 20 7 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 7C20 10.33 20 13.67 20 17;M20 7C20 10.33 20 13.67 20 17;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;90 12 12;90 12 12' keyTimes='0;0.32;0.68;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;1.5;3.3;3.3;1.5;1.5' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;3.2;2.4;3.2;2.15' keyTimes='0;0.3;0.5;0.7;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='none' stroke='currentColor' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'><path d='M7 4C10.33 4 13.67 4 17 4'/><path d='M4 17C4 13.67 4 10.33 4 7'/><path d='M17 20C13.67 20 10.33 20 7 20'/><path d='M20 7C20 10.33 20 13.67 20 17'/></g><circle cx='12' cy='12' r='3.2' fill='currentColor'/>",
+          "seconds": 1.8,
+          "upright": false
+        },
+        "rombo": {
+          "name": "Rombo",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M13.6 4.4C15.6 6.4 17.6 8.4 19.6 10.4;M13.6 4.4C15.6 6.4 17.6 8.4 19.6 10.4;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M4.4 10.4C6.4 8.4 8.4 6.4 10.4 4.4;M4.4 10.4C6.4 8.4 8.4 6.4 10.4 4.4;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M10.4 19.6C8.4 17.6 6.4 15.6 4.4 13.6;M10.4 19.6C8.4 17.6 6.4 15.6 4.4 13.6;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M19.6 13.6C17.6 15.6 15.6 17.6 13.6 19.6;M19.6 13.6C17.6 15.6 15.6 17.6 13.6 19.6;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;-180 12 12;-180 12 12' keyTimes='0;0.4;0.68;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;1.5;3.7;3.3;3.3;3.7;1.5;1.5' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;0;0;2.7;2.15' keyTimes='0;0.44;0.64;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='none' stroke='currentColor' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'><path d='M13.6 4.4C15.6 6.4 17.6 8.4 19.6 10.4'/><path d='M4.4 10.4C6.4 8.4 8.4 6.4 10.4 4.4'/><path d='M10.4 19.6C8.4 17.6 6.4 15.6 4.4 13.6'/><path d='M19.6 13.6C17.6 15.6 15.6 17.6 13.6 19.6'/></g><circle cx='12' cy='12' r='0' fill='currentColor'/>",
+          "seconds": 1.8,
+          "upright": false
+        },
+        "anillo": {
+          "name": "Anillo",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M6.34 6.34C9.46 3.22 14.54 3.22 17.66 6.34;M6.34 6.34C9.46 3.22 14.54 3.22 17.66 6.34;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M6.34 17.66C3.22 14.54 3.22 9.46 6.34 6.34;M6.34 17.66C3.22 14.54 3.22 9.46 6.34 6.34;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M17.66 17.66C14.54 20.78 9.46 20.78 6.34 17.66;M17.66 17.66C14.54 20.78 9.46 20.78 6.34 17.66;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M17.66 6.34C20.78 9.46 20.78 14.54 17.66 17.66;M17.66 6.34C20.78 9.46 20.78 14.54 17.66 17.66;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;180 12 12;180 12 12' keyTimes='0;0.16;0.84;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;3.7;2.4;2.4;3.7;1.5;1.5' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/><animate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.18;0.82' calcMode='discrete' dur='1.7s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;3.6;3.6;1.6;2.15' keyTimes='0;0.46;0.58;0.82;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6.34 6.34C9.46 3.22 14.54 3.22 17.66 6.34'/><path d='M6.34 17.66C3.22 14.54 3.22 9.46 6.34 6.34'/><path d='M17.66 17.66C14.54 20.78 9.46 20.78 6.34 17.66'/><path d='M17.66 6.34C20.78 9.46 20.78 14.54 17.66 17.66'/></g><circle cx='12' cy='12' r='3.6' fill='currentColor'/>",
+          "seconds": 1.7,
+          "upright": false
+        },
+        "flor": {
+          "name": "Flor",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M12 8.6C20.6 -0.8 3.4 -0.8 12 8.6;M12 8.6C20.6 -0.8 3.4 -0.8 12 8.6;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.14;0.46;0.6;0.84;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M8.6 12C-0.8 3.4 -0.8 20.6 8.6 12;M8.6 12C-0.8 3.4 -0.8 20.6 8.6 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.14;0.46;0.6;0.84;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12 15.4C3.4 24.8 20.6 24.8 12 15.4;M12 15.4C3.4 24.8 20.6 24.8 12 15.4;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.14;0.46;0.6;0.84;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M15.4 12C24.8 20.6 24.8 3.4 15.4 12;M15.4 12C24.8 20.6 24.8 3.4 15.4 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.14;0.46;0.6;0.84;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;45 12 12;90 12 12;90 12 12' keyTimes='0;0.14;0.5;0.84;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;1.4;1.4;1.4;2.15' keyTimes='0;0.14;0.46;0.84;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' transform='rotate(45 12 12)'><path d='M12 8.6C20.6 -0.8 3.4 -0.8 12 8.6'/><path d='M8.6 12C-0.8 3.4 -0.8 20.6 8.6 12'/><path d='M12 15.4C3.4 24.8 20.6 24.8 12 15.4'/><path d='M15.4 12C24.8 20.6 24.8 3.4 15.4 12'/></g><circle cx='12' cy='12' r='1.4' fill='currentColor'/>",
+          "seconds": 1.8,
+          "upright": false
+        },
+        "estallido": {
+          "name": "Estallido",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M11.88 0.6C11.96 0.6 12.04 0.6 12.12 0.6;M11.99 10.8C12 10.8 12 10.8 12.01 10.8;M11.99 10.8C12 10.8 12 10.8 12.01 10.8;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M0.6 12.12C0.6 12.04 0.6 11.96 0.6 11.88;M10.8 12.01C10.8 12 10.8 12 10.8 11.99;M10.8 12.01C10.8 12 10.8 12 10.8 11.99;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12.12 23.4C12.04 23.4 11.96 23.4 11.88 23.4;M12.01 13.2C12 13.2 12 13.2 11.99 13.2;M12.01 13.2C12 13.2 12 13.2 11.99 13.2;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M23.4 11.88C23.4 11.96 23.4 12.04 23.4 12.12;M13.2 11.99C13.2 12 13.2 12 13.2 12.01;M13.2 11.99C13.2 12 13.2 12 13.2 12.01;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;90 12 12;90 12 12' keyTimes='0;0.36;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;1.5;0;0;2;1.5;1.5' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;3;2;3.4;1.8;2.15' keyTimes='0;0.1;0.34;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M11.88 0.6C11.96 0.6 12.04 0.6 12.12 0.6'/><path d='M0.6 12.12C0.6 12.04 0.6 11.96 0.6 11.88'/><path d='M12.12 23.4C12.04 23.4 11.96 23.4 11.88 23.4'/><path d='M23.4 11.88C23.4 11.96 23.4 12.04 23.4 12.12'/></g><circle cx='12' cy='12' r='3.4' fill='currentColor'/>",
+          "seconds": 1.6,
+          "upright": false
+        },
+        "pendulo": {
+          "name": "Péndulo",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.2;0.5;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.2;0.5;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.2;0.5;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.2;0.5;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;-40 12 12;32 12 12;-18 12 12;8 12 12;0 12 12' keyTimes='0;0.18;0.42;0.64;0.82;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'></circle>",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' transform='rotate(-20 12 12)'><path d='M12 6.7C16.2 -1 7.8 -1 12 6.7'/><path d='M6.7 12C-1 7.8 -1 16.2 6.7 12'/><path d='M12 17.3C7.8 25 16.2 25 12 17.3'/><path d='M17.3 12C25 16.2 25 7.8 17.3 12'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'/>",
+          "seconds": 1.7,
+          "upright": false
+        },
+        "fila": {
+          "name": "Fila",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M9.29 12C9.32 12 9.34 12 9.37 12;M9.29 12C9.32 12 9.34 12 9.37 12;M9.29 7.5C9.32 7.5 9.34 7.5 9.37 7.5;M9.29 12C9.32 12 9.34 12 9.37 12;M9.29 12C9.32 12 9.34 12 9.37 12;M9.29 12C9.32 12 9.34 12 9.37 12;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.06;0.22;0.32;0.42;0.52;0.62;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M3.96 12C3.99 12 4.01 12 4.04 12;M3.96 7.5C3.99 7.5 4.01 7.5 4.04 7.5;M3.96 12C3.99 12 4.01 12 4.04 12;M3.96 12C3.99 12 4.01 12 4.04 12;M3.96 12C3.99 12 4.01 12 4.04 12;M3.96 12C3.99 12 4.01 12 4.04 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.06;0.22;0.32;0.42;0.52;0.62;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M14.63 12C14.66 12 14.68 12 14.71 12;M14.63 12C14.66 12 14.68 12 14.71 12;M14.63 12C14.66 12 14.68 12 14.71 12;M14.63 7.5C14.66 7.5 14.68 7.5 14.71 7.5;M14.63 12C14.66 12 14.68 12 14.71 12;M14.63 12C14.66 12 14.68 12 14.71 12;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.06;0.22;0.32;0.42;0.52;0.62;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M19.96 12C19.99 12 20.01 12 20.04 12;M19.96 12C19.99 12 20.01 12 20.04 12;M19.96 12C19.99 12 20.01 12 20.04 12;M19.96 12C19.99 12 20.01 12 20.04 12;M19.96 7.5C19.99 7.5 20.01 7.5 20.04 7.5;M19.96 12C19.99 12 20.01 12 20.04 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.06;0.22;0.32;0.42;0.52;0.62;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></path><animate attributeName='stroke-width' values='1.5;1.5;3.7;3.7;1.5;1.5' keyTimes='0;0.06;0.22;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;0;0;2.7;2.15' keyTimes='0;0.18;0.76;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='currentColor' stroke='currentColor' stroke-width='3.7' stroke-linecap='round' stroke-linejoin='round'><path d='M9.29 7.5C9.32 7.5 9.34 7.5 9.37 7.5'/><path d='M3.96 12C3.99 12 4.01 12 4.04 12'/><path d='M14.63 12C14.66 12 14.68 12 14.71 12'/><path d='M19.96 12C19.99 12 20.01 12 20.04 12'/></g><circle cx='12' cy='12' r='0' fill='currentColor'/>",
+          "seconds": 2.2,
+          "upright": true
+        },
+        "barras": {
+          "name": "Barras",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M9.29 12C9.32 12 9.34 12 9.37 12;M9.33 18.5C9.33 14.17 9.33 9.83 9.33 5.5;M9.33 15C9.33 13 9.33 11 9.33 9;M9.33 19.5C9.33 14.5 9.33 9.5 9.33 4.5;M9.33 18.5C9.33 14.17 9.33 9.83 9.33 5.5;M9.29 12C9.32 12 9.34 12 9.37 12;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.06;0.2;0.34;0.46;0.58;0.7;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M3.96 12C3.99 12 4.01 12 4.04 12;M4 14.5C4 12.83 4 11.17 4 9.5;M4 19C4 14.33 4 9.67 4 5;M4 16.5C4 13.5 4 10.5 4 7.5;M4 14.5C4 12.83 4 11.17 4 9.5;M3.96 12C3.99 12 4.01 12 4.04 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.06;0.2;0.34;0.46;0.58;0.7;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M14.63 12C14.66 12 14.68 12 14.71 12;M14.67 16C14.67 13.33 14.67 10.67 14.67 8;M14.67 19.5C14.67 14.5 14.67 9.5 14.67 4.5;M14.67 14.5C14.67 12.83 14.67 11.17 14.67 9.5;M14.67 16C14.67 13.33 14.67 10.67 14.67 8;M14.63 12C14.66 12 14.68 12 14.71 12;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.06;0.2;0.34;0.46;0.58;0.7;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M19.96 12C19.99 12 20.01 12 20.04 12;M20 19.5C20 14.5 20 9.5 20 4.5;M20 14.5C20 12.83 20 11.17 20 9.5;M20 17.5C20 13.83 20 10.17 20 6.5;M20 19.5C20 14.5 20 9.5 20 4.5;M19.96 12C19.99 12 20.01 12 20.04 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.06;0.2;0.34;0.46;0.58;0.7;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/></path><animate attributeName='stroke-width' values='1.5;1.5;3.3;3.3;1.5;1.5' keyTimes='0;0.06;0.2;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;0;0;2.7;2.15' keyTimes='0;0.18;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='none' stroke='currentColor' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'><path d='M9.33 18.5C9.33 14.17 9.33 9.83 9.33 5.5'/><path d='M4 14.5C4 12.83 4 11.17 4 9.5'/><path d='M14.67 16C14.67 13.33 14.67 10.67 14.67 8'/><path d='M20 19.5C20 14.5 20 9.5 20 4.5'/></g><circle cx='12' cy='12' r='0' fill='currentColor'/>",
+          "seconds": 2.1,
+          "upright": true
+        },
+        "infinito": {
+          "name": "Infinito",
+          "body": "<g fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'><animate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M11.5 12C11.5 5.87 2.3 5.87 2.3 12;M11.5 12C11.5 5.87 2.3 5.87 2.3 12;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></path><path d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'><animate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M2.3 12C2.3 18.13 11.5 18.13 11.5 12;M2.3 12C2.3 18.13 11.5 18.13 11.5 12;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></path><path d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'><animate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M21.7 12C21.7 18.13 12.5 18.13 12.5 12;M21.7 12C21.7 18.13 12.5 18.13 12.5 12;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></path><path d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'><animate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M12.5 12C12.5 5.87 21.7 5.87 21.7 12;M12.5 12C12.5 5.87 21.7 5.87 21.7 12;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></path><animateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;180 12 12;180 12 12' keyTimes='0;0.38;0.68;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/><animate attributeName='stroke-width' values='1.5;1.5;3.7;2.6;2.6;3.7;1.5;1.5' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/><animate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.2;0.82' calcMode='discrete' dur='2.2s' repeatCount='indefinite'/></g><circle cx='12' cy='12' r='2.15' fill='currentColor'><animate attributeName='r' values='2.15;0;0;2.7;2.15' keyTimes='0;0.36;0.68;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/></circle>",
+          "pose": "<g fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M11.5 12C11.5 5.87 2.3 5.87 2.3 12'/><path d='M2.3 12C2.3 18.13 11.5 18.13 11.5 12'/><path d='M21.7 12C21.7 18.13 12.5 18.13 12.5 12'/><path d='M12.5 12C12.5 5.87 21.7 5.87 21.7 12'/></g><circle cx='12' cy='12' r='0' fill='currentColor'/>",
+          "seconds": 2.2,
+          "upright": false
+        }
+      },
+      "icons": {
+        "logo": {
+          "name": "Logo",
+          "tinted": true,
+          "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='{solid}'/><g fill='#fff' stroke='#fff' stroke-width='.8' stroke-linejoin='round'><path transform='rotate(270 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(180 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(90 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(0 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/></g><circle cx='16' cy='16' r='3' fill='#fff'/></svg>"
+        },
+        "claro": {
+          "name": "Logo claro",
+          "tinted": true,
+          "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='.5' y='.5' width='31' height='31' rx='7' fill='#FCFCFB' stroke='#D8D8D3'/><g fill='{solid}' stroke='{solid}' stroke-width='.8' stroke-linejoin='round'><path transform='rotate(270 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(180 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(90 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(0 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/></g><circle cx='16' cy='16' r='3' fill='{solid}'/></svg>"
+        },
+        "letra": {
+          "name": "Letra C",
+          "tinted": true,
+          "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='{solid}'/><g transform='translate(4 4)' color='#fff'><g fill='none' stroke='currentColor' stroke-width='3.3' stroke-linecap='round'><path d='M16.03 5.78C12.76 3.14 8.02 3.47 5.15 6.54'/><path d='M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46'/><path d='M5.15 17.46C8.02 20.53 12.76 20.86 16.03 18.22'/><path d='M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4'/></g></g></svg>"
+        },
+        "oscuro": {
+          "name": "Logo oscuro",
+          "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='#1E1E1D'/><g fill='#F7F7F5' stroke='#F7F7F5' stroke-width='.8' stroke-linejoin='round'><path transform='rotate(270 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(180 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(90 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/><path transform='rotate(0 16 16)' d='M20.4 16C32 25.6 32 6.4 20.4 16'/></g><circle cx='16' cy='16' r='3' fill='#F7F7F5'/></svg>"
+        },
+        "estrella": {
+          "name": "Marca anterior",
+          "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='.5' y='.5' width='31' height='31' rx='7' fill='#F5F5F3' stroke='#D8D8D3'/><g transform='translate(4 4)' color='#C2603F'><g fill='currentColor'><path d='M12 10.1C17.2 -0.9 6.8 -0.9 12 10.1'/><path d='M10.35 11.05C3.42 1.05 -1.78 10.05 10.35 11.05'/><path d='M12 13.9C6.8 24.9 17.2 24.9 12 13.9'/><path d='M13.65 11.05C25.78 10.05 20.58 1.05 13.65 11.05'/><path d='M10.35 12.95C-1.78 13.95 3.42 22.95 10.35 12.95'/><path d='M13.65 12.95C20.58 22.95 25.78 13.95 13.65 12.95'/></g></g></svg>"
+        },
+        "consola": {
+          "name": "Consola",
+          "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='#D97757'/><g fill='none' stroke='#fff' stroke-linecap='round' stroke-linejoin='round'><path stroke-width='3.2' d='M9 11.5L15.2 16L9 20.5'/><path stroke-width='2.5' d='M16.5 23.5H24'/></g></svg>"
+        }
+      },
+      "icon": "logo",
+      "custom": "propio",
+      "sizes": [
+        16,
+        20,
+        24,
+        32,
+        40,
+        48,
+        64,
+        128,
+        256
+      ]
+    };
+    // END:logo
     // La pestaña decía «DeepSeek Harness» hasta que apply() montaba el observador del título: se fija
     // al cargar el módulo, lo antes que puede un plugin. El original queda para restaurarlo al desmontar.
     let titleBeforeLoad;
@@ -42,7 +259,9 @@ window.__ModuleLoader__.load({
       "[data-trigger-menu]",
       // El visor es un <dialog> modal nativo (sin role): sin esto, Esc lo vería como turno a detener.
       "[data-dsh-shot-viewer]",
-      "[data-dsh-inspect-preview][open]"
+      "[data-dsh-inspect-preview][open]",
+      // La barra de selección del chat es una capa propia: Esc la cierra y no debe detener el turno.
+      "[data-dsh-quote-bar]"
     ].join(",");
     // Filas del menú "/" (fuentes command y skill). El host numera las de todas las fuentes con el mismo
     // prefijo y "@" es la fuente reference: el estilo angosto (CSS f) y el globo son solo de estas.
@@ -63,7 +282,7 @@ window.__ModuleLoader__.load({
     };
 
     const SETTINGS_NAMESPACE = "claude-ui";
-// BEGIN:locale-es (generado por scripts/build-locale-es.mjs: no editar a mano)
+// BEGIN:locale-es (generado por scripts/build-locale-es.mjs — no editar a mano)
     const SPANISH_LANGUAGE = {
       "id": "es",
       "label": "Español",
@@ -179,6 +398,7 @@ window.__ModuleLoader__.load({
         "description.browser-skill": "Navegador interno aislado de CLDESH: páginas, controles, tablas y diagnósticos.",
         "description.diagnose-windows-sandbox-acl": "Denegaciones del sandbox en Windows: revisa la ruta y sus ancestros y repara las ACL.",
         "description.loop-mejoras": "Orquesta 1 a 3 rondas de auditoría con subagentes: fallas, mejoras y pruebas.",
+        "description.modern-web-guidance": "Guías locales de Chrome sobre HTML, CSS, DOM, accesibilidad y web moderna.",
         "description.systematic-debugging": "Depuración sistemática: causa raíz, hipótesis mínima y prueba antes de corregir.",
         "description.vercel-react-best-practices": "Reglas de rendimiento en React y Next.js: cascadas, paquete, estado y render.",
         "description.sharp-edges": "Revisa APIs y configuraciones propensas a error o inseguras por defecto.",
@@ -400,8 +620,8 @@ window.__ModuleLoader__.load({
         "frequency.dailyLocal": "Todos los días a las {time}",
         "frequency.weekly": "Cada semana los {weekdays} a las {time} ({timeZone})",
         "frequency.weeklyLocal": "Cada semana los {weekdays} a las {time}",
-        "frequency.cron": "Cron {expression} ({timeZone})",
-        "frequency.cronLocal": "Cron {expression}",
+        "frequency.cron": "Personalizado ({timeZone})",
+        "frequency.cronLocal": "Personalizado",
         "frequency.cronRule": "{rule} ({timeZone})",
         "cron.list.join": ", ",
         "cron.part.join": " ",
@@ -481,7 +701,7 @@ window.__ModuleLoader__.load({
         "status.interrupted": "Interrumpido"
       },
       "settings.models": {
-        "nav": "Modelos",
+        "nav": "Modelos y proveedores",
         "title": "Modelos",
         "intro": "Introduce tus claves de API para usar modelos de los siguientes proveedores.",
         "edit": "Editar",
@@ -916,7 +1136,7 @@ window.__ModuleLoader__.load({
         "chat.loadError": "No se pudo cargar el historial: {message} ({code})",
         "chat.loadOlder": "Cargar anteriores",
         "chat.toBottom": "Volver al final",
-        "chat.deepDiving": "Buceando a fondo…",
+        "chat.deepDiving": "Trabajando…",
         "chat.turnNavigation.label": "Navegación por turnos",
         "chat.turnNavigation.jump": "Ir al turno {turn}",
         "chat.turnNavigation.jumpLoad": "Cargar e ir al turno {turn}",
@@ -1057,7 +1277,7 @@ window.__ModuleLoader__.load({
         "image.failed": "No se puede previsualizar la imagen",
         "image.dialog": "Vista previa de la imagen",
         "image.close": "Cerrar la vista previa de la imagen",
-        "chat.deepDivingFor": "Investigando a fondo durante {duration} ···",
+        "chat.deepDivingFor": "Trabajando · {duration}",
         "settings.performance.title": "Rendimiento y uso",
         "settings.performance.description": "Elige cuánta información de rendimiento y uso quieres ver",
         "settings.performance.compact": "Compacto",
@@ -1154,9 +1374,9 @@ window.__ModuleLoader__.load({
         "hero.chooseWorkspace": "Elegir espacio de trabajo",
         "session.hierarchy": "Jerarquía de sesiones",
         "todo.title": "Tareas",
-        "todo.progress.done": "{done} completadas",
-        "todo.progress.active": "{active} en curso",
-        "todo.progress.pending": "{pending} pendientes",
+        "todo.progress.done": "Hechas: {done}",
+        "todo.progress.active": "En curso: {active}",
+        "todo.progress.pending": "Pendientes: {pending}",
         "todo.rowTitle": "Actualizar la lista de tareas",
         "todo.completed": "{done}/{total} completadas",
         "command.attachmentsUnsupported": "/{command} no acepta adjuntos; quítalos primero",
@@ -1960,8 +2180,8 @@ window.__ModuleLoader__.load({
         "frequency.dailyLocal": "Todos los días a las {time}",
         "frequency.weekly": "Cada semana los {weekdays} a las {time} ({timeZone})",
         "frequency.weeklyLocal": "Cada semana los {weekdays} a las {time}",
-        "frequency.cron": "Cron {expression} ({timeZone})",
-        "frequency.cronLocal": "Cron {expression}",
+        "frequency.cron": "Personalizado ({timeZone})",
+        "frequency.cronLocal": "Personalizado",
         "frequency.cronRule": "{rule} ({timeZone})",
         "cron.list.join": ", ",
         "cron.part.join": " ",
@@ -3032,7 +3252,731 @@ window.__ModuleLoader__.load({
         "pluginAudioName": "Vista previa de audio",
         "pluginTurnOutlineName": "dsh-turn-outline Esquema de turnos",
         "pluginTurnOutlineDesc": "Pliega la sesión en turnos del usuario (entrada, pasos de herramientas y salida) y haz clic en cualquier paso para volver a su lugar exacto en la conversación; sin llamadas al LLM, solo lectura",
-        "pluginDshMemoryDeltaName": "dsh-memory-delta Memoria"
+        "pluginDshMemoryDeltaName": "dsh-memory-delta Memoria",
+        "selectionSettings": "Acciones sobre la selección",
+        "selectionEnabled": "Activar el menú de selección",
+        "selectionSettingsDesc": "Configura las acciones de selección, las instrucciones para reescribir y la traducción. Las reescrituras modifican el texto original; las inserciones solo completan borradores.",
+        "selectionAutoRun": "Ejecutar las reescrituras de inmediato",
+        "selectionAutoRunDesc": "Si está desactivado, coloca la instrucción y la selección en un borrador de chat lateral para que lo envíes tú.",
+        "selectionHumanize": "Naturalizar",
+        "selectionCustom": "Acción personalizada",
+        "selectionPrompt": "Instrucción",
+        "selectionActionName": "Nombre de la acción",
+        "selectionAddAction": "Agregar acción",
+        "selectionLanguage": "Idioma de traducción",
+        "selectionUiLanguage": "Seguir el idioma de la interfaz",
+        "selectionModel": "Modelo de traducción",
+        "selectionFollowModel": "Seguir el modelo de la conversación",
+        "selectionInsertMain": "Insertar en la conversación principal",
+        "selectionInsertSide": "Insertar en el chat lateral",
+        "selectionBack": "Atrás",
+        "selectionReset": "Restablecer el valor predeterminado",
+        "selectionOrderUp": "Subir",
+        "selectionOrderDown": "Bajar",
+        "selectionUnavailable": "Guarda primero los cambios pendientes. Los recursos de solo lectura no se pueden reescribir.",
+        "selectionLanguageHint": "Déjalo vacío para seguir la interfaz o escribe el nombre de un idioma o su código.",
+        "clueBrowserRevealUnavailable": "No se puede localizar este archivo en el árbol de archivos. Su espacio de trabajo, sesión o ruta no está disponible o no es compatible.",
+        "clueBrowserRevealRootMismatch": "No se puede localizar este archivo porque el árbol de archivos de esta sesión usa otro directorio de trabajo u otro worktree vinculado.",
+        "clueBrowserRevealQueued": "Se pidió mostrar el archivo en la sesión del espacio de trabajo. Vuelve a esa sesión para ver su árbol de archivos.",
+        "clueSelectionContinue": "Seguir escribiendo",
+        "clueSelectionTarget": "Enviar la acción a",
+        "clueSelectionTargetMain": "Conversación principal",
+        "clueSelectionTargetSide": "Conversación lateral",
+        "clueSelectionMenu": "Acciones sobre la selección",
+        "clueSelectionInsert": "Insertar la selección",
+        "clueSelectionExplain": "Explicar",
+        "clueSelectionRewrite": "Reescribir",
+        "clueSelectionExpand": "Ampliar",
+        "clueSelectionShorten": "Acortar",
+        "clueSelectionTranslate": "Traducir",
+        "clueSelectionFailed": "No se pudo iniciar la acción.",
+        "clueSelectionWriterHeld": "Otra instancia de DSH está usando esta conversación. Reintenta cuando la libere.",
+        "cluePreviewImageUnavailable": "Esta imagen no se puede previsualizar.",
+        "cluePreviewBlockUnavailable": "Este bloque no se puede previsualizar aquí.",
+        "cluePreviewStatus": "Estado",
+        "cluePrChecksSkipped": "Omitida",
+        "cluePrChecksNeutral": "Neutral",
+        "cluePrChecksCancelled": "Cancelada",
+        "cluePrChecksNone": "Sin comprobaciones",
+        "cluePrChecksPartial": "Se muestran {shown} de {total} comprobaciones",
+        "cluePrMergeBehind": "La rama debe actualizarse",
+        "cluePrMergeBlocked": "Fusión bloqueada",
+        "cluePrMergeWaiting": "Esperando comprobaciones o revisión",
+        "cluePrMergeReady": "Lista para fusionar",
+        "clueAuthPermissionDocsCommentsRead": "Leer los comentarios de documentos",
+        "clueAuthPermissionDocsCommentsWrite": "Publicar comentarios en documentos",
+        "clueAuthPermissionTasksCommentsRead": "Leer los comentarios de tareas",
+        "clueAuthPermissionTasksCommentsWrite": "Publicar comentarios y respuestas en tareas",
+        "clueAuthPermissionPeopleRead": "Resolver los nombres visibles de las personas",
+        "clueDiscussionHeading": "Comentarios y revisiones",
+        "clueDiscussionDocumentOnly": "Comentarios de todo el documento; no se incluyen los comentarios en línea.",
+        "clueDiscussionEmpty": "Aún no hay comentarios.",
+        "clueDiscussionNotCaptured": "No se capturaron comentarios en esta instantánea.",
+        "clueDiscussionUnavailable": "Los comentarios no están disponibles. Reintenta para cargarlos.",
+        "clueDiscussionMore": "Cargar más comentarios",
+        "clueDiscussionReadMore": "Seguir leyendo",
+        "clueDiscussionCursorError": "El origen repitió un cursor de página. Actualiza para continuar.",
+        "clueCommentWrite": "Escribir un comentario",
+        "clueCommentPost": "Publicar comentario",
+        "clueCommentReply": "Responder",
+        "clueCommentReplyTo": "Responder a",
+        "clueCommentQuoteReply": "Respuesta citada",
+        "clueCommentMoreReplies": "Cargar más respuestas",
+        "clueCommentResolved": "Resuelto",
+        "clueReviewApproved": "Aprobado",
+        "clueReviewChangesRequested": "Cambios solicitados",
+        "clueReviewCommented": "Revisado con comentarios",
+        "clueReviewDismissed": "Revisión descartada",
+        "clueReviewPending": "Revisión pendiente",
+        "clueBodyVersionChanged": "El documento cambió durante la lectura. Actualiza antes de continuar.",
+        "clueBodyContinuationUnsupported": "Este contenido no se puede combinar de forma segura. Abre el origen original.",
+        "clueDetailActions": "Acciones del recurso",
+        "clueBrowserScopeUp": "Subir un nivel",
+        "clueBrowserEnterFolder": "Abrir carpeta",
+        "clueBrowserRevealTree": "Mostrar en el árbol de archivos",
+        "windowDock": "Volver a la barra lateral",
+        "windowFloat": "Abrir como ventana flotante",
+        "windowFloatingHint": "Este contenido está abierto en una ventana flotante.",
+        "editorFileNotFound": "Archivo no encontrado: {path}",
+        "editorMarkdownPathHint": "Markdown pudo haber consumido una barra invertida en esta ruta de Windows. Prueba con barras normales o pon la ruta en un bloque de código.",
+        "editorPathRepairSearching": "Comprobando posibles rutas de Windows…",
+        "editorPathRepairNone": "No se encontró una ruta coincidente única. Revisa la ruta y vuelve a intentarlo.",
+        "editorPathRepairChoices": "Se encontraron varias rutas posibles. Elige la ruta correcta:",
+        "editorPathRepairFailed": "No se pudieron comprobar las rutas corregidas: {message}",
+        "editorCopyPath": "Copiar la ruta",
+        "editorOpenInFileManager": "Abrir en el explorador de archivos",
+        "editorCopyPathFailed": "No se pudo copiar la ruta",
+        "editorRevealPathFailed": "No se pudo abrir esta ruta en el explorador de archivos",
+        "windowMaximize": "Maximizar",
+        "windowRestore": "Restaurar",
+        "windowBack": "Atrás",
+        "windowSaving": "Guardando…",
+        "windowUnknownFormat": "Este formato no se puede previsualizar",
+        "windowUnknownFormatHint": "No hay ningún visor registrado para este formato; los datos sin procesar se muestran en modo de solo lectura.",
+        "windowReadOnly": "Solo lectura",
+        "draftRestoreConfirm": "Se encontró un borrador sin guardar. ¿Restaurarlo? (Cancelar lo descarta.)",
+        "switchUnsavedConfirm": "Este archivo tiene cambios sin guardar. Cambiar de archivo los descartará. ¿Continuar?",
+        "previewLongLineNotice": "El archivo tiene una línea muy larga ({size}): vista previa solo por páginas",
+        "initRepo": "Inicializar repositorio Git",
+        "graphAuto": "Automático",
+        "graphBranchSearch": "Filtrar ramas",
+        "graphSelectedCount": "{count} seleccionados",
+        "confirm": "Confirmar",
+        "commitFiles": "{count} archivos",
+        "commitFilesMore": "{count} archivos más",
+        "commitFileDeleted": "Este archivo se eliminó en este commit",
+        "commitFileBinary": "Archivo binario: sin vista previa de texto",
+        "quoteChip": "Citar {where}",
+        "settingsHostTabsTitle": "Lo proporciona DSH u otro plugin",
+        "settingsHostTabsDesc": "Estas páginas vienen de DSH u otro plugin; este plugin no puede desactivarlas aquí",
+        "settingsEditorFilesNote": "Si se desactiva, se usa la página Archivos integrada de DSH",
+        "settingsStartPageTitle": "Página de inicio",
+        "settingsStartPageDesc": "Elige las filas de tarjetas de la página de inicio, su visibilidad y su orden; estos interruptores solo afectan a las entradas de la página de inicio",
+        "settingsGuideRowsTitle": "Máximo de filas",
+        "settingsGuideRowsDesc": "Dos tarjetas por fila en un panel ancho y una en uno estrecho; las tarjetas que superan el límite de filas pasan a Más. 6 filas por defecto, como mínimo 1",
+        "settingsGuideTakeoverTitle": "Tomar el control de la página de inicio",
+        "settingsGuideTakeoverDesc": "Si se desactiva, vuelve la página de inicio de DSH; las demás funciones del plugin no se ven afectadas",
+        "settingsGuideAlignTitle": "Alineación vertical",
+        "settingsGuideAlignDesc": "Dónde se colocan las tarjetas cuando son más bajas que el panel; el contenido más alto siempre se desplaza desde arriba",
+        "settingsGuideAlignCenter": "Centro",
+        "settingsGuideAlignTop": "Arriba",
+        "settingsGuideShow": "Mostrar en la página de inicio",
+        "settingsGuideEnable": "Activar",
+        "settingsGuideReset": "Restablecer el orden",
+        "guideMore": "Más",
+        "guideOrder": "Reordenar",
+        "guideBrowsePlugins": "Explorar más plugins",
+        "guideCreatePlugin": "Crear tu plugin",
+        "guideCreatePrompt": "Crea un plugin de DSH con una entrada en la barra lateral derecha.",
+        "guideEmpty": "Nada que mostrar",
+        "guideShellEmpty": "No hay shells disponibles",
+        "guideShellFailed": "No se pudieron cargar las shells: {error}",
+        "viewerMedia": "Multimedia",
+        "mediaUnplayable": "Este archivo no se puede reproducir (códec no compatible o archivo dañado)",
+        "sideChatActions": "Acciones de la conversación lateral",
+        "sideChatNeedsTurn": "Envía primero un mensaje en la conversación principal y luego inicia una conversación lateral",
+        "sideChatOfficialTitle": "Se necesita el plugin oficial de chat lateral",
+        "sideChatOfficialDesc": "Las conversaciones laterales vienen del plugin oficial: la bifurcación, la transcripción y el compositor son del host. Instálalo y actívalo para empezar a usarlas.",
+        "sideChatOfficialInstall": "Instalar y activar",
+        "sideChatOfficialInstalling": "Instalando y activando…",
+        "sideChatOfficialReady": "Instalado y activado: recarga la página para usar las conversaciones laterales",
+        "sideChatOfficialRestart": "Instalado y activado: reinicia DSH para activarlo",
+        "sideChatOfficialFailed": "Falló la instalación",
+        "pluginSessionSourcesName": "Fuentes de la sesión",
+        "pluginSessionSourcesDesc": "Recupera imágenes, archivos y enlaces HTTP/HTTPS explícitos de la conversación actual con aislamiento por sesión, vista previa, descarga, reenvío y detalles del origen; conserva un panel nativo de respaldo sin better-sidebar",
+        "pluginZoteroWorkspaceName": "dsh-zotero-workspace Espacio de Zotero",
+        "pluginZoteroWorkspaceDesc": "Lleva la biblioteca de Zotero a la barra lateral derecha: árbol de colecciones, lista y detalle de elementos, búsqueda en el servidor, lectura del PDF renderizado y del Markdown analizado en el mismo lugar, y envía la cita y las rutas de archivo a la conversación actual; API local de solo lectura, sin MCP",
+        "pluginPrInboxName": "dsh-pr-inbox Bandeja de PR",
+        "pluginPrInboxDesc": "Los PR de GitHub del espacio de trabajo actual en tres grupos (creados por ti, requieren tu revisión, fusionados por ti), con el cuerpo, los resúmenes de comentarios y los archivos cambiados en el panel; solo lectura mediante tu sesión local de gh",
+        "pluginBioviewerName": "BioViewer",
+        "pluginBioviewerDesc": "Vista previa de archivos Mol* (PDB / mmCIF / mapas MRC / moléculas pequeñas y .cmm de Chimera, incluidos .gz) para el editor de better-sidebar, además de una pestaña BioViewer en el espacio de trabajo y las herramientas bio_open / bio_add",
+        "settingsGroupTabs": "Pestañas",
+        "settingsGroupSources": "Orígenes de pistas",
+        "settingsGroupAppearance": "Apariencia",
+        "clueSettingsGroupsAria": "Grupos de ajustes",
+        "clueSourcesIntro": "Elige los orígenes que usas. Conecta una cuenta o instala una dependencia aquí cuando haga falta.",
+        "clueSourcesEnableAll": "Activar todos los orígenes",
+        "clueSourcesDisableAll": "Desactivar todos los orígenes",
+        "clueSourcesMentionAll": "Activar todos los @",
+        "clueSourcesMentionNone": "Desactivar todos los @",
+        "clueSourcesBatchScope": "Las acciones en lote solo se aplican a los orígenes registrados ahora; los orígenes que se agreguen después quedan activados de forma predeterminada.",
+        "clueSourceToggleAria": "Activar origen: {source}",
+        "clueSourceMentionAria": "Candidatos de @: {source}",
+        "clueSourceConfigureAria": "Configurar origen: {source}",
+        "clueConfigure": "Configurar",
+        "cluePacksName": "Paquetes de pistas",
+        "cluePacksMentionAria": "Candidatos de @: paquetes de pistas",
+        "cluePacksDesc": "Un interruptor independiente de @ para la biblioteca local de paquetes de pistas; no es un origen remoto.",
+        "clueSourcesEmpty": "Aún no hay orígenes de pistas registrados.",
+        "clueSourcesLoadFailed": "No se pudo cargar la lista de orígenes.",
+        "clueSourcesUnavailable": "El plugin de orígenes no está cargado; sus preferencias y referencias se conservaron.",
+        "clueAddSource": "Agregar plugin de orígenes",
+        "clueAddSourceDesc": "Los orígenes vienen como plugins de DSH; instalar el plugin e instalar la CLI que necesita son pasos independientes. Esta entrada solo te indica dónde encontrar plugins de orígenes; no instala nada.",
+        "clueSourceCatalogGithubName": "Issues y PR de GitHub",
+        "clueSourceCatalogGithubDesc": "Issues y pull requests como pistas, leídos mediante la CLI gh compartida. Viene incluido en dsh-better-sidebar como origen integrado: no hace falta un plugin de orígenes aparte, y el comando instala o actualiza el plugin principal. Instalar este plugin no instala la CLI gh.",
+        "clueSourceCatalogGithubCategory": "GitHub",
+        "clueSourceCatalogFeishuName": "Documentos y tareas de Feishu",
+        "clueSourceCatalogFeishuDesc": "Documentos, páginas wiki y tareas de Feishu como pistas, leídos mediante la conexión compartida de lark-cli. Viene incluido en dsh-better-sidebar como origen integrado: no hace falta un plugin de orígenes aparte, y el comando instala o actualiza el plugin principal. Instalar este plugin no instala lark-cli ni autoriza una cuenta.",
+        "clueSourceCatalogFeishuCategory": "Feishu",
+        "clueStateUnchecked": "Sin comprobar",
+        "clueStateMissing": "Falta una dependencia",
+        "clueStateIncompatible": "Versión incompatible",
+        "clueStateInstalling": "Instalando",
+        "clueStateNotConfigured": "Sin configurar",
+        "clueStateAuthorizing": "Autorizando",
+        "clueStateAuthExpired": "Autorización caducada",
+        "clueStateNotAuthorized": "Sin autorizar",
+        "clueStateRequestFailed": "Falló la solicitud",
+        "clueStateReady": "Listo",
+        "clueConfigTitle": "Ajustes del origen: {source}",
+        "clueDependencyHeading": "Dependencia de CLI",
+        "clueDependencyActualPath": "Ruta actual",
+        "clueDependencyVersion": "Versión",
+        "clueDependencyCompat": "Compatibilidad",
+        "clueDependencyRequirement": "Mínima {minimum} · Recomendada {recommended}",
+        "clueDependencyManualPath": "Ruta manual",
+        "clueDependencyPathPlaceholder": "Ruta absoluta del ejecutable",
+        "clueDependencyPathInvalid": "Escribe una ruta absoluta",
+        "clueDependencyClearPath": "Borrar la ruta manual",
+        "clueDependencyRecheck": "Volver a comprobar",
+        "clueDependencyApplyPath": "Usar la ruta",
+        "clueDependencyInstall": "Instalación en un clic",
+        "clueDependencyNotInstalled": "No detectado",
+        "clueDependencyPlanTitle": "Plan de instalación: {name} {version}",
+        "clueDependencyPlanTarget": "Instalar en {path}",
+        "clueDependencyPlanConfirm": "Confirmar e instalar",
+        "clueDependencyPlanPlatform": "Plataforma / arquitectura",
+        "clueDependencyPlanDistribution": "Distribución",
+        "clueDistributionArchive": "Archivo oficial",
+        "clueDistributionNpm": "Paquete de npm",
+        "clueDistributionNone": "ninguna",
+        "clueDependencyPlanSystemInstall": "Instalación existente en el sistema",
+        "clueDependencyPlanSystemInstallNone": "Ninguna detectada",
+        "clueDependencyPlanSystemInstallCompatible": "compatible",
+        "clueDependencyPlanSystemInstallIncompatible": "incompatible",
+        "clueDependencyPlanExpires": "El plan vence: {time}",
+        "clueConnectionQrAria": "Código QR de autorización",
+        "clueConnectionLastKnown": "Último estado conocido:",
+        "clueDependencyInstallCancel": "Cancelar la instalación",
+        "clueDependencyInstallUnavailable": "La instalación automática no está disponible en esta plataforma.",
+        "clueDependencyManualInstall": "Instalación manual",
+        "clueDependencyInstallFailed": "Falló la instalación",
+        "clueDependencyInstallCancelled": "Instalación cancelada",
+        "clueStageQueued": "En cola",
+        "clueStageDownloading": "Descargando",
+        "clueStageVerifying": "Verificando",
+        "clueStageExtracting": "Extrayendo",
+        "clueStageProbing": "Sondeando",
+        "clueActionDownloadArchive": "Descargar el archivo oficial",
+        "clueActionVerifySha256": "Verificar SHA-256",
+        "clueActionExtractArchive": "Extraer el archivo",
+        "clueActionInstallNpmLocal": "Instalar el paquete local de npm",
+        "clueActionProbeVersion": "Sondear la versión",
+        "clueActionReplaceManagedCopy": "Reemplazar la copia gestionada",
+        "clueConnectionHeading": "Conexión y autorización",
+        "clueConnectionConfiguration": "Configuración de la aplicación",
+        "clueConnectionAuthorization": "Autorización",
+        "clueConnectionAccount": "Cuenta",
+        "clueConnectionAuthorize": "Autorizar",
+        "clueConnectionReconnect": "Volver a autorizar",
+        "clueConnectionGrantScope": "Conceder acceso",
+        "clueConnectionCancel": "Cancelar la autorización",
+        "clueConnectionCheck": "Ya terminé: comprobar estado",
+        "clueConnectionUrl": "URL de verificación",
+        "clueConnectionCode": "Código de verificación",
+        "clueConnectionQrPayload": "Contenido del QR",
+        "clueConnectionExpires": "Vence: {time}",
+        "clueConnectionDenied": "Autorización denegada",
+        "clueConnectionScope": "Permisos insuficientes",
+        "clueViewBrowse": "Recursos",
+        "clueBrowserSelectionMode": "Seleccionar",
+        "clueBrowserMoreRow": "Más acciones: {title}",
+        "clueViewPacks": "Colecciones",
+        "clueSourceLabel": "Origen",
+        "clueLocalFilesName": "Archivos locales",
+        "clueSettingsWindowTitle": "Ajustes del panel lateral",
+        "clueBrowserPinsFailed": "No se pudieron cargar las pistas fijadas. Reintenta o sigue explorando abajo.",
+        "cluePacksHint": "Abre para organizar · @ lo agrega a tu borrador",
+        "clueBrowserRefreshing": "Actualizando…",
+        "clueBrowserResolveAction": "Resolver",
+        "clueClearSearch": "Borrar la búsqueda",
+        "clueTabTitle": "Pistas (beta)",
+        "guideDescClues": "Un centro de contexto para archivos locales, Feishu y GitHub",
+        "clueFeishuDocsName": "Documentos de Feishu",
+        "clueFeishuTasksName": "Tareas de Feishu",
+        "clueTabNoWorkspace": "Esta sesión aún no tiene espacio de trabajo. Abre una sesión de un espacio de trabajo y luego recopila pistas.",
+        "clueTabHelpAria": "Mostrar la ayuda de las pistas",
+        "clueTabSettingsAria": "Abrir los ajustes de los orígenes de pistas",
+        "clueTabUnavailable": "El servicio de pistas no está disponible.",
+        "cluePacksHeading": "Paquetes de pistas",
+        "cluePacksSearchPlaceholder": "Buscar paquetes de pistas",
+        "cluePacksNew": "Nuevo",
+        "cluePacksCreate": "Crear",
+        "cluePacksNamePlaceholder": "Nombre del paquete",
+        "cluePacksUntitled": "Paquete sin título",
+        "cluePacksEmpty": "Reúne archivos, documentos e issues relacionados en un paquete para referenciarlos juntos.",
+        "cluePacksNoMatch": "No hay paquetes coincidentes. Prueba con otro nombre.",
+        "cluePacksMembers": "{n} miembros",
+        "cluePacksInsertAria": "Insertar paquete: {name}",
+        "cluePacksManageAria": "Gestionar paquete: {name}",
+        "clueInsertFailed": "Falló la inserción; el borrador quedó sin cambios.",
+        "clueInsertStale": "El borrador cambió antes de que la pista estuviera lista; el borrador quedó sin cambios. Escribe @ otra vez para insertarla.",
+        "cluePinFailed": "Falló la operación de fijado.",
+        "clueSettingsSaveFailed": "No se pudieron guardar los ajustes.",
+        "clueBrowserHeading": "Explorar orígenes",
+        "clueBrowserSearchPlaceholder": "Palabra clave, enlace al recurso o ruta de archivo",
+        "clueBrowserSearchAction": "Buscar",
+        "clueBrowserSearchNeeded": "Busca una palabra clave o pega un enlace para agregar un recurso directamente.",
+        "clueAuthPermissions": "Permisos de autorización",
+        "clueAuthPermissionsHint": "Elige solo los permisos que necesitas. Puedes agregar más después.",
+        "clueAuthPermissionDocsRead": "Ver archivos y documentos de Drive",
+        "clueAuthPermissionDocsSearch": "Buscar documentos",
+        "clueAuthPermissionDocsEdit": "Editar documentos",
+        "clueAuthPermissionWikiRead": "Ver wikis",
+        "clueAuthPermissionTasksRead": "Ver tareas",
+        "clueAuthPermissionTasksEdit": "Editar tareas",
+        "clueAuthPermissionsEmpty": "Elige al menos un permiso.",
+        "cluePackDeleteConfirm": "¿Eliminar «{name}»? Sus pistas seguirán disponibles.",
+        "clueScopeUseDefault": "Usar el rango predeterminado",
+        "clueScopeNoDefault": "No se detectó ningún repositorio de GitHub en este espacio de trabajo. Elige un repositorio.",
+        "clueBrowserScopeHeading": "Rango de exploración",
+        "clueBrowserScopeNeeded": "Aún no hay rango elegido",
+        "clueBrowserSearchScopeNeeded": "Elige una carpeta o un espacio wiki concreto antes de buscar.",
+        "clueBrowserSearchGlobalHint": "Sin rango elegido: se buscan todos los documentos visibles para esta cuenta.",
+        "clueBrowserScopeEdit": "Elegir rango",
+        "clueBrowserScopeApply": "Guardar el rango",
+        "clueBrowserScopeInvalid": "Rango no válido; revisa el valor.",
+        "clueBrowserScopeGithubRepo": "Repositorio de GitHub",
+        "clueBrowserScopeGithubRepoPlaceholder": "propietario/repo o URL del repositorio",
+        "clueBrowserScopeGithubState": "Estado",
+        "clueBrowserStateOpen": "Abierto",
+        "clueBrowserStateClosed": "Cerrado",
+        "clueBrowserStateAll": "Todos",
+        "clueBrowserScopeDocsDriveRoot": "Raíz de Mi unidad",
+        "clueBrowserScopeDocsFolder": "Una carpeta",
+        "clueBrowserScopeDocsWiki": "Un espacio wiki",
+        "clueBrowserScopeDocsWikiAll": "Todos los espacios wiki",
+        "clueBrowserScopeTokenPlaceholder": "Token de la carpeta",
+        "clueBrowserScopeSpacePlaceholder": "id del espacio (my_library = biblioteca personal)",
+        "clueBrowserScopeFilesPath": "Subdirectorio (vacío = raíz del espacio de trabajo)",
+        "clueBrowserScopeFilesPathPlaceholder": "p. ej. docs/",
+        "clueBrowserScopeFilesRoot": "Raíz del espacio de trabajo",
+        "clueBrowserScopeTasksHint": "Explora las tareas asignadas a tu cuenta. Filtra por estado de finalización.",
+        "clueBrowserPinsHeading": "Fijadas",
+        "clueBrowserPinnedBadge": "Fijada",
+        "clueBrowserPin": "Fijar",
+        "clueBrowserUnpin": "Dejar de fijar",
+        "clueBrowserInsert": "Insertar recursos",
+        "clueBrowserEmpty": "Aún no hay nada en este rango. Ajusta el rango o pega un enlace a un recurso.",
+        "clueBrowserNoResults": "No hay coincidencias. Prueba otra palabra clave o ajusta el rango.",
+        "clueBrowserResolveHeading": "Recurso reconocido",
+        "clueBrowserResolveHint": "Inserta una referencia en el borrador o fíjala. El recurso original queda sin cambios.",
+        "clueBrowserResolveEmpty": "No se reconoció nada. Pega la URL completa del recurso o su ruta.",
+        "clueBrowserUnsupported": "Este origen no admite exploración; busca o pega la URL de un recurso.",
+        "clueBrowserSearchUnsupported": "Este origen no admite búsqueda; explora la lista o pega la URL de un recurso.",
+        "clueBrowserLimited": "El origen limitó el resultado.",
+        "clueBrowserAllDisabled": "No hay orígenes activados. Elige en los ajustes los orígenes que quieres usar.",
+        "clueBrowserOpenSettings": "Abrir ajustes",
+        "clueBrowserSelectRow": "Seleccionar {title}",
+        "clueSelectionRemove": "Quitar {title} de la selección",
+        "clueBrowserUnpinRow": "Dejar de fijar {title}",
+        "clueBrowserInsertRow": "Insertar {title}",
+        "clueBrowserSelected": "{n} seleccionados",
+        "clueBrowserInsertSelected": "Insertar recursos",
+        "clueBrowserAddToPack": "Agregar al paquete",
+        "clueBrowserNoPacks": "Aún no hay paquetes de pistas",
+        "clueDetailFailed": "No se pudo leer esta pista",
+        "clueDetailOpenSource": "Abrir el recurso original",
+        "clueDetailReadOnly": "Este recurso es de solo lectura; puedes verlo o referenciarlo, pero no editarlo.",
+        "clueDetailReadOnlyType": "Este tipo de origen es de solo lectura; puedes verlo o referenciarlo, pero no editarlo.",
+        "clueDetailReadOnlyArchived": "El repositorio está archivado, así que GitHub rechaza las escrituras.",
+        "clueDetailReadOnlyPermission": "Tienes permiso de solo lectura para este recurso.",
+        "clueDetailReadOnlySize": "El recurso es demasiado grande para guardar una edición; se puede seguir leyendo.",
+        "clueResourceStateOpen": "Abierto",
+        "clueResourceStateClosed": "Cerrado",
+        "clueResourceStateMerged": "Fusionado",
+        "clueResourceStateDraft": "Borrador",
+        "clueResourceStateActive": "Incompleto",
+        "clueResourceStateCompleted": "Completado",
+        "clueResourceAuthor": "Autor",
+        "clueResourceAssignees": "Asignados",
+        "clueResourceDue": "Vencimiento",
+        "cluePrChecks": "CI",
+        "cluePrReview": "Revisión",
+        "cluePrMerge": "Fusión",
+        "cluePrChecksSuccess": "Superada",
+        "cluePrChecksFailure": "Con errores",
+        "cluePrChecksPending": "En ejecución",
+        "cluePrChecksExpected": "En cola",
+        "cluePrChecksError": "Error",
+        "cluePrChecksCount": "{count} comprobaciones",
+        "cluePrReviewApproved": "Aprobada",
+        "cluePrReviewChanges": "Cambios solicitados",
+        "cluePrReviewRequired": "Revisión requerida",
+        "cluePrConflict": "Conflictos",
+        "cluePrMergeUnknown": "Desconocido",
+        "clueResourceRepository": "Repositorio",
+        "clueResourceComments": "Comentarios",
+        "clueResourceUnknownPerson": "Desconocido",
+        "clueResourceCached": "Copia local",
+        "clueResourceRefreshing": "Actualizando",
+        "clueResourceEditLoading": "Cargando el editor",
+        "clueResourceBody": "Contenido",
+        "clueResourceDetails": "Detalles",
+        "clueSelectionReview": "Revisar los recursos seleccionados",
+        "clueClearFilters": "Quitar los filtros",
+        "clueSettingsAdvanced": "Ajustes avanzados",
+        "clueSettingsModified": "{count} modificados",
+        "clueResourceFilter": "Estado",
+        "clueResourceFilterAll": "Todos",
+        "clueHelpTitle": "Usa los recursos en tres pasos",
+        "clueHelpClose": "Cerrar la ayuda",
+        "clueHelpClueLabel": "Pista de recurso",
+        "clueHelpPackLabel": "Paquete de pistas",
+        "clueHelpPackBody": "¿Vas a usar varios a la vez? Selecciona recursos y agrégalos a un paquete.",
+        "clueHelpSelectLabel": "Elige",
+        "clueHelpSelectBody": "Elige un origen. Abre un título para previsualizarlo.",
+        "clueHelpInsertLabel": "Inserta",
+        "clueHelpInsertBody": "Haz clic en el icono de referencia o escribe @ en el chat.",
+        "clueHelpReadLabel": "Envía",
+        "clueHelpReadBody": "El modelo lee el contenido cuando hace falta.",
+        "clueHelpDone": "Entendido",
+        "cluePackName": "Nombre del paquete",
+        "cluePackInsert": "Insertar la referencia del paquete",
+        "cluePackConflict": "Este paquete cambió en otro lugar; recarga antes de volver a guardar.",
+        "cluePackUnsaved": "Nombre del paquete sin guardar",
+        "cluePackMembers": "Miembros ({n})",
+        "cluePackNoMembers": "Aún no hay miembros. Usa «Agregar miembros» para reunir pistas.",
+        "cluePackAddMembers": "Agregar miembros",
+        "cluePackBack": "Atrás",
+        "cluePackAddSelected": "Agregar los seleccionados",
+        "cluePackPickSource": "Elige un origen para empezar a explorar.",
+        "cluePackMemberUnresolved": "Origen no disponible",
+        "cluePackRemoveMember": "Quitar del paquete: {title}",
+        "cluePackMemberRemoved": "Miembro eliminado; el recurso y las referencias existentes no se borraron.",
+        "cluePackMembersAdded": "Las pistas seleccionadas se agregaron a {name}.",
+        "cluePackSaveFailed": "No se pudo guardar el paquete.",
+        "cluePackBindingHeading": "Vínculo con el espacio de trabajo",
+        "cluePackBindingHint": "Las sesiones nuevas de este espacio de trabajo reciben estas referencias automáticamente; el contenido se lee en vivo.",
+        "cluePackBindingUnbindHint": "Al desvincular no se borran las pistas ni las referencias de las sesiones anteriores.",
+        "cluePackBindingChoose": "Elegir un espacio de trabajo",
+        "clueBindingFailed": "Falló la operación de vínculo con el espacio de trabajo.",
+        "clueBindingNotInWorkspace": "Esta pista no está en el espacio de trabajo elegido; agrégala allí antes de vincularla.",
+        "cluePackBind": "Vincular",
+        "cluePackUnbind": "Desvincular",
+        "cluePackBound": "Vinculado",
+        "clueDetailMissing": "Esa pista ya no existe.",
+        "cluePackMissing": "Ese paquete de pistas ya no existe.",
+        "clueShareTitle": "Compartir paquetes de pistas",
+        "clueShareExport": "Exportar",
+        "clueShareImport": "Importar",
+        "clueShareMode": "Contenido a compartir",
+        "clueShareModeSnapshot": "Incluir el contenido de la instantánea (legible sin conexión)",
+        "clueShareModeReference": "Solo referencias (el receptor necesita el origen y la autorización)",
+        "clueFeishuRevision": "Revisión",
+        "clueFeishuContentTruncated": "Vista previa limitada para que la ventana siga respondiendo.",
+        "clueFeishuShowFullContent": "Mostrar el contenido completo",
+        "clueFeishuShowLess": "Mostrar menos",
+        "clueFeishuLimitedFragment": "Este es un fragmento de un documento más largo.",
+        "clueFeishuEmptyContent": "Este documento no tiene contenido de texto.",
+        "clueFeishuInvalidDocument": "No se pudo previsualizar la carga de este documento.",
+        "clueFeishuTitle": "Título",
+        "clueFeishuDescription": "Descripción",
+        "clueFeishuEmptyDescription": "Sin descripción.",
+        "clueFeishuStart": "Inicio",
+        "clueFeishuDue": "Vencimiento",
+        "clueFeishuAllDay": "Todo el día",
+        "clueFeishuCompleted": "Completada",
+        "clueFeishuSetTime": "Establecer hora",
+        "clueFeishuTitleRequired": "Se necesita un título para la tarea.",
+        "clueFeishuDocsTitleRequired": "Se necesita un título para el documento.",
+        "clueFeishuStartAfterDue": "El inicio no puede ser posterior al vencimiento.",
+        "clueFeishuAllDayMismatch": "El inicio y el vencimiento deben ser ambos de todo el día o ambos con hora.",
+        "clueFeishuTaskGuid": "GUID de la tarea",
+        "clueFeishuNoTime": "Sin establecer",
+        "clueFeishuOpen": "Abrir",
+        "clueFeishuDocsEditScopeNote": "Solo se pueden editar los bloques de texto (título, párrafos, encabezados, listas, tareas, citas y código); las tablas, avisos, cuadrículas, imágenes y otros bloques complejos siguen siendo de solo lectura. Markdown es una proyección de solo lectura y nunca se usa como entrada para guardar.",
+        "clueFeishuBlocks": "Bloques de texto",
+        "clueFeishuBlockReadOnly": "Bloque de solo lectura",
+        "clueFeishuNoBlocks": "Este documento no tiene bloques de texto editables.",
+        "clueFeishuSourceLink": "Abrir en Feishu",
+        "clueFeishuResourceLink": "Abrir el recurso",
+        "clueFeishuFetchedAt": "Obtenido",
+        "clueFeishuFreshness": "Vigencia",
+        "clueFeishuFreshnessLive": "En vivo",
+        "clueFeishuFreshnessSnapshot": "Instantánea",
+        "clueFeishuFragmentBlocks": "Este es un fragmento formado por bloques completos de un documento XML más largo.",
+        "clueFeishuFragmentBytes": "Este es un fragmento de bytes sin procesar de un documento más largo; el marcado puede estar cortado.",
+        "clueFeishuUpdatedAt": "Actualizado",
+        "clueFeishuMarkdownReadOnly": "Markdown es una proyección de solo lectura de este documento.",
+        "clueFeishuInvalidTask": "No se pudo previsualizar la carga de esta tarea.",
+        "clueFeishuInvalidTime": "Esta hora no es un instante válido.",
+        "clueFeishuGenericValidation": "Este valor no es válido.",
+        "clueMentionsIncludeContentSuffix": " (incluir contenido)",
+        "clueMentionsReferenceDescription": "{source} · {type}",
+        "clueMentionsContentDescription": "Al enviar: contenido actual de {source} · {type}",
+        "clueMentionsPackContentDescription": "Al enviar: contenido actual de {n} miembros",
+        "clueMentionsContentFailure": "No se pudo leer {what}{detail}; no se envió contenido y el borrador se conservó",
+        "clueMentionsContentLimit": "el contenido incluido tiene {size} caracteres y supera el límite de {max} caracteres; no se envió nada y el borrador se conservó",
+        "clueMentionsRefMalformed": "la referencia de contenido está mal formada; el borrador se conservó",
+        "clueMentionsRefUnknownKind": "la referencia de contenido tiene un tipo desconocido; el borrador se conservó",
+        "clueMentionsRefUnserializableId": "la referencia de contenido tiene un id que no se puede serializar; el borrador se conservó",
+        "clueMentionsRefMissingWorkspace": "la referencia de contenido no tiene espacio de trabajo; el borrador se conservó",
+        "clueMentionsRefInvalidSession": "la referencia de contenido tiene una sesión no válida; el borrador se conservó",
+        "clueMentionsRefEmptyWorkspace": "una referencia de contenido necesita un id de espacio de trabajo",
+        "clueMentionsRefEmptySession": "el id de sesión de una referencia de contenido no puede estar vacío",
+        "clueMentionsRefKindMismatch": "una referencia de contenido pertenece a otro tipo de referencia y no se puede serializar aquí; el borrador se conservó",
+        "clueMentionsContentMissing": "{kind} {token} ya no existe en su espacio de trabajo; el borrador se conservó",
+        "clueMentionsPackMemberLimit": "el paquete {token} tiene {count} miembros y supera el límite de {max} miembros para el contenido; el borrador se conservó",
+        "clueMentionsPackMemberMissing": "el miembro {memberId} del paquete {token} ya no existe; el borrador se conservó",
+        "clueMentionsPackMemberNotTokenSafe": "el paquete {token} tiene un id de miembro que no se puede representar como token estable; el borrador se conservó",
+        "clueMentionsPartialRead": "{token} es más grande que una página de lectura (siguiente desplazamiento: {next}); incluirlo truncaría el contenido, así que el borrador se conservó",
+        "clueMentionsContentSection": "Incluir el contenido actual",
+        "cluePackInsertFailed": "No se pudo insertar ese paquete de pistas; el borrador quedó sin cambios.",
+        "clueSharePacks": "Elegir paquetes",
+        "clueSharePreview": "Vista previa de la selección",
+        "clueShareInspect": "Comprobar las referencias a orígenes",
+        "clueShareExportAction": "Exportar .cluepack",
+        "clueSharePackCount": "{n} paquetes",
+        "clueShareItems": "{n} pistas",
+        "clueShareSources": "{n} orígenes",
+        "clueSharePortable": "referencia portátil",
+        "clueShareNotPortable": "solo se resuelve en este equipo",
+        "clueShareImportHint": "Elige un archivo .cluepack, previsualízalo y confirma la importación. Los originales quedan sin cambios; no se instala ni se autoriza nada.",
+        "clueShareChooseFile": "Elegir archivo",
+        "clueShareNoFile": "Aún no se eligió ningún archivo.",
+        "clueShareSnapshots": "{n} instantáneas",
+        "clueShareUnresolved": "{n} sin resolver",
+        "clueShareMissingSources": "Orígenes faltantes: {sources}",
+        "clueShareSnapshotRow": "instantánea importada",
+        "clueShareImportAction": "Importar .cluepack",
+        "clueShareDone": "Listo",
+        "clueSharePartial": "Parcial: {n} problemas",
+        "clueShareAcceptPartial": "Aceptar el subconjunto importado",
+        "clueShareReset": "Restablecer",
+        "clueShareCancelled": "Cancelado; los elementos ya confirmados se conservaron.",
+        "clueShareProgress": "En curso: {phase} ({done}/{total})",
+        "clueSharePhaseCollect": "Recopilando",
+        "clueSharePhaseRead": "Lectura",
+        "clueSharePhaseContent": "Contenido",
+        "clueSharePhaseArchive": "Empaquetando",
+        "clueSharePhaseValidate": "Validando",
+        "clueSharePhaseClue": "Pistas",
+        "clueSharePhaseSnapshot": "Instantáneas",
+        "clueSharePhasePack": "Paquetes",
+        "clueSharePhaseDone": "Listo",
+        "clueShareFailed": "Falló la operación de compartir.",
+        "clueShareInvalidFile": "No se pudo leer ese archivo.",
+        "clueSharePreviewEmpty": "Elige al menos un paquete.",
+        "clueDetailConflict": "Esta pista cambió en otro lugar; se rechazó el guardado y tu edición sigue en la ventana.",
+        "clueDetailReload": "Volver a leer",
+        "clueTabWorkspaceAria": "Cambiar el espacio de trabajo de exploración",
+        "clueDetailUnsaved": "Cambios sin guardar: guárdalos primero o descártalos desde el pie.",
+        "clueDetailDiscard": "Descartar los cambios",
+        "clueWindowSurfaceTitle": "Abrir las ventanas de pistas en",
+        "clueWindowSurfaceDesc": "Presentación predeterminada para los detalles, los paquetes, compartir y la configuración de orígenes.",
+        "clueWindowSurfaceSidebar": "Pestaña de la barra lateral",
+        "clueWindowSurfaceFloating": "Ventana flotante",
+        "clueAuthCopyLink": "Copiar el enlace de autorización",
+        "timelineTitle": "Cronología",
+        "timelineTasksSection": "Tareas",
+        "timelinePreviousTree": "Plan anterior",
+        "timelineNextTree": "Plan siguiente",
+        "timelineTreeChoice": "Seleccionar plan",
+        "timelineTreeActions": "Acciones del plan",
+        "timelinePlanDetails": "Detalles y discusiones del plan",
+        "timelineImportTree": "Importar árbol de tareas",
+        "timelineExportTree": "Exportar árbol de tareas",
+        "timelineDeleteTree": "Eliminar árbol de tareas",
+        "timelineDeleteTreeHint": "¿Eliminar «{title}» y sus discusiones? No se puede deshacer.",
+        "timelineCheckpointHint": "Elige un archivo .timeline.json para restaurar o duplicar un árbol de tareas.",
+        "timelineChooseCheckpoint": "Elegir archivo .timeline.json",
+        "timelineTaskCount": "{count} tareas",
+        "timelineContinueCheckpoint": "Pedir al agente que continúe después de importar",
+        "timelineCopyCheckpoint": "Crear una copia nueva aunque este plan ya exista",
+        "timelineIdleRequired": "No se puede importar ni eliminar mientras la sesión está en ejecución.",
+        "timelineTransferFailed": "Falló la transferencia.",
+        "timelineTreeNotifyUnknown": "Guardado, pero no se pudo avisar al agente de inmediato; lo verá en el próximo turno.",
+        "timelinePluginUnavailable": "El plugin oficial Cronología no está activado",
+        "timelinePluginUnavailableDesc": "Activa el plugin oficial Cronología en Plugins → Más → Cronología para usar esta pestaña.",
+        "timelineTreeUnavailable": "El plan seleccionado ya no está disponible.",
+        "timelineOpenActiveTree": "Abrir el plan activo",
+        "timelineEmptyTasks": "Aún no hay plan de tareas",
+        "timelinePlanHint": "Cuando el agente planifica trabajo de varios pasos, el árbol de tareas y el progreso aparecen aquí en vivo.",
+        "timelineProgress": "Progreso",
+        "timelineLeafTasks": "tareas finales",
+        "timelineElapsed": "Transcurrido",
+        "timelineRemaining": "Restante",
+        "timelineUnknown": "Desconocido",
+        "timelineEstimateCalculated": "Tiempo restante estimado",
+        "timelineEstimateHint": "Estimación proporcional basada en el tiempo transcurrido y el progreso ponderado.",
+        "timelineEstimateHelp": "Detalles de la estimación",
+        "timelineFoldDoneCount": "{count} completadas",
+        "timelineKindTask": "Tarea",
+        "timelineModeParallel": "Paralelo",
+        "timelineModeSerial": "Serial",
+        "timelineCompletedWork": "Completado {count} · {percent}%",
+        "timelineActiveWork": "Activo {count} · {percent}%",
+        "timelinePendingWork": "Pendiente {count} · {percent}%",
+        "timelineBlockedWork": "Bloqueado {count} · {percent}%",
+        "timelineStatusPending": "Pendiente",
+        "timelineStatusActive": "En curso",
+        "timelineStatusPaused": "En pausa",
+        "timelineStatusBlocked": "Bloqueada",
+        "timelineStatusDone": "Completada",
+        "timelineStatusRetired": "Retirada",
+        "timelinePriority": "Prioridad",
+        "timelinePriorityHint": "Establece la prioridad de la tarea (P0 es la más alta) para orientar al agente a continuación.",
+        "timelinePriorityP0": "Urgente",
+        "timelinePriorityP1": "Alta",
+        "timelinePriorityP2": "Media",
+        "timelinePriorityP3": "Baja",
+        "timelineNoPriority": "Ninguna",
+        "timelineInheritedPriority": "Heredada",
+        "timelineDurationWeight": "Peso por duración",
+        "timelineWeightHint": "El peso determina cuánto aporta esta tarea al progreso combinado de las tareas hermanas.",
+        "timelineExecutionMode": "Ejecución",
+        "timelineCompletedUnits": "Unidades completadas",
+        "timelineUpdatedAt": "Actualizado",
+        "timelineCreatedAt": "Creado",
+        "timelineTaskDescription": "Descripción",
+        "timelineLatestNote": "Último avance",
+        "timelineTaskHistory": "Historial de cambios",
+        "timelineDetails": "Detalles",
+        "timelineEmptyTaskHistory": "Aún no hay revisiones.",
+        "timelineDetailUnavailable": "Este elemento ya no está en la sesión.",
+        "timelinePlanTarget": "Plan",
+        "timelineTaskTarget": "Tarea",
+        "timelineRollup": "Informe de resumen",
+        "timelineLevel": "Nivel {level}",
+        "timelineReportDuration": "Duración",
+        "timelineToolCalls": "llamadas a herramientas",
+        "timelineToolCallsShort": "llamadas",
+        "timelineSavedPeriod": "Cadencia",
+        "timelineCoveredWork": "Trabajo activo",
+        "timelineReportProgress": "Progreso",
+        "timelineUncertainties": "Por confirmar",
+        "timelineUserActions": "Acciones del usuario",
+        "timelineChildReports": "Informes incluidos",
+        "timelineSelectReport": "Selecciona un informe para ver los detalles.",
+        "timelineReportsDisabled": "Los informes programados están desactivados. Los informes guardados siguen disponibles.",
+        "timelineReportError": "Falló el último informe: {error}",
+        "timelineReportHierarchy": "Filtrar informes por nivel",
+        "timelineFilterAll": "Todos",
+        "timelineFilterUnresolved": "Sin resolver",
+        "timelineShowNoActivity": "Mostrar períodos sin actividad ({count})",
+        "timelineHideNoActivity": "Ocultar períodos sin actividad ({count})",
+        "timelineToday": "Hoy",
+        "timelineYesterday": "Ayer",
+        "timelineUnderSecond": "<1 s",
+        "timelineNoActivityLabel": "Sin actividad",
+        "timelineParallelBranch": "Carril {index}",
+        "timelineTotalElapsed": "Total {duration}",
+        "timelineEstimatedFinishAt": "Fin estimado: {time}",
+        "timelineEstimateIdleHint": "Estimación aproximada según el ritmo y los pesos de las tareas: transcurrido × (1 - progreso) / progreso. El agente está inactivo o en pausa ahora mismo.",
+        "timelineCollapseChildReports": "Ocultar los informes secundarios",
+        "timelineRelatedReports": "Informes relacionados",
+        "timelineEstimatedEnd": "Fin estimado",
+        "timelineEstimatedTotal": "Duración total estimada",
+        "timelineWindowTasks": "Tareas con avances en el período",
+        "timelineFilterUnfinished": "Abiertas",
+        "timelineFilterActive": "En curso",
+        "timelineFilterBlocked": "Bloqueadas",
+        "timelineFilterEmpty": "Ninguna tarea coincide con este filtro",
+        "timelineWorkDuration": "Trabajo {duration}",
+        "timelineSectionChronicle": "Crónica",
+        "timelineActiveWorkDuration": "Activo {duration}",
+        "timelineCalendarSpan": "Intervalo de calendario",
+        "timelineSpotlightAction": "Acción requerida",
+        "timelineQuickComment": "Comentario rápido",
+        "timelineStageWeightShare": "{percent}% del peso",
+        "timelineChronicleAll": "Todo",
+        "timelineChronicleReports": "Informes",
+        "timelineChronicleMilestones": "Hitos",
+        "timelineChronicleDiscussions": "Discusiones",
+        "timelineMilestoneBurst": "{count} actualizaciones de tareas",
+        "timelineHiatusGap": "Pausa de {duration}",
+        "timelineChronicleEmpty": "Ningún evento de la cronología coincide con este filtro.",
+        "timelineEffectiveWindow": "Ventana activa",
+        "timelineCoverageWindow": "Ventana de cobertura",
+        "timelineInspectRollup": "Inspeccionar los informes secundarios ({levels})",
+        "timelineExpandMoreTasks": "Mostrar {count} más",
+        "timelineCollapseMoreTasks": "Contraer",
+        "timelineDiscussionHistory": "Todas las discusiones de la sesión",
+        "timelineDiscussionsCount": "{total}",
+        "timelineDiscussionsCountOpen": "{total} · {open} abiertas",
+        "timelineAnnotations": "Discusiones",
+        "timelineEmptyAnnotations": "Aún no hay discusiones.",
+        "timelineAnnotationUser": "Tú",
+        "timelineAnnotationAgent": "Agente",
+        "timelineControlRequest": "Solicitud de control",
+        "timelineAddAnnotation": "Discutir",
+        "timelineAnnotationPlaceholder": "Escribe un comentario, una pregunta o un ajuste para guardarlo y avisar al agente…",
+        "timelineSendAnnotation": "Guardar y avisar",
+        "timelineAnnotationSaved": "Guardado y enviado al agente.",
+        "timelineAnnotationNotifyFailed": "Guardado; el agente lo verá en el próximo turno.",
+        "timelineAnnotationSaveFailed": "No se pudo guardar la discusión.",
+        "timelineAnnotationOpen": "Abierta",
+        "timelineAnnotationResolved": "Respondida",
+        "timelineAnnotationRequestPrompt": "Revisa esta discusión y responde en Cronología.",
+        "timelineDiscussionMessage": "Mensaje",
+        "timelineDiscussionRef": "Id de la discusión",
+        "timelineTaskControls": "Controles de la tarea",
+        "timelineControlHint": "Pide al agente que actualice el estado en un punto seguro.",
+        "timelineControlWaitingHint": "Solicitud enviada; esperando confirmación…",
+        "timelineControlUnconfirmedHint": "Sin confirmar; haz clic para reintentar.",
+        "timelineControlApplied": "Aplicada",
+        "timelineControlUnavailable": "No disponible",
+        "timelineControlAnswered": "Respondida",
+        "timelineControlSuperseded": "Reemplazada",
+        "timelineControlWaiting": "Pendiente",
+        "timelineControlDeliveryUnknown": "Guardada; entrega sin confirmar",
+        "timelinePausePlan": "Pausar el plan",
+        "timelineResumePlan": "Reanudar el plan",
+        "timelinePauseTask": "Pausar la tarea",
+        "timelineResumeTask": "Reanudar la tarea",
+        "timelinePausePending": "Solicitando pausa…",
+        "timelineResumePending": "Solicitando reanudación…",
+        "timelineRetryPause": "Reintentar la pausa",
+        "timelineRetryResume": "Reintentar la reanudación",
+        "timelineTaskCompleted": "Completada",
+        "timelineSendingRequest": "Enviando…",
+        "timelineControlFailed": "No se pudo enviar la solicitud de control.",
+        "timelinePriorityFailed": "No se pudo guardar la prioridad.",
+        "timelinePauseRequest": "Pausa este trabajo y confirma en el plan.",
+        "timelineResumeRequest": "Reanuda este trabajo y confirma en el plan.",
+        "timelineControlReplyPrompt": "Aplica esta solicitud y confirma en Cronología.",
+        "settingsTimelineTitle": "Cronología (mejoras del plugin oficial)",
+        "settingsTimelineTakeoverTitle": "Usar la vista mejorada de Cronología",
+        "settingsTimelineTakeoverDesc": "Reemplaza el contenido de la pestaña Cronología oficial y conserva sus datos y su motor de informes; desactívalo para restaurar la vista original.",
+        "settingsTimelineFoldLevelTitle": "Nivel de plegado predeterminado",
+        "settingsTimelineFoldLevelDesc": "Controla cuánto se pliegan las tareas completadas de forma predeterminada; el nivel más alto pliega las tareas principales completadas junto con sus subtareas.",
+        "settingsTimelineFoldStage": "Máximo (plegar las tareas principales completadas)",
+        "settingsTimelineFoldLeaf": "Solo las tareas finales completadas",
+        "settingsTimelineFoldNone": "Desactivado (desplegar todo)",
+        "timelineFoldLevelStageShort": "Plegar etapas",
+        "timelineFoldLevelLeafShort": "Plegar finales",
+        "timelineFoldLevelNoneShort": "Desplegar todo"
       },
       "settings.codexSubscription": {
         "runtimeIncompatible": "Se encontró un componente de subtareas de la suscripción incompatible. Desinstálalo, reinicia CLDESH y luego instala la versión compatible.",
@@ -4751,7 +5695,277 @@ window.__ModuleLoader__.load({
         "hostRecoveryRestore": "Restaurar la configuración",
         "hostRecoveryRestored": "Se restauraron los ajustes de {0}. Recarga la página para verlos.",
         "hostRecoveryFail": "No se pudo restaurar: ",
-        "hostRecoveryNote": "Antes se toma una instantánea, así que puedes revertirlo."
+        "hostRecoveryNote": "Antes se toma una instantánea, así que puedes revertirlo.",
+        "updateChecksTitle": "Comprobación de actualizaciones",
+        "updateChecksAutomatic": "Comprobar actualizaciones automáticamente",
+        "updateChecksNow": "Comprobar ahora",
+        "updateChecksLegacyHint": "Las actualizaciones nunca se instalan automáticamente.",
+        "updateChecksInterval": "Intervalo de comprobación",
+        "updateChecksEveryHours": "Cada {0} horas",
+        "updateChecksEveryDays": "Cada {0} días",
+        "updateChecksHint": "Desactivado de forma predeterminada. Si se activa, comprueba con el intervalo elegido mientras está en ejecución. Las actualizaciones nunca se instalan automáticamente.",
+        "updateChecksPending": "Sin comprobar todavía",
+        "updateChecksChecking": "Comprobando…",
+        "updateChecksFound": "{0} actualizaciones disponibles",
+        "updateChecksNone": "No hay avisos de actualización pendientes",
+        "updateChecksFailed": "Comprobación incompleta",
+        "updateChecksFailedHint": "Falta información. Se conservan los resultados anteriores; vuelve a intentarlo más tarde.",
+        "updateChecksChanged": "Cambió la lista de plugins",
+        "updateChecksChangedHint": "Se instaló o quitó un plugin después de la última comprobación, así que los resultados anteriores ya no valen. Vuelve a comprobar para actualizarlos.",
+        "updateChecksLastSuccess": "Última comprobación completa: {0}",
+        "updateChecksOpenHost": "Ver en Plugins",
+        "updateNotificationsAnnouncement": "Hay {count} actualizaciones de plugins disponibles. Abre la tienda de plugins para revisarlas.",
+        "setSelfUpdateWaiting": "Versión nueva pendiente",
+        "setSelfChangedHint": "Se instaló o quitó un plugin después de la última comprobación. Abre la tienda de plugins → Instalados → Comprobación de actualizaciones y elige Comprobar ahora para actualizar los resultados.",
+        "srcFilterLabel": "Filtrar por catálogo",
+        "srcAll": "Todos los orígenes",
+        "srcFailed": "no se pudo cargar.",
+        "srcErrNetwork": "No se pudo conectar. Revisa la red o la dirección y vuelve a intentarlo.",
+        "srcErrTimeout": "Respondió demasiado lento. Vuelve a intentarlo en un momento.",
+        "srcErrAuth": "Rechazó el acceso ({0}). Revisa las credenciales de acceso o consulta con tu administrador.",
+        "srcErrHttp": "Devolvió un error ({0}). Revisa la dirección y vuelve a intentarlo.",
+        "srcErrInvalid": "Eso no es un catálogo de plugins. Comprueba que la dirección apunte a plugins.json.",
+        "srcErrEmpty": "No tiene plugins utilizables.",
+        "srcErrFile": "No se pudo leer este archivo. Comprueba que la ruta exista y que puedas leerla.",
+        "srcErrEnv": "La variable de entorno {0} no está definida. Pide a tu administrador que la defina y luego reinicia.",
+        "setCatalogs": "Catálogos de plugins",
+        "setCatalogsHint": "Agrega tu catálogo o el de tu empresa junto al público.",
+        "setCatalogPublic": "Catálogo público",
+        "setCatalogCount": "{0} plugins",
+        "setCatalogCountOne": "1 plugin",
+        "setCatalogOrg": "Lo define tu organización",
+        "setCatalogOff": "Desactivado",
+        "setCatalogAdd": "Agregar catálogo",
+        "setCatalogInput": "Dirección del catálogo",
+        "setCatalogInputHint": "Una dirección web o la ruta completa de un archivo de este equipo.",
+        "setCatalogSave": "Agregar",
+        "setCatalogChecking": "Comprobando…",
+        "setCatalogAdded": "Agregado. {0} plugins.",
+        "setCatalogAddedOne": "Agregado. 1 plugin.",
+        "setCatalogRemove": "Quitar",
+        "setCatalogErrEmpty": "Escribe una dirección.",
+        "setCatalogErrAddress": "Esa dirección no es válida. Escribe una dirección web (http:// o https://) o la ruta completa de un archivo.",
+        "setCatalogErrCreds": "La dirección no puede incluir un nombre de usuario ni una contraseña. Si el catálogo necesita iniciar sesión, pide a tu administrador que lo configure.",
+        "setCatalogErrDuplicate": "Este catálogo ya está agregado.",
+        "setCatalogErrLimit": "Puedes agregar hasta {0} catálogos. Quita primero uno que ya no uses.",
+        "setCatalogErrLocked": "Tu organización no permite agregar catálogos.",
+        "pinnedByOrg": "Versión definida por tu organización · {0}",
+        "setCountLockedHint": "Tu organización lo desactivó; no se puede cambiar aquí.",
+        "setGithubProxyOrgHint": "Lo define tu organización; no se puede cambiar aquí.",
+        "setCatalogImport": "Importar paquete sin conexión",
+        "setCatalogImportHint": "Elige el archivo del paquete sin conexión que te dio tu empresa. Incluye el catálogo y los plugins, así que instalar no necesita red.",
+        "setCatalogImporting": "Importando…",
+        "setCatalogImported": "Importado. {0} plugins.",
+        "setCatalogImportedOne": "Importado. 1 plugin.",
+        "setCatalogOffline": "Paquete sin conexión",
+        "setCatalogImportBad": "Este paquete sin conexión no se puede usar. Pide uno nuevo a tu administrador.",
+        "setCatalogImportBig": "El paquete es demasiado grande y no se importó. Pide uno más pequeño a tu administrador.",
+        "setCatalogImportUnsafe": "El paquete contiene algo inseguro y no se importó. Ponte en contacto con tu administrador.",
+        "setCatalogPolicyProblem": "Hay un problema en el archivo de ajustes de tu organización:",
+        "noticeText": "La tienda de plugins se trasladó a la página Plugins. Esta entrada de Ajustes se retirará poco a poco.",
+        "noticeTextManual": "La tienda de plugins se trasladó a la pestaña Tienda de plugins de la página Plugins. Esta entrada de Ajustes se retirará poco a poco.",
+        "noticeGo": "Ir a Plugins",
+        "noticeFailed": "No se pudo abrir la página Plugins. Abre Plugins en la barra lateral y luego la pestaña Tienda de plugins.",
+        "sidebarTipAdded": "Ahora está en la barra lateral.",
+        "sidebarTipUndo": "Deshacer",
+        "setCount": "Recuento anónimo de uso",
+        "setCountHint": "Un recuento anónimo al día, sin información personal, que se puede desactivar en cualquier momento. Solo envía: un id de instalación aleatorio, la versión de la tienda, la versión de DSH, si es escritorio o web, la región de descarga y si abriste la tienda ese día.",
+        "setCountOn": "Activado",
+        "setCountOff": "Desactivado",
+        "marketVersionWaiting": "(Versión nueva)",
+        "marketVersionUpdateNow": "Versión nueva{0}: actualizar",
+        "marketVersionAvailableAt": "{0} disponible en {1}",
+        "marketVersionAvailableNow": "{0} disponible ahora",
+        "applyOnRestart": "Se aplica al reiniciar",
+        "activationDeferred": "Se aplicará al reiniciar CLDESH.",
+        "reloadMarketNow": "Recargar la tienda ahora",
+        "reloadMarketWarning": "Recargar la tienda reemplaza los módulos en ejecución y actualiza esta página. Puede interrumpir respuestas en streaming o llamadas a herramientas en curso.",
+        "restartHostWarning": "Reiniciar CLDESH detiene el host actual. Puede interrumpir respuestas en streaming o llamadas a herramientas en cualquier sesión.",
+        "addMenuMarket": "Explorar la tienda de plugins",
+        "addMenuMarketHint": "Encuentra uno de los más de 12.000 plugins de la comunidad e instálalo con un clic",
+        "staleServer": "La tienda se actualizó, pero la versión vieja sigue en ejecución en segundo plano, así que esto no estará disponible hasta que cambie. Sigue el aviso de la parte superior de la página.",
+        "badReply": "No llegó una respuesta completa; puede haberse cortado la conexión. Vuelve a intentarlo.",
+        "staleBanner": "La tienda se actualizó a la versión {0}, pero la versión {1} sigue en ejecución en segundo plano, así que algunas funciones nuevas no están disponibles por ahora.",
+        "staleRestart": "Reinicia para aplicarlo",
+        "staleReload": "Aplicar ahora",
+        "staleDesktopHint": "Cierra CLDESH por completo y vuelve a abrirlo para aplicarlo.",
+        "staleManualHint": "Reinicia CLDESH para aplicarlo.",
+        "removeDeclaration": "Quitar la declaración",
+        "removeDeclarationFailed": "La tienda no pudo confirmar la eliminación. No recibió una respuesta válida. Actualiza la lista y vuelve a intentarlo.",
+        "marketGoneReconnecting": "Volviendo a conectar…",
+        "marketGoneReconnect": "Volver a conectar",
+        "catalogProgress": "Cargando el catálogo completo. La búsqueda abarca los elementos mostrados hasta ahora.",
+        "catalogInterrupted": "Se interrumpió la carga del catálogo. Reintenta para continuar.",
+        "marketOfferBanner": "Hay una versión nueva de la tienda de plugins:",
+        "marketOfferHint": "se aplica tras reiniciar CLDESH",
+        "fpRunning": "Tu modelo está eligiendo plugins…",
+        "fpFailed": "No se encontró ningún plugin.",
+        "fpOpenMarket": "Instalar en la tienda",
+        "fpInstallHere": "Instalar aquí",
+        "fpCopy": "Copiar el comando de instalación",
+        "fpCopied": "Copiado",
+        "fpConfirm": "¿Instalar {0}? Puede necesitar reiniciar CLDESH para aplicarse.",
+        "fpConfirmInstall": "Instalar",
+        "fpInstalled": "Instalado.",
+        "fpInstalledRestart": "Instalado. Reinicia CLDESH para usarlo.",
+        "fpQueued": "En cola. Síguelo en Tareas de la tienda de plugins.",
+        "fpInstallFailed": "No se instaló. Vuelve a intentarlo desde la tienda de plugins, que muestra el motivo.",
+        "fpOpenManually": "Esta versión de DSH no puede abrir la tienda aquí. Busca en la tienda el nombre y el autor del plugin.",
+        "fpOpenUnavailable": "Este plugin no está disponible en la tienda. Vuelve a buscar.",
+        "fpSearchAgain": "Este resultado es de una versión anterior. Ejecuta /find-plugin de nuevo para instalar.",
+        "fpDownloads": "descargas",
+        "fpFoot": "Elegido por IA con tu propio modelo y tus tokens.",
+        "aiSearchLabel": "Búsqueda con IA",
+        "aiSearchHelp": "Describe en una frase el plugin que quieres; el modelo que configuraste en DSH lo lee y elige plugins. Necesita un modelo y una clave de API configurados en Ajustes → Modelos; cada búsqueda usa tus tokens. Si está desactivada, la búsqueda es por palabras clave como siempre.",
+        "aiSearchOn": "Búsqueda con IA: describe el plugin que quieres",
+        "aiSearchHint": "Tu modelo de DSH lee esto y elige plugins; usa tus tokens. Pulsa Enter para buscar.",
+        "aiSearchToggle": "Activar o desactivar la búsqueda con IA (usa tu modelo y tus tokens)",
+        "aiSearchRunning": "Tu modelo está eligiendo…",
+        "aiSearchNoModel": "La búsqueda con IA usa el modelo que configuraste en DSH y todavía no hay ninguno. Configura uno en Ajustes → Modelos o desactiva la IA para buscar normalmente.",
+        "aiSearchFailed": "Falló la búsqueda con IA: ",
+        "aiSearchRetry": "Reintentar",
+        "aiSearchEmpty": "El modelo no encontró un plugin que encaje. Prueba con otras palabras o desactiva la IA para buscar por palabras clave.",
+        "useMineAsk": "Deja que la IA tenga en cuenta los plugins que instalaste y marcaste como favoritos para elegir mejor.",
+        "useMineAllow": "Permitir",
+        "useMineAllowed": "Permitido. Tu próxima búsqueda tendrá en cuenta los plugins que tienes.",
+        "useMineOn": "Tendrá en cuenta los plugins que instalaste y marcaste como favoritos.",
+        "useMineOff": "Detener",
+        "useMineOffDone": "Detenido. Estas listas no se volverán a leer.",
+        "useMineFailed": "No se pudo guardar. Vuelve a intentarlo.",
+        "recTrigger": "Deja que la IA adivine qué plugins te gustarían",
+        "recHelp": "Tu modelo de DSH mira los plugins que instalaste y marcaste como favoritos y elige otros que te pueden gustar. Las dos listas solo se leen al hacer clic, y cada recomendación usa tus tokens.",
+        "recTitle": "La IA cree que te gustarán",
+        "recRunning": "Eligiendo entre tus plugins…",
+        "recMore": "Mostrar otros",
+        "recClose": "Cerrar",
+        "recNoModel": "Las recomendaciones con IA usan el modelo que configuraste en DSH y todavía no hay ninguno.",
+        "recSetupModel": "Configurar un modelo",
+        "recSetupManual": "Abre Ajustes → Modelos en DSH, agrega un modelo y una clave de API y luego vuelve.",
+        "recNoSeeds": "Aún no hay nada instalado ni marcado como favorito, así que la IA no tiene de dónde partir. Instala o marca algunos primero.",
+        "recFailed": "La recomendación no terminó: ",
+        "recRetry": "Reintentar",
+        "recEmpty": "La IA no encontró nada que encaje esta vez. Prueba con Mostrar otros.",
+        "favoriteLimitReached": "Puedes guardar hasta {0} favoritos.",
+        "updateCheckFailedTag": "No se pueden comprobar las actualizaciones",
+        "updateHeldBeside": "~{1} h",
+        "updateHeldBesideUnknown": "aún en espera",
+        "updateHeldBesideEstimated": "~{1} min",
+        "profileBlockedBeside": "en espera",
+        "profileBlockedBesideUnknown": "Actualización bloqueada",
+        "profileBlockedNote": "Las actualizaciones esperan a que {0} {1} supere la espera de seguridad (unos {2}). Vuelve a actualizar entonces.",
+        "profileBlockedNoteUnknown": "No se pudo verificar cuándo termina la espera de seguridad de {0} {1}. No se pudo verificar la fecha de publicación ni la duración de la espera. Las actualizaciones siguen bloqueadas. Exporta el registro para diagnosticar.",
+        "profileBlockedSkipped": "Omitido: {0}",
+        "restartFirstNote": "Esta ejecución solo puede llegar hasta aquí. Reinicia y luego haz clic en Actualizar todo para continuar.",
+        "hostPluginChanging": "Cambiando en Plugins",
+        "actionCardSource": "De la tienda de plugins",
+        "actionCardInstall": "Instalar",
+        "actionCardInstalling": "Instalando…",
+        "actionCardRetry": "Reintentar",
+        "actionCardDismiss": "Ahora no",
+        "actionCardInstalled": "Instalado y listo para usar.",
+        "actionCardRestartRequired": "Instalado: reinicia DSH para activarlo.",
+        "actionCardAlreadyInstalled": "Este plugin ya está instalado.",
+        "actionCardDismissed": "Descartado.",
+        "actionCardFailed": "La instalación no terminó. Vuelve a intentarlo o revísala en la tienda",
+        "actionCardNotInCatalog": "Este plugin no está en los catálogos cargados, así que no se puede instalar aquí.",
+        "actionCardAccessDenied": "Esta sesión no tiene permiso para instalar plugins. Abre la app de escritorio o la app del host local para instalarlo.",
+        "actionCardUnconfirmed": "No se pudo confirmar el resultado. Actualiza para revisar la lista de instalados.",
+        "actionCardUnavailable": "Esta acción no está disponible ahora. Prueba a instalar desde la tienda de plugins.",
+        "hostUpdateBlockedBeside": "Incompatible con DSH",
+        "hostUpdateBlockedBesideRequirement": "Necesita DSH {0}",
+        "hostUpdateBlockedRequirement": "La versión {0} necesita DSH {1}. Ahora no hay ninguna actualización compatible.",
+        "hostUpdateBlockedUnknown": "La versión {0} no es compatible con este DSH. Ahora no hay ninguna actualización compatible.",
+        "updateTargetChanged": "El destino de la actualización cambió, así que se omitió esta tarea. Elige la actualización otra vez.",
+        "notesHistory": "Esta actualización",
+        "notesHistoryPartial": "Faltan algunas notas de la versión.",
+        "notesHistoryEmpty": "Las notas de la versión de esta actualización no están disponibles ahora.",
+        "notesHistoryReleasePage": "Ver la página de la versión",
+        "notesHistoryRetry": "Vuelve a intentarlo más tarde.",
+        "notesHistoryVersionMissing": "Faltan las notas de cambios de esta versión.",
+        "notesHeldRelease": "Aún no se puede instalar",
+        "notesBeyondTarget": "Estas son las notas de {0}, que todavía no se puede instalar. Actualizar instala {1}.",
+        "hostIncompatibleHeldTarget": "{version} sí declara compatibilidad con este DSH, pero todavía está dentro de la espera de antigüedad de la versión: una versión nueva debe esperar {window} horas, así que faltan unas {hours} más.",
+        "hostIncompatibleHeldTargetUnknown": "{version} sí declara compatibilidad con este DSH, pero todavía está dentro de la espera de antigüedad de la versión, y este host no puede calcular cuánto falta.",
+        "hostIncompatibleHeldButton": "Aún en espera ({hours} h)",
+        "hostIncompatibleHeldButtonUnknown": "Aún en espera",
+        "installedIncompatTitle": "Incompatible con este DSH",
+        "installedIncompatWhy": "Necesita DSH {0}; tú usas {1}.",
+        "installedIncompatNextUpdate": "Prueba primero a actualizar el plugin; si sigue fallando, actualiza DSH.",
+        "installedIncompatNextHost": "Actualiza DSH antes de que este plugin pueda funcionar.",
+        "installedIncompatNextUnknown": "Actualiza el plugin o sube de versión DSH y luego vuelve a comprobar aquí.",
+        "startupRepairBadge": "Recuperación del arranque",
+        "startupRepairTitle": "Actualizaciones interrumpidas al arrancar",
+        "startupRepairReinstalled": "Reinstalado.",
+        "startupRepairVerified": "La versión instalada está intacta.",
+        "startupRepairPending": "El próximo arranque comprobará si hay otro reintento disponible.",
+        "startupRepairAbandoned": "Se detuvieron los reintentos automáticos. Si todavía necesitas este plugin, reinstálalo desde Ajustes → Plugins.",
+        "startupRepairClear": "Borrar el registro",
+        "startupRepairClearFailed": "No se pudo borrar este registro. Vuelve a intentarlo.",
+        "startupRepairVersion": "La versión instalada difiere de la actualización prevista y se conservó. DSH la comprobará otra vez en el próximo arranque. Revisa Instalados para ver la versión actual.",
+        "startupRepairRefused": "La app de escritorio se negó a reinstalar el plugin. Comprueba si se puede instalar en Ajustes → Plugins.",
+        "startupRepairNotComposed": "Los archivos están instalados. La app de escritorio no pudo cargar el plugin. Revisa su estado en Instalados.",
+        "startupRepairKeptOld": "La actualización no se instaló. Sigues en la versión vieja y funciona. Para actualizar, vuelve a intentarlo desde la tienda.",
+        "startupRepairTimeout": "Se agotó la espera para la app de escritorio. Cuando termine la operación, revisa Instalados.",
+        "startupRepairUnknown": "Falló la reinstalación. Exporta el registro para ver el motivo.",
+        "checkoutRecoveryTitle": "El enlace local necesita atención",
+        "checkoutSourceRetained": "Los archivos de origen siguen ahí. El enlace no se restauró.",
+        "checkoutSourceUnconfirmed": "No se pudo confirmar la ubicación del origen. Revisa la carpeta local.",
+        "checkoutRecoveryBusy": "La tienda no pudo confirmar que la operación del plugin hubiera terminado.",
+        "checkoutRecoveryRun": "La tienda no pudo confirmar que el gestor de paquetes hubiera terminado.",
+        "checkoutRecoveryLock": "El bloqueo de los ajustes de plugins sigue presente.",
+        "checkoutRecoveryCheck": "La tienda no pudo confirmar que fuera seguro restaurar el enlace original.",
+        "checkoutRecoveryRetry": "Vuelve a abrir DSH cuando termine la operación del plugin.",
+        "opUninstalling": "Desinstalando",
+        "opUpdating": "Actualizando",
+        "opWorking": "Trabajando en",
+        "hostFilterEmpty": "Todos los plugins de esta página son incompatibles con el DSH actual.",
+        "hostFilterIncomplete": "Se ocultaron {1} plugins de esta página incompatibles con DSH {0}. {2} no se pudieron comprobar y siguen visibles.",
+        "downloadsMeaningCombined": "Descargas de los últimos 30 días: {0} (npm {1} + npmmirror {2})",
+        "recentPrev": "Anterior",
+        "recentNext": "Siguiente",
+        "disabledUpdates": "También actualizables pero desactivados: {0}",
+        "disabledUpdatesHint": "Los plugins desactivados no forman parte de Actualizar todo. Actualiza cada uno desde su tarjeta.",
+        "updateCheckFailed": "No se pudieron comprobar las actualizaciones",
+        "sponsorsLabel": "Patrocinador",
+        "sponsorsPopTitle": "Gracias a los patrocinadores de esta tienda",
+        "updateCheckRetry": "Reintentar la comprobación de actualizaciones",
+        "localFolderTitle": "Sincronizar con una carpeta local",
+        "localFolderHint": "Lee y escribe dsh-profile-backup.json en una carpeta para que Syncthing, Nutstore o Qsync la sincronicen sin guardar contraseñas de la nube.",
+        "localFolderPlaceholder": "Escribe o elige una carpeta (p. ej. ~/Sync/dsh)",
+        "chooseFolder": "Elegir carpeta",
+        "localFolderSave": "Guardar en la carpeta",
+        "localFolderRestore": "Restaurar desde la carpeta",
+        "localBackupSaved": "Copia de seguridad escrita en la carpeta local.",
+        "localFolderFailed": "La copia de seguridad en la carpeta local no terminó; puede que la carpeta no sea accesible o que el host no responda. Revisa la ruta y vuelve a intentarlo.",
+        "localFolderLastSaved": "Último guardado: {0} (dsh-profile-backup.json)",
+        "localFolderHasFile": "Se encontró dsh-profile-backup.json en esta carpeta.",
+        "webdavRemember": "Recordar la contraseña (solo en este equipo)",
+        "gistConfigWarning": "Esta copia incluye archivos de configuración que pueden contener secretos. Cualquiera que tenga el enlace puede verla.",
+        "bundleTag": "Paquete",
+        "restoreSelfPinned": "la tienda conserva su propia versión durante una restauración: cambiarla a mitad de la restauración reemplazaría la tienda en ejecución. Actualízala por separado cuando quieras la versión más nueva",
+        "bundleRowsLostNote": "⚠️ La actualización se aplicó, pero estos plugins perdieron su fila en dsh.profile.bundles: {0}. Funcionan por ahora y no se cargarán después de reiniciar DSH; agrégalos de nuevo a dsh.profile.bundles, o desinstálalos y reinstálalos, para recuperarlos",
+        "installBundleRowsLostNote": "⚠️ La instalación se aplicó, pero estos plugins perdieron su fila en dsh.profile.bundles: {0}. Funcionan por ahora y no se cargarán después de reiniciar DSH; agrégalos de nuevo a dsh.profile.bundles, o desinstálalos y reinstálalos, para recuperarlos",
+        "uninstallBundleRowsLostNote": "⚠️ La desinstalación se aplicó, pero estos plugins perdieron su fila en dsh.profile.bundles: {0}. Funcionan por ahora y no se cargarán después de reiniciar DSH; agrégalos de nuevo a dsh.profile.bundles, o desinstálalos y reinstálalos, para recuperarlos",
+        "detailClose": "Cerrar",
+        "headMore": "Más opciones",
+        "installedSort": "Ordenar",
+        "installedSortLabel": "Orden de instalación",
+        "installedSortDefault": "Predeterminado (en ejecución primero)",
+        "installedSortName": "Nombre",
+        "installedSortNewest": "Fecha de instalación: más recientes",
+        "installedSortOldest": "Fecha de instalación: más antiguos",
+        "installedAtLabel": "Instalado",
+        "updatedAtLabel": "Última actualización",
+        "installedAtUnknown": "La tienda no registró la fecha de instalación (se instaló de otra forma)",
+        "brokenPluginRemovedTitle": "Se quitó la declaración de {0}",
+        "brokenPluginRemovedBody": "La tienda no pudo encontrar archivos de plugin que se puedan cargar. Quitó las dos declaraciones para que DSH omita esas entradas al arrancar. La carpeta del plugin y las filas del parche que quedaron se conservaron. Puedes reinstalar desde la tienda. Si DSH no arranca después de reiniciarlo, revisa cordis.patch.yml y quita las filas que hayan quedado de este plugin.",
+        "groupOrganize": "Agrupar por categoría",
+        "groupOrganizing": "Agrupando…",
+        "groupOrganizeHint": "Agrupa los plugins sin grupo por categoría del catálogo. Los grupos con el mismo nombre se fusionan.",
+        "groupOrganizeEmpty": "Nada que agrupar",
+        "groupCollapseAll": "Contraer todo",
+        "groupExpandAll": "Desplegar todo",
+        "checkResidualEmpty": "carpeta vacía"
       },
       "shortcuts": {
         "edit-label": "Editar el atajo de {command}",
@@ -5202,7 +6416,7 @@ window.__ModuleLoader__.load({
         "apiKeySet": "Hay una clave configurada.",
         "apiKeyUnset": "No hay clave configurada; solo pueden buscar las conversaciones que usan un modelo de la cuenta de DeepSeek, por el endpoint predeterminado.",
         "baseUrl": "URL base de la Messages API",
-        "baseUrlHint": "Incluye el prefijo de la API, como https://api.deepseek.com/anthropic/v1. El proveedor agrega /messages. Déjala vacía para volver al valor predeterminado.",
+        "baseUrlHint": "Incluye el prefijo de la API. Déjala vacía para usar la dirección oficial. El proveedor agrega {path}.",
         "searchApiBaseUrl": "URL base de la Search / Fetch API",
         "searchApiBaseUrlHint": "Incluye el prefijo de la API, como https://api.deepseek.com/v1/tools. El proveedor agrega /search o /fetch. Déjala vacía para volver al valor predeterminado.",
         "maxUses": "Búsquedas máximas por pedido",
@@ -5307,7 +6521,7 @@ window.__ModuleLoader__.load({
       "sidebarExcel": {
         "title": "Hoja de cálculo",
         "language": "es",
-        "loading": "Generando el documento...",
+        "loading": "Generando el documento…",
         "invalid": "No se pudo abrir esta hoja de cálculo. Revisa su formato, su contenido o si tiene contraseña.",
         "tooLarge": "Este libro supera el tamaño máximo de la vista previa.",
         "timeout": "Se agotó el tiempo al abrir este libro. Prueba con un archivo más chico.",
@@ -5323,7 +6537,7 @@ window.__ModuleLoader__.load({
       },
       "sidebarOffice": {
         "title": "Documento de Office",
-        "loading": "Generando el documento...",
+        "loading": "Generando el documento…",
         "retry": "Reintentar",
         "viewMissingFonts": "Fuentes que faltan: {count}. Haz clic para verlas.",
         "missingFontsTitle": "Fuentes que faltan",
@@ -5562,7 +6776,6 @@ window.__ModuleLoader__.load({
     // END:locale-es
     const NOTIFY_MIN_TURN_MS = 20000;
     const NOTIFY_POLL_MS = 1500;
-    const NOTIFY_ASKED_KEY = "claude-ui.notify.asked";
     // Atajos por defecto; se sobrescriben con el ajuste "keybindings" del namespace "claude-ui".
     const DEFAULT_BINDINGS = {
       interrupt: "Escape",
@@ -5580,7 +6793,7 @@ window.__ModuleLoader__.load({
       ["/new", "Nueva sesión en el mismo espacio de trabajo"],
       ["/resume", "Retomar una sesión reciente"],
       ["/fast", "Modo rápido de la suscripción (on/off); solo con modelos de suscripción"],
-      ["/notify", "Notificaciones de escritorio (on/off)"],
+      ["/notify", "Avisos: cuándo te llama CLDESH y por qué motivos"],
       ["/help", "Atajos y comandos"],
       ["/novedades", "Ver las novedades de CLDESH"],
       ["/statusline", "Elegir qué se muestra en la línea de estado"],
@@ -5640,7 +6853,7 @@ window.__ModuleLoader__.load({
       ["/tasks", "Mostrar el tablero de tareas de la sesión con sus dependencias"],
       ["/todos", "Mostrar la lista de tareas de la sesión"],
       ["/undo", "Deshacer los cambios de archivos del último turno (igual que /rewind last)"],
-      ["/mcp", "Listar los servidores MCP configurados en el perfil"],
+      ["/mcp", "Listar los servidores MCP del perfil y su estado de conexión"],
       ["/plugins", "Listar los bundles y plugins activos en el perfil"],
       ["/prices", "Ver o fijar precios por modelo para /cost (USD por millón de tokens)"],
       ["/skills", "Listar las carpetas de skills activas y las skills encontradas con su origen"],
@@ -5652,84 +6865,109 @@ window.__ModuleLoader__.load({
     const pair = (light, dark) => ({ light, dark: dark === undefined ? light : dark });
     const CLDESH_TOKENS = {
       // Fondos y capas
-      "--dsw-alias-bg-base": pair("#FAF9F5", "#262624"),
-      "--dsw-alias-bg-layer-1": pair("#FFFFFF", "#2B2A27"),
-      "--dsw-alias-bg-layer-2": pair("#F0EEE6", "#30302E"),
-      "--dsw-alias-bg-layer-3": pair("#FFFFFF", "#3A3935"),
-      "--dsw-alias-bg-module-platform": pair("#F5F4ED", "#30302E"),
-      "--dsw-alias-bg-multi-select": pair("#F0EEE6", "#30302E"),
-      "--dsw-alias-bg-overlay": pair("#E8E6DC", "#3A3935"),
+      "--dsw-alias-bg-base": pair("#FCFCFB", "#1E1E1D"),
+      "--dsw-alias-bg-layer-1": pair("#FFFFFF", "#242423"),
+      "--dsw-alias-bg-layer-2": pair("#EFEFEC", "#292928"),
+      "--dsw-alias-bg-layer-3": pair("#FFFFFF", "#343432"),
+      "--dsw-alias-bg-module-platform": pair("#F5F5F3", "#292928"),
+      "--dsw-alias-bg-multi-select": pair("#EFEFEC", "#292928"),
+      "--dsw-alias-bg-overlay": pair("#E6E6E2", "#343432"),
       // Sidebar
-      "--dsw-specific-sidebar-fill": pair("#F5F4ED", "#1F1E1D"),
-      "--dsw-specific-sidebar-nav-item-hover": pair("rgba(31,30,29,.05)", "rgba(250,249,245,.05)"),
-      "--dsw-specific-sidebar-nav-item-active": pair("#EAE8DF", "#30302E"),
-      "--dsw-specific-sidebar-nav-item-active-accent": pair("rgba(217,119,87,.12)", "rgba(217,119,87,.18)"),
+      "--dsw-specific-sidebar-fill": pair("#F5F5F3", "#181817"),
+      "--dsw-specific-sidebar-nav-item-hover": pair("rgba(24,24,22,.05)", "rgba(245,245,240,.05)"),
+      "--dsw-specific-sidebar-nav-item-active": pair("#E9E9E5", "#292928"),
+      "--dsw-specific-sidebar-nav-item-active-accent": pair("rgb(var(--cldesh-accent-rgb)/.12)", "rgb(var(--cldesh-accent-rgb)/.18)"),
       // Burbuja, composer, menús
-      "--dsw-specific-bubble": pair("#F0EEE6", "#30302E"),
-      "--dsw-specific-bubble-highlight": pair("#E8E6DC", "#3A3935"),
-      "--dsw-specific-input-major": pair("#FFFFFF", "#30302E"),
-      "--dsw-specific-menu": pair("#FFFFFF", "#30302E"),
-      "--dsw-specific-selector": pair("#F0EEE6", "#3A3935"),
-      "--dsw-specific-tip": pair("#F0EEE6", "#2B2A27"),
+      "--dsw-specific-bubble": pair("#EFEFEC", "#292928"),
+      "--dsw-specific-bubble-highlight": pair("#E6E6E2", "#343432"),
+      "--dsw-specific-input-major": pair("#FFFFFF", "#292928"),
+      "--dsw-specific-menu": pair("#FFFFFF", "#292928"),
+      "--dsw-specific-selector": pair("#EFEFEC", "#343432"),
+      "--dsw-specific-tip": pair("#EFEFEC", "#242423"),
       // Textos
-      "--dsw-alias-label-primary": pair("#141413", "#FAF9F5"),
-      "--dsw-alias-label-primary-dimmed": pair("#2B2A27", "#E8E6DC"),
-      "--dsw-alias-label-primary-bluish": pair("#141413", "#FAF9F5"),
-      "--dsw-alias-label-secondary": pair("#5E5D59", "#C2C0B6"),
-      // #87867F daba 3,3:1 sobre la barra lateral: los textos de 12 px (horas, contadores, ayudas) no llegaban a AA.
-      "--dsw-alias-label-tertiary": pair("#6E6D67", "#9C9A92"),
-      "--dsw-alias-label-caption": pair("#6E6D67", "#9C9A92"),
-      "--dsw-alias-label-dimmed": pair("#E0DED5", "#3A3935"),
+      "--dsw-alias-label-primary": pair("#171716", "#FCFCFB"),
+      "--dsw-alias-label-primary-dimmed": pair("#242423", "#E6E6E2"),
+      "--dsw-alias-label-primary-bluish": pair("#171716", "#FCFCFB"),
+      "--dsw-alias-label-secondary": pair("#565652", "#BEBEB9"),
+      // 4,5:1 también sobre la fila activa y la capa más clara del tema oscuro (horas, contadores, ayudas de 12 px).
+      "--dsw-alias-label-tertiary": pair("#646460", "#A3A39E"),
+      "--dsw-alias-label-caption": pair("#646460", "#A3A39E"),
+      "--dsw-alias-label-dimmed": pair("#DDDDD9", "#343432"),
       "--dsw-alias-label-primary-foreground": pair("#FFFFFF", "#FFFFFF"),
       // Bordes
-      "--dsw-alias-border-l1": pair("rgba(31,30,29,.08)", "rgba(250,249,245,.06)"),
-      "--dsw-alias-border-l2": pair("rgba(31,30,29,.12)", "rgba(250,249,245,.1)"),
-      "--dsw-alias-border-l2-darkmode-thin": pair("rgba(31,30,29,.12)", "rgba(250,249,245,.06)"),
-      "--dsw-alias-border-l3": pair("rgba(31,30,29,.15)", "rgba(250,249,245,.14)"),
-      "--dsw-alias-border-l4": pair("rgba(31,30,29,.2)", "rgba(250,249,245,.2)"),
-      // Marca / botón primario (naranja con texto blanco)
+      "--dsw-alias-border-l1": pair("rgba(24,24,22,.08)", "rgba(245,245,240,.06)"),
+      "--dsw-alias-border-l2": pair("rgba(24,24,22,.12)", "rgba(245,245,240,.1)"),
+      "--dsw-alias-border-l2-darkmode-thin": pair("rgba(24,24,22,.12)", "rgba(245,245,240,.06)"),
+      "--dsw-alias-border-l3": pair("rgba(24,24,22,.15)", "rgba(245,245,240,.14)"),
+      "--dsw-alias-border-l4": pair("rgba(24,24,22,.2)", "rgba(245,245,240,.2)"),
+      // Marca: el acento queda para bordes, viñetas y fondos. Las letras usan ACCENT_TEXT (5,1:1 o más en los
+      // dos temas) y los botones con texto blanco, ACCENT_SOLID (6,2:1).
       "--dsw-alias-brand-primary": pair(ACCENT),
-      "--dsw-alias-brand-text": pair(ACCENT),
-      "--dsw-alias-button-primary-fill": pair(ACCENT),
-      "--dsw-alias-button-primary-hover": pair("#C6613F"),
-      "--dsw-alias-button-primary-dimmed": pair("rgba(217,119,87,.35)", "rgba(217,119,87,.35)"),
-      "--dsw-alias-button-elevated-fill": pair("#FFFFFF", "#3A3935"),
-      "--dsw-alias-button-floating-fill": pair("#FFFFFF", "#30302E"),
-      "--dsw-alias-button-floating-hover": pair("#F5F4ED", "#3A3935"),
+      "--dsw-alias-brand-text": pair(ACCENT_TEXT),
+      "--dsw-alias-button-primary-fill": pair(ACCENT_SOLID),
+      "--dsw-alias-button-primary-hover": pair(ACCENT_SOLID_HOVER),
+      "--dsw-alias-button-primary-dimmed": pair("rgb(var(--cldesh-accent-rgb)/.35)", "rgb(var(--cldesh-accent-rgb)/.35)"),
+      "--dsw-alias-button-elevated-fill": pair("#FFFFFF", "#343432"),
+      "--dsw-alias-button-floating-fill": pair("#FFFFFF", "#292928"),
+      "--dsw-alias-button-floating-hover": pair("#F5F5F3", "#343432"),
       "--dsw-alias-state-business-primary": pair(ACCENT),
-      "--dsw-alias-state-business-tertiary": pair("rgba(217,119,87,.14)", "rgba(217,119,87,.2)"),
+      "--dsw-alias-state-business-tertiary": pair("rgb(var(--cldesh-accent-rgb)/.14)", "rgb(var(--cldesh-accent-rgb)/.2)"),
       // Enlaces
-      "--dsw-alias-link": pair(ACCENT),
-      // Botón de enviar del composer (antes azul info).
-      "--dsw-alias-button-info-fill": pair(ACCENT),
-      "--dsw-alias-button-info-hover": pair(ACCENT_HOVER),
+      "--dsw-alias-link": pair(ACCENT_TEXT),
+      // Azules y violetas que el host conserva para detalles sueltos: «Trabajando» y su brillo, tema elegido, avisos
+      // de versión, trayectoria, gráfico de contexto, inicio de sesión y selección en documentos.
+      "--dsw-alias-brand-primary-new-colorprimary-new-color": pair(ACCENT_TEXT),
+      "--dsw-alias-label-deep-diving": pair(ACCENT_TEXT),
+      "--dsw-alias-label-deep-diving-shimmer": pair("color-mix(in srgb,var(--cldesh-accent-text) 60%,#000)", "color-mix(in srgb,var(--cldesh-accent-text) 45%,#fff)"),
+      "--dsw-alias-appearance-selected-border": pair(ACCENT),
+      "--dsw-alias-trajectory-accent": pair(ACCENT),
+      "--dsw-alias-chart-messages": pair(ACCENT),
+      "--dsw-alias-chart-tools": pair("#8A5710", "#E5A84B"),
+      "--dsw-alias-state-done-primary": pair(ACCENT),
+      "--dsw-alias-hovercard-state-done": pair(ACCENT),
+      "--dsw-alias-onboarding-accent": pair(ACCENT_SOLID),
+      "--dsw-static-neutral-bluish-310": pair("#D2D2CD", "#D2D2CD"),
+      "--dsw-static-neutral-bluish-500": pair("#9C9C97", "#9C9C97"),
+      // Este no existe en el host 0.3: dsh-thinking-levels lo pide y caía en su azul de respaldo.
+      "--dsw-alias-bg-control-primary": pair(ACCENT_SOLID),
+      // El aviso breve es oscuro en los dos temas.
+      "--dsw-alias-toast-action": pair("color-mix(in srgb,var(--cldesh-accent) 55%,#fff)", ACCENT_TEXT),
+      "--dsw-alias-bg-document-selection": pair("rgb(var(--cldesh-accent-rgb)/.3)", "rgb(var(--cldesh-accent-rgb)/.4)"),
+      // Botón de enviar del composer.
+      "--dsw-alias-button-info-fill": pair(ACCENT_SOLID),
+      "--dsw-alias-button-info-hover": pair(ACCENT_SOLID_HOVER),
+      // Estados como texto: sobre los fondos claros el ámbar del host da 2,2:1, el verde 2,2:1 y el rojo 3,9:1.
+      "--dsw-alias-state-error-primary": pair("#B3403A", "#F08A80"),
+      "--dsw-alias-state-success-primary": pair("#23703F", "#5FBF85"),
+      "--dsw-alias-state-warn-label": pair("#8A5710", "#E5A84B"),
+      "--dsw-alias-state-warn-primary": pair("#8A5710", "#E5A84B"),
       // Hover / active
-      "--dsw-alias-interactive-bg-hover": pair("rgba(31,30,29,.05)", "rgba(250,249,245,.06)"),
-      "--dsw-alias-interactive-bg-active": pair("rgba(31,30,29,.1)", "rgba(250,249,245,.1)"),
-      "--dsw-alias-interactive-bg-hover-solid": pair("#F0EEE6", "#30302E"),
-      "--dsw-alias-interactive-bg-hover-accent": pair("rgba(217,119,87,.14)", "rgba(217,119,87,.2)"),
+      "--dsw-alias-interactive-bg-hover": pair("rgba(24,24,22,.05)", "rgba(245,245,240,.06)"),
+      "--dsw-alias-interactive-bg-active": pair("rgba(24,24,22,.1)", "rgba(245,245,240,.1)"),
+      "--dsw-alias-interactive-bg-hover-solid": pair("#EFEFEC", "#292928"),
+      "--dsw-alias-interactive-bg-hover-accent": pair("rgb(var(--cldesh-accent-rgb)/.14)", "rgb(var(--cldesh-accent-rgb)/.2)"),
       // Markdown / código
-      "--dsw-alias-markdown-code-block": pair("#F5F4ED", "#1F1E1D"),
-      "--dsw-alias-markdown-code-block-banner": pair("#EFEDE4", "#2B2A27"),
-      "--dsw-alias-markdown-inline-code": pair("#F0EEE6", "#30302E"),
-      "--dsw-alias-markdown-code-segment-selected": pair("#FFFFFF", "#30302E"),
-      "--dsw-alias-markdown-code-segment-unselected": pair("#F0EEE6", "#1F1E1D"),
-      "--dsw-alias-markdown-citation": pair("#F0EEE6", "#30302E"),
-      "--dsw-alias-markdown-tag": pair("#F0EEE6", "#30302E"),
-      "--dsw-alias-markdown-placeholder": pair("#F5F4ED", "#2B2A27"),
+      "--dsw-alias-markdown-code-block": pair("#F5F5F3", "#181817"),
+      "--dsw-alias-markdown-code-block-banner": pair("#EDEDEA", "#242423"),
+      "--dsw-alias-markdown-inline-code": pair("#EFEFEC", "#292928"),
+      "--dsw-alias-markdown-code-segment-selected": pair("#FFFFFF", "#292928"),
+      "--dsw-alias-markdown-code-segment-unselected": pair("#EFEFEC", "#181817"),
+      "--dsw-alias-markdown-citation": pair("#EFEFEC", "#292928"),
+      "--dsw-alias-markdown-tag": pair("#EFEFEC", "#292928"),
+      "--dsw-alias-markdown-placeholder": pair("#F5F5F3", "#242423"),
       // Toast / tooltip
-      "--dsw-alias-toast-bg": pair("#30302E", "#3A3935"),
-      "--dsw-alias-tooltip-bg": pair("#141413", "#3A3935"),
+      "--dsw-alias-toast-bg": pair("#292928", "#343432"),
+      "--dsw-alias-tooltip-bg": pair("#171716", "#343432"),
       // Degradado del bloque "think"
       "--dsw-linear-gradient-think": pair(
-        "linear-gradient(180deg, #FAF9F5 20.19%, rgba(250,249,245,0) 100%)",
-        "linear-gradient(180deg, #262624 20.19%, rgba(38,38,36,0) 100%)"
+        "linear-gradient(180deg, #FCFCFB 20.19%, rgba(252,252,251,0) 100%)",
+        "linear-gradient(180deg, #1E1E1D 20.19%, rgba(30,30,29,0) 100%)"
       )
     };
 
     // Hoja de estilos global (solo hooks estables; [class*="_x"] como último recurso)
     /** Secciones de Ajustes de paquetes del perfil → ícono propio (ver «settings nav icons»). */
-    const SETTINGS_NAV_ICONS = { "Proveedores": "providers", "Subagentes": "subagents" };
+    const SETTINGS_NAV_ICONS = { "Subagentes": "subagents", "Rotación": "rotation" };
 
     /**
      * Marcas de estructura para el CSS. Las reglas eran «div:has(> X)»: con un sujeto tan general, cada cambio
@@ -5756,8 +6994,16 @@ window.__ModuleLoader__.load({
       '[data-dsh-sidebar-session-tree] [data-depth="0"]',
     ]).join(',');
 
-    const STRUCTURE_CHANGED_QUERY = STRUCTURE_QUERY + ', [data-depth="0"]';
+    const STRUCTURE_CHANGED_QUERY = STRUCTURE_QUERY + ', [data-depth="0"], [data-disclosure-row]';
     const ROOT_TREE_SUMMARY = '[data-dsh-sidebar-session-tree] [data-depth="0"] > details > summary';
+
+    function disclosureRecordMatters(record) {
+      if (!record || record.type !== "childList" || !record.addedNodes || !record.addedNodes.length) return false;
+      for (const node of record.addedNodes) {
+        if (node && node.nodeType === 1 && (node.matches?.("[data-disclosure-row]") || node.querySelector?.("[data-disclosure-row]"))) return true;
+      }
+      return false;
+    }
 
     function structureRecordMatters(record) {
       if (record.type === "attributes") {
@@ -5789,32 +7035,87 @@ window.__ModuleLoader__.load({
         if (el.matches("[data-dsh-activity-button], [data-dsh-chapters-open]")) add(el.closest('[class*="_titleRow"]'), "data-dsh-title-row", true);
         if (el.matches('[data-depth="0"]') && el.querySelector(':scope > details > summary [aria-current="page"]')) add(el, "data-dsh-root-current", true);
       }
+      // En móvil, los ancestros de las filas plegables deben encoger sin usar :has() descendiente.
+      const disclosures = root.querySelectorAll("[data-disclosure-row]");
+      for (const row of disclosures) {
+        let cur = row && row.parentElement;
+        while (cur && cur.nodeType !== 9) {
+          const existing = marks.get(cur);
+          if (existing && existing.has("data-dsh-disclosure")) break;
+          add(cur, "data-dsh-disclosure", true);
+          cur = cur.parentElement;
+        }
+      }
       return marks;
     }
 
-    // BEGIN:client-css (generado por scripts/build-client-css.mjs desde lib/client.css: no editar a mano)
+    // BEGIN:client-css (generado por scripts/build-client-css.mjs desde lib/client.css — no editar a mano)
     const CSS = `
+/* BEGIN:logo (scripts/build-logo.mjs) */
 body{
-  --cldesh-accent:#D97757;
-  --cldesh-accent-hover:#C6613F;
-  --cldesh-accent-solid:#B54F2F;
-  --cldesh-accent-ring:rgba(217,119,87,.4);
-  /* Anillo de foco: sólido, para que el indicador llegue a 3:1 sobre el fondo en los dos temas
-     (el halo translúcido de arriba queda para los resplandores que acompañan a un borde). */
-  --cldesh-focus:#B54F2F;
+  --cldesh-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3C/path%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-orbita:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;-360 12 12;-360 12 12' keyTimes='0;0.12;0.88;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;3.7;3.3;3.7;1.5;1.5' keyTimes='0;0.22;0.5;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/%3E%3Canimate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.22;0.74' calcMode='discrete' dur='1.3s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;1.5;1.5;2.7;2.15' keyTimes='0;0.3;0.7;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.3s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-letra:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M16.03 5.78C12.76 3.14 8.02 3.47 5.15 6.54;M16.03 5.78C12.76 3.14 8.02 3.47 5.15 6.54;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.1;0.22;0.34;0.5;0.66;0.78;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46;M5.15 6.54C2.28 9.61 2.28 14.39 5.15 17.46;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.1;0.22;0.34;0.5;0.66;0.78;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M5.15 17.46C8.02 20.53 12.76 20.86 16.03 18.22;M5.15 17.46C8.02 20.53 12.76 20.86 16.03 18.22;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.1;0.22;0.34;0.5;0.66;0.78;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4;M20.6 8.6C20.6 10.87 20.6 13.13 20.6 15.4;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.1;0.22;0.34;0.5;0.66;0.78;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;-360 12 12;-360 12 12;0 12 12;0 12 12' keyTimes='0;0.18;0.5;0.66;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.7;3.3;3.3;3.7;1.5;1.5' keyTimes='0;0.1;0.22;0.5;0.66;0.87;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/%3E%3Canimate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.22;0.87' calcMode='discrete' dur='3.2s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;2.15;2.7;0;0;2.7;2.15' keyTimes='0;0.1;0.24;0.44;0.7;0.88;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='3.2s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-relevo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.16;0.34;0.4;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;3.7;1.5;1.5;1.5' keyTimes='0;0.16;0.34;0.4;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.6;0.76;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.7;1.5;1.5' keyTimes='0;0.6;0.76;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.4;0.56;0.74;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.7;1.5;1.5;1.5' keyTimes='0;0.4;0.56;0.74;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.2;0.36;0.54;0.6;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.7;1.5;1.5;1.5' keyTimes='0;0.2;0.36;0.54;0.6;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-latido:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12 17.3C7.8 25 16.2 25 12 17.3;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M17.3 12C25 16.2 25 7.8 17.3 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/%3E%3C/path%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;1.5;3;1.8;2.7;2.15;2.15' keyTimes='0;0.16;0.32;0.44;0.62;0.76;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.5s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-molino:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.45;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.45;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.45;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.45;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;90 12 12;90 12 12' keyTimes='0;0.08;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.1s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-cruce:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.08;0.26;0.68;0.86;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.08;0.26;0.68;0.86;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.08;0.26;0.68;0.86;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.08;0.26;0.68;0.86;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.7;3.7;1.5;1.5' keyTimes='0;0.08;0.26;0.68;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;1.5;3.4;1.5;2.15;2.15' keyTimes='0;0.26;0.47;0.68;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-espiral:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.39 7.64C13.22 7.38 15.01 8.3 15.88 9.93;M11.44 4.02C13.51 3.88 15.55 4.54 17.14 5.87;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M7.64 12.61C7.38 10.78 8.3 8.99 9.93 8.12;M4.02 12.56C3.88 10.49 4.54 8.45 5.87 6.86;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.61 16.36C10.78 16.62 8.99 15.7 8.12 14.07;M12.56 19.98C10.49 20.12 8.45 19.46 6.86 18.13;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M16.36 11.39C16.62 13.22 15.7 15.01 14.07 15.88;M19.98 11.44C20.12 13.51 19.46 15.55 18.13 17.14;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;270 12 12;540 12 12;540 12 12' keyTimes='0;0.1;0.54;0.9;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;3.7;3.3;2.4;3.3;3.7;1.5;1.5' keyTimes='0;0.16;0.34;0.54;0.74;0.88;0.96;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/%3E%3Canimate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.16;0.88' calcMode='discrete' dur='1.9s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;1.5;0.6;1.5;2.15' keyTimes='0;0.3;0.54;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-marco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M7 4C10.33 4 13.67 4 17 4;M7 4C10.33 4 13.67 4 17 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 17C4 13.67 4 10.33 4 7;M4 17C4 13.67 4 10.33 4 7;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M17 20C13.67 20 10.33 20 7 20;M17 20C13.67 20 10.33 20 7 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 7C20 10.33 20 13.67 20 17;M20 7C20 10.33 20 13.67 20 17;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;90 12 12;90 12 12' keyTimes='0;0.32;0.68;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.3;3.3;1.5;1.5' keyTimes='0;0.08;0.3;0.7;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;3.2;2.4;3.2;2.15' keyTimes='0;0.3;0.5;0.7;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-rombo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M13.6 4.4C15.6 6.4 17.6 8.4 19.6 10.4;M13.6 4.4C15.6 6.4 17.6 8.4 19.6 10.4;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M4.4 10.4C6.4 8.4 8.4 6.4 10.4 4.4;M4.4 10.4C6.4 8.4 8.4 6.4 10.4 4.4;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M10.4 19.6C8.4 17.6 6.4 15.6 4.4 13.6;M10.4 19.6C8.4 17.6 6.4 15.6 4.4 13.6;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M19.6 13.6C17.6 15.6 15.6 17.6 13.6 19.6;M19.6 13.6C17.6 15.6 15.6 17.6 13.6 19.6;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;-180 12 12;-180 12 12' keyTimes='0;0.4;0.68;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.7;3.3;3.3;3.7;1.5;1.5' keyTimes='0;0.08;0.26;0.44;0.64;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;0;0;2.7;2.15' keyTimes='0;0.44;0.64;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-anillo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M6.34 6.34C9.46 3.22 14.54 3.22 17.66 6.34;M6.34 6.34C9.46 3.22 14.54 3.22 17.66 6.34;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M6.34 17.66C3.22 14.54 3.22 9.46 6.34 6.34;M6.34 17.66C3.22 14.54 3.22 9.46 6.34 6.34;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M17.66 17.66C14.54 20.78 9.46 20.78 6.34 17.66;M17.66 17.66C14.54 20.78 9.46 20.78 6.34 17.66;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M17.66 6.34C20.78 9.46 20.78 14.54 17.66 17.66;M17.66 6.34C20.78 9.46 20.78 14.54 17.66 17.66;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;180 12 12;180 12 12' keyTimes='0;0.16;0.84;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;3.7;2.4;2.4;3.7;1.5;1.5' keyTimes='0;0.18;0.46;0.58;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3Canimate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.18;0.82' calcMode='discrete' dur='1.7s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;3.6;3.6;1.6;2.15' keyTimes='0;0.46;0.58;0.82;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-flor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M12 8.6C20.6 -0.8 3.4 -0.8 12 8.6;M12 8.6C20.6 -0.8 3.4 -0.8 12 8.6;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.14;0.46;0.6;0.84;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M8.6 12C-0.8 3.4 -0.8 20.6 8.6 12;M8.6 12C-0.8 3.4 -0.8 20.6 8.6 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.14;0.46;0.6;0.84;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12 15.4C3.4 24.8 20.6 24.8 12 15.4;M12 15.4C3.4 24.8 20.6 24.8 12 15.4;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.14;0.46;0.6;0.84;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M15.4 12C24.8 20.6 24.8 3.4 15.4 12;M15.4 12C24.8 20.6 24.8 3.4 15.4 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.14;0.46;0.6;0.84;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;45 12 12;90 12 12;90 12 12' keyTimes='0;0.14;0.5;0.84;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;1.4;1.4;1.4;2.15' keyTimes='0;0.14;0.46;0.84;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.8s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-estallido:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 7.7C15.9 2.5 8.1 2.5 12 7.7;M11.88 0.6C11.96 0.6 12.04 0.6 12.12 0.6;M11.99 10.8C12 10.8 12 10.8 12.01 10.8;M11.99 10.8C12 10.8 12 10.8 12.01 10.8;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M7.7 12C2.5 8.1 2.5 15.9 7.7 12;M0.6 12.12C0.6 12.04 0.6 11.96 0.6 11.88;M10.8 12.01C10.8 12 10.8 12 10.8 11.99;M10.8 12.01C10.8 12 10.8 12 10.8 11.99;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 16.3C8.1 21.5 15.9 21.5 12 16.3;M12.12 23.4C12.04 23.4 11.96 23.4 11.88 23.4;M12.01 13.2C12 13.2 12 13.2 11.99 13.2;M12.01 13.2C12 13.2 12 13.2 11.99 13.2;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M16.3 12C21.5 15.9 21.5 8.1 16.3 12;M23.4 11.88C23.4 11.96 23.4 12.04 23.4 12.12;M13.2 11.99C13.2 12 13.2 12 13.2 12.01;M13.2 11.99C13.2 12 13.2 12 13.2 12.01;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;90 12 12;90 12 12' keyTimes='0;0.36;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;0;0;2;1.5;1.5' keyTimes='0;0.1;0.34;0.36;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;3;2;3.4;1.8;2.15' keyTimes='0;0.1;0.34;0.56;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.6s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-pendulo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.2;0.5;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.2;0.5;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.2;0.5;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.2;0.5;0.8;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;-40 12 12;32 12 12;-18 12 12;8 12 12;0 12 12' keyTimes='0;0.18;0.42;0.64;0.82;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='1.7s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-fila:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M9.29 12C9.32 12 9.34 12 9.37 12;M9.29 12C9.32 12 9.34 12 9.37 12;M9.29 7.5C9.32 7.5 9.34 7.5 9.37 7.5;M9.29 12C9.32 12 9.34 12 9.37 12;M9.29 12C9.32 12 9.34 12 9.37 12;M9.29 12C9.32 12 9.34 12 9.37 12;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.06;0.22;0.32;0.42;0.52;0.62;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M3.96 12C3.99 12 4.01 12 4.04 12;M3.96 7.5C3.99 7.5 4.01 7.5 4.04 7.5;M3.96 12C3.99 12 4.01 12 4.04 12;M3.96 12C3.99 12 4.01 12 4.04 12;M3.96 12C3.99 12 4.01 12 4.04 12;M3.96 12C3.99 12 4.01 12 4.04 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.06;0.22;0.32;0.42;0.52;0.62;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M14.63 12C14.66 12 14.68 12 14.71 12;M14.63 12C14.66 12 14.68 12 14.71 12;M14.63 12C14.66 12 14.68 12 14.71 12;M14.63 7.5C14.66 7.5 14.68 7.5 14.71 7.5;M14.63 12C14.66 12 14.68 12 14.71 12;M14.63 12C14.66 12 14.68 12 14.71 12;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.06;0.22;0.32;0.42;0.52;0.62;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M19.96 12C19.99 12 20.01 12 20.04 12;M19.96 12C19.99 12 20.01 12 20.04 12;M19.96 12C19.99 12 20.01 12 20.04 12;M19.96 12C19.99 12 20.01 12 20.04 12;M19.96 7.5C19.99 7.5 20.01 7.5 20.04 7.5;M19.96 12C19.99 12 20.01 12 20.04 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.06;0.22;0.32;0.42;0.52;0.62;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.7;3.7;1.5;1.5' keyTimes='0;0.06;0.22;0.74;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;0;0;2.7;2.15' keyTimes='0;0.18;0.76;0.92;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-barras:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M9.29 12C9.32 12 9.34 12 9.37 12;M9.33 18.5C9.33 14.17 9.33 9.83 9.33 5.5;M9.33 15C9.33 13 9.33 11 9.33 9;M9.33 19.5C9.33 14.5 9.33 9.5 9.33 4.5;M9.33 18.5C9.33 14.17 9.33 9.83 9.33 5.5;M9.29 12C9.32 12 9.34 12 9.37 12;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.06;0.2;0.34;0.46;0.58;0.7;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M3.96 12C3.99 12 4.01 12 4.04 12;M4 14.5C4 12.83 4 11.17 4 9.5;M4 19C4 14.33 4 9.67 4 5;M4 16.5C4 13.5 4 10.5 4 7.5;M4 14.5C4 12.83 4 11.17 4 9.5;M3.96 12C3.99 12 4.01 12 4.04 12;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.06;0.2;0.34;0.46;0.58;0.7;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M14.63 12C14.66 12 14.68 12 14.71 12;M14.67 16C14.67 13.33 14.67 10.67 14.67 8;M14.67 19.5C14.67 14.5 14.67 9.5 14.67 4.5;M14.67 14.5C14.67 12.83 14.67 11.17 14.67 9.5;M14.67 16C14.67 13.33 14.67 10.67 14.67 8;M14.63 12C14.66 12 14.68 12 14.71 12;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.06;0.2;0.34;0.46;0.58;0.7;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M19.96 12C19.99 12 20.01 12 20.04 12;M20 19.5C20 14.5 20 9.5 20 4.5;M20 14.5C20 12.83 20 11.17 20 9.5;M20 17.5C20 13.83 20 10.17 20 6.5;M20 19.5C20 14.5 20 9.5 20 4.5;M19.96 12C19.99 12 20.01 12 20.04 12;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.06;0.2;0.34;0.46;0.58;0.7;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/%3E%3C/path%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.3;3.3;1.5;1.5' keyTimes='0;0.06;0.2;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;0;0;2.7;2.15' keyTimes='0;0.18;0.8;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.1s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-load-infinito:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='%23000'%3E%3Cg fill='currentColor' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9'%3E%3Canimate attributeName='d' values='M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9;M11.92 4C11.98 4 12.02 4 12.08 4;M11.5 12C11.5 5.87 2.3 5.87 2.3 12;M11.5 12C11.5 5.87 2.3 5.87 2.3 12;M11.92 4C11.98 4 12.02 4 12.08 4;M12 6.7C16.2 -1 7.8 -1 12 6.7;M12 6.9C16.9 -0.2 7.1 -0.2 12 6.9' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12'%3E%3Canimate attributeName='d' values='M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12;M4 12.08C4 12.02 4 11.98 4 11.92;M2.3 12C2.3 18.13 11.5 18.13 11.5 12;M2.3 12C2.3 18.13 11.5 18.13 11.5 12;M4 12.08C4 12.02 4 11.98 4 11.92;M6.7 12C-1 7.8 -1 16.2 6.7 12;M6.9 12C-0.2 7.1 -0.2 16.9 6.9 12' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M12 17.1C7.1 24.2 16.9 24.2 12 17.1'%3E%3Canimate attributeName='d' values='M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12 17.1C7.1 24.2 16.9 24.2 12 17.1;M12.08 20C12.02 20 11.98 20 11.92 20;M21.7 12C21.7 18.13 12.5 18.13 12.5 12;M21.7 12C21.7 18.13 12.5 18.13 12.5 12;M12.08 20C12.02 20 11.98 20 11.92 20;M12 17.3C7.8 25 16.2 25 12 17.3;M12 17.1C7.1 24.2 16.9 24.2 12 17.1' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/path%3E%3Cpath d='M17.1 12C24.2 16.9 24.2 7.1 17.1 12'%3E%3Canimate attributeName='d' values='M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12;M20 11.92C20 11.98 20 12.02 20 12.08;M12.5 12C12.5 5.87 21.7 5.87 21.7 12;M12.5 12C12.5 5.87 21.7 5.87 21.7 12;M20 11.92C20 11.98 20 12.02 20 12.08;M17.3 12C25 16.2 25 7.8 17.3 12;M17.1 12C24.2 16.9 24.2 7.1 17.1 12' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/path%3E%3CanimateTransform attributeName='transform' type='rotate' values='0 12 12;0 12 12;180 12 12;180 12 12' keyTimes='0;0.38;0.68;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3Canimate attributeName='stroke-width' values='1.5;1.5;3.7;2.6;2.6;3.7;1.5;1.5' keyTimes='0;0.06;0.2;0.4;0.64;0.82;0.94;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3Canimate attributeName='fill-opacity' values='1;0;1' keyTimes='0;0.2;0.82' calcMode='discrete' dur='2.2s' repeatCount='indefinite'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.15' fill='currentColor'%3E%3Canimate attributeName='r' values='2.15;0;0;2.7;2.15' keyTimes='0;0.36;0.68;0.86;1' keySplines='.45 0 .2 1;.45 0 .2 1;.45 0 .2 1;.45 0 .2 1' calcMode='spline' dur='2.2s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --cldesh-mark-quick:var(--cldesh-load-orbita);
+  --cldesh-mark-full:var(--cldesh-load-letra);
+  --cldesh-accent:#2F8A57;--cldesh-accent-rgb:47 138 87;--cldesh-accent-solid:#1F6B42;--cldesh-accent-hover:#175334;--cldesh-accent-text:#1F6B42;--cldesh-focus:#1F6B42;
+}
+body[data-ds-dark-theme]{--cldesh-accent:#62BE8A;--cldesh-accent-rgb:98 190 138;--cldesh-accent-solid:#1F6B42;--cldesh-accent-hover:#175334;--cldesh-accent-text:#8ED6AD;--cldesh-focus:#62BE8A}
+:root[data-cldesh-carga="orbita"] body{--cldesh-mark-quick:var(--cldesh-load-orbita);--cldesh-mark-full:var(--cldesh-load-orbita)}
+:root[data-cldesh-carga="letra"] body{--cldesh-mark-quick:var(--cldesh-load-letra);--cldesh-mark-full:var(--cldesh-load-letra)}
+:root[data-cldesh-carga="relevo"] body{--cldesh-mark-quick:var(--cldesh-load-relevo);--cldesh-mark-full:var(--cldesh-load-relevo)}
+:root[data-cldesh-carga="latido"] body{--cldesh-mark-quick:var(--cldesh-load-latido);--cldesh-mark-full:var(--cldesh-load-latido)}
+:root[data-cldesh-carga="molino"] body{--cldesh-mark-quick:var(--cldesh-load-molino);--cldesh-mark-full:var(--cldesh-load-molino)}
+:root[data-cldesh-carga="cruce"] body{--cldesh-mark-quick:var(--cldesh-load-cruce);--cldesh-mark-full:var(--cldesh-load-cruce)}
+:root[data-cldesh-carga="espiral"] body{--cldesh-mark-quick:var(--cldesh-load-espiral);--cldesh-mark-full:var(--cldesh-load-espiral)}
+:root[data-cldesh-carga="marco"] body{--cldesh-mark-quick:var(--cldesh-load-marco);--cldesh-mark-full:var(--cldesh-load-marco)}
+:root[data-cldesh-carga="rombo"] body{--cldesh-mark-quick:var(--cldesh-load-rombo);--cldesh-mark-full:var(--cldesh-load-rombo)}
+:root[data-cldesh-carga="anillo"] body{--cldesh-mark-quick:var(--cldesh-load-anillo);--cldesh-mark-full:var(--cldesh-load-anillo)}
+:root[data-cldesh-carga="flor"] body{--cldesh-mark-quick:var(--cldesh-load-flor);--cldesh-mark-full:var(--cldesh-load-flor)}
+:root[data-cldesh-carga="estallido"] body{--cldesh-mark-quick:var(--cldesh-load-estallido);--cldesh-mark-full:var(--cldesh-load-estallido)}
+:root[data-cldesh-carga="pendulo"] body{--cldesh-mark-quick:var(--cldesh-load-pendulo);--cldesh-mark-full:var(--cldesh-load-pendulo)}
+:root[data-cldesh-carga="fila"] body{--cldesh-mark-quick:var(--cldesh-load-fila);--cldesh-mark-full:var(--cldesh-load-fila)}
+:root[data-cldesh-carga="barras"] body{--cldesh-mark-quick:var(--cldesh-load-barras);--cldesh-mark-full:var(--cldesh-load-barras)}
+:root[data-cldesh-carga="infinito"] body{--cldesh-mark-quick:var(--cldesh-load-infinito);--cldesh-mark-full:var(--cldesh-load-infinito)}
+:root[data-cldesh-acento="cobre"] body{--cldesh-accent:#B0622A;--cldesh-accent-rgb:176 98 42;--cldesh-accent-solid:#8C4A1C;--cldesh-accent-hover:#6E3914;--cldesh-accent-text:#8C4A1C;--cldesh-focus:#8C4A1C}
+:root[data-cldesh-acento="cobre"] body[data-ds-dark-theme]{--cldesh-accent:#D08C55;--cldesh-accent-rgb:208 140 85;--cldesh-accent-solid:#8C4A1C;--cldesh-accent-hover:#6E3914;--cldesh-accent-text:#E6B48A;--cldesh-focus:#D08C55}
+:root[data-cldesh-acento="ciruela"] body{--cldesh-accent:#A0508A;--cldesh-accent-rgb:160 80 138;--cldesh-accent-solid:#7E3A6C;--cldesh-accent-hover:#632C55;--cldesh-accent-text:#7E3A6C;--cldesh-focus:#7E3A6C}
+:root[data-cldesh-acento="ciruela"] body[data-ds-dark-theme]{--cldesh-accent:#C77FB4;--cldesh-accent-rgb:199 127 180;--cldesh-accent-solid:#7E3A6C;--cldesh-accent-hover:#632C55;--cldesh-accent-text:#E0AED3;--cldesh-focus:#C77FB4}
+:root[data-cldesh-acento="grafito"] body{--cldesh-accent:#6B6B67;--cldesh-accent-rgb:107 107 103;--cldesh-accent-solid:#3D3D3A;--cldesh-accent-hover:#2A2A28;--cldesh-accent-text:#3D3D3A;--cldesh-focus:#3D3D3A}
+:root[data-cldesh-acento="grafito"] body[data-ds-dark-theme]{--cldesh-accent:#A8A8A3;--cldesh-accent-rgb:168 168 163;--cldesh-accent-solid:#5C5C58;--cldesh-accent-hover:#4A4A47;--cldesh-accent-text:#D6D6D1;--cldesh-focus:#A8A8A3}
+/* END:logo */
+body{
+  --cldesh-accent-ring:rgb(var(--cldesh-accent-rgb)/.4);
   --cldesh-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
   --cldesh-ui-font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --cldesh-muted:#66655F;
+  --cldesh-muted:#5F5F5B;
   --cldesh-panel-surface:#FFFFFF;
-  --cldesh-panel-hover:#F5F4ED;
-  --cldesh-panel-active:#FDF4EF;
-  --cldesh-error:#BF4D43;
-  /* Texto en color de marca: #D97757 sobre #FAF9F5 da 2,96:1 (no llega a AA en 12-13 px). El naranja
-     queda para fondos, bordes y viñetas; las letras usan este tono (4,8:1 en claro; #E5937A en oscuro,
-     4,8:1 o más sobre las capas del tema). */
-  --cldesh-accent-text:#B54F2F;
+  --cldesh-panel-hover:#F5F5F3;
+  --cldesh-panel-active:color-mix(in srgb,var(--cldesh-accent,#2F8A57) 9%,#fff);
+  --cldesh-error:#B3403A;
   /* Advertencia legible como texto: el ámbar del host (#F59E0B) da 2,2:1 sobre blanco. */
   --cldesh-warn:#8A5710;
+  /* Colores de código con 4,5:1 o más sobre el bloque y sobre su cabecera; los del host bajaban a 3,8:1. */
+  --cldesh-code-keyword:#A32E57;
+  --cldesh-code-function:#6A3FA0;
+  --cldesh-code-constant:#1F5FA8;
+  --cldesh-code-string:#2A6A3C;
+  --cldesh-code-parameter:#8A5710;
+  --cldesh-code-comment:#5F5F5B;
   /* Elevación de lo que flota (barra de selección, menús, avisos). */
   /* Radios: una escala para todo lo propio (antes había 3, 4, 5, 6, 7, 8, 9, 10, 12, 14 y 16 px sueltos). */
   --cldesh-radius-xs:4px;
@@ -5823,31 +7124,40 @@ body{
   --cldesh-radius-lg:12px;
   --cldesh-radius-xl:16px;
   --cldesh-radius-pill:999px;
-  --cldesh-float-shadow:0 6px 20px rgba(20,20,19,.12),0 1px 3px rgba(20,20,19,.08);
-  /* Un solo tiempo para el giro de los chevrones (antes .1 s, .12 s y .15 s sueltos). */
+  --cldesh-float-shadow:0 6px 20px rgba(18,18,16,.12),0 1px 3px rgba(18,18,16,.08);
+  /* Movimiento: respuesta a la mano, aparición de capas y despliegue de contenido. */
   --cldesh-dur-chevron:.12s;
+  --cldesh-dur-layer:.15s;
+  --cldesh-dur-reveal:.2s;
+  --cldesh-ease:cubic-bezier(.2,0,0,1);
   /* Capas propias, de menor a mayor: aviso breve 900 < menús 1000 < modales 1010 < paleta 1020. El aviso
-     va por debajo a propósito: una notificación no puede quedar encima de un modal abierto. El aviso de
-     conexión y reinicio (1300) queda arriba de todo a propósito. El tooltip del menú «/» y el menú contextual
-     usan la capa 1020, la más alta de esta escala, en vez del máximo entero. */
+     informativo va por debajo a propósito: una notificación no puede quedar encima de un modal abierto.
+     El aviso de conexión y reinicio (1300) queda arriba de modales y paleta. El aviso breve de error
+     (1410) sube por encima de modales y del aviso de conexión para no quedar tapado. El tooltip del menú
+     «/» y el menú contextual usan la capa 1020, la más alta de la escala base. */
   --cldesh-z-toast:900;
   --cldesh-z-menu:1000;
   --cldesh-z-modal:1010;
   --cldesh-z-palette:1020;
+  --cldesh-z-toast-error:1410;
   font-family:var(--cldesh-ui-font);
   --ds-font-family-code:var(--cldesh-mono) !important;
 }
 body[data-ds-dark-theme]{
-  --cldesh-muted:#ADB2B8;
-  --cldesh-panel-surface:#30302E;
-  --cldesh-panel-hover:#3A3935;
-  --cldesh-panel-active:#3C3330;
-  --cldesh-error:#E5735F;
-  --cldesh-focus:#D97757;
-  --cldesh-accent-text:#E5937A;
+  --cldesh-muted:#B0B0AB;
+  --cldesh-panel-surface:#292928;
+  --cldesh-panel-hover:#343432;
+  --cldesh-panel-active:color-mix(in srgb,var(--cldesh-accent,#62BE8A) 16%,#292928);
+  --cldesh-error:#F08A80;
   --cldesh-warn:#E5A84B;
+  --cldesh-code-keyword:#F08FB0;
+  --cldesh-code-function:#C4A7F0;
+  --cldesh-code-constant:#8DBBEE;
+  --cldesh-code-string:#8FCB9B;
+  --cldesh-code-parameter:#E5A84B;
+  --cldesh-code-comment:#A3A39E;
   /* Sobre fondos oscuros la sombra clara no se ve: más densa para que lo flotante se despegue. */
-  --cldesh-float-shadow:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(250,249,245,.06);
+  --cldesh-float-shadow:0 8px 24px rgba(0,0,0,.5),0 0 0 1px rgba(245,245,240,.06);
 }
 button,input,select,textarea{font-family:var(--cldesh-ui-font)}
 button:focus-visible,input[type="range"]:focus-visible,summary:focus-visible{
@@ -5928,38 +7238,78 @@ input[type="range"]::-moz-range-thumb{
   background:var(--cldesh-accent-solid);
   box-shadow:0 0 0 1px var(--cldesh-accent-solid);
 }
-/* Indicador de carga: marca ✻ de CLDESH, una vuelta cada 2.4 s; con prefers-reduced-motion queda quieta y visible. */
-@keyframes cldesh-ui-mark{
-  0%{opacity:.55;transform:rotate(0) scale(.94)}
-  50%{opacity:1;transform:rotate(180deg) scale(1)}
-  100%{opacity:.55;transform:rotate(360deg) scale(.94)}
+/* La fila del turno en curso del host usa el mismo indicador en lugar de su ícono. */
+[data-chat-running] [class*="_runningIcon"] > *{display:none}
+[data-chat-running] [class*="_runningIcon"]::before{
+  content:"";display:block;width:100%;height:100%;background:var(--cldesh-accent-text);
+  -webkit-mask:var(--cldesh-mark-quick) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick) center/100% 100% no-repeat;
+  animation:cldesh-mark-long 1ms 5.2s step-end forwards;
+}
+[data-chat-running] [class*="_runningText"]{color:var(--cldesh-accent-text)}
+@media (prefers-reduced-motion:reduce){[data-chat-running] [class*="_runningIcon"]::before{animation:none;-webkit-mask-image:var(--cldesh-mark);mask-image:var(--cldesh-mark)}}
+/* Indicador de carga único: el logo en movimiento. Si la espera pasa de 5 s, cambia al ciclo largo, que además
+   arma la «C». Con movimiento reducido queda el logo quieto. */
+@keyframes cldesh-mark-long{to{-webkit-mask-image:var(--cldesh-mark-full);mask-image:var(--cldesh-mark-full)}}
+/* Los aros del host (chat en curso en la barra lateral, adjuntos, plugins, cuenta) también son el logo. Unos son
+   <span> y otros <svg>: la máscara va en el elemento, que es lo único que tienen en común. */
+[class]:is([class$="_spinner"],[class*="_spinner "]){
+  border:0;background:currentColor;color:var(--cldesh-accent-text);transform:none;
+  -webkit-mask:var(--cldesh-mark-quick) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick) center/100% 100% no-repeat;
+  animation:cldesh-mark-long 1ms 5.2s step-end forwards;
+}
+[class]:is([class$="_spinner"],[class*="_spinner "]) > *{display:none}
+@media (prefers-reduced-motion:reduce){[class]:is([class$="_spinner"],[class*="_spinner "]){animation:none !important;-webkit-mask-image:var(--cldesh-mark);mask-image:var(--cldesh-mark)}}
+/* Carga «Al azar» (Ajustes → Aspecto): \`installRandomLoaders\` (client.js) arma las series y les da número a las
+   esperas. Una animación invisible le avisa cuando aparece una, sin observar todo el documento. */
+@keyframes cldesh-wait-seen{to{--cldesh-wait-seen:1}}
+:root[data-cldesh-carga="auto"]{
+  body{--cldesh-mark-quick:var(--cldesh-azar-0,var(--cldesh-load-orbita));--cldesh-mark-full:var(--cldesh-azar-0,var(--cldesh-load-letra))}
+  :is([data-chat-running],[data-tool][data-state="running"],.cldesh-ui-spinner){animation:cldesh-wait-seen 1ms}
+  [class]:is([class$="_spinner"],[class*="_spinner "]){animation:cldesh-mark-long 1ms 5.2s step-end forwards,cldesh-wait-seen 1ms}
+  [data-cldesh-azar="1"]{--cldesh-mark-quick:var(--cldesh-azar-1);--cldesh-mark-full:var(--cldesh-azar-1)}
+  [data-cldesh-azar="2"]{--cldesh-mark-quick:var(--cldesh-azar-2);--cldesh-mark-full:var(--cldesh-azar-2)}
+  [data-cldesh-azar="3"]{--cldesh-mark-quick:var(--cldesh-azar-3);--cldesh-mark-full:var(--cldesh-azar-3)}
+  [data-cldesh-azar="4"]{--cldesh-mark-quick:var(--cldesh-azar-4);--cldesh-mark-full:var(--cldesh-azar-4)}
+}
+/* «Según la tarea»: la animación dice qué está haciendo. Con una carga fija mandan las reglas de
+   :root[data-cldesh-carga] del bloque del logo. */
+:root[data-cldesh-carga="tarea"]{
+  /* Piensa o espera a alguien. */
+  :is([data-chat-running],[role="treeitem"],[data-tool]:is([data-tool^="subagent"],[data-tool^="acp_"],[data-tool="authorized_subagent"],[data-tool="wait_agent"],[data-tool="cross_review"],[data-tool="workflow"],[data-tool="ralph"])){--cldesh-mark-quick:var(--cldesh-load-latido)}
+  /* Lee y busca. */
+  [data-tool]:is([data-tool^="read"],[data-tool="glob"],[data-tool="grep"],[data-tool^="web_"],[data-tool="skill"],[data-tool="tool_search"],[data-tool="search_sessions"],[data-tool^="list_"],[data-tool="drive_list"],[data-tool="drive_search"],[data-tool="drive_read"],[data-tool="drive_info"]){--cldesh-mark-quick:var(--cldesh-load-relevo)}
+  /* Ejecuta. */
+  [data-tool]:is([data-tool="pwsh"],[data-tool="bash"],[data-tool^="job_"],[data-tool="monitor_output"],[data-tool^="bsk_"],[data-tool^="desktop_"]){--cldesh-mark-quick:var(--cldesh-load-molino)}
+  /* Escribe. */
+  [data-tool]:is([data-tool="edit"],[data-tool="multi_edit"],[data-tool="write"],[data-tool="apply_patch"],[data-tool="notebook_edit"],[data-tool="word"],[data-tool="excel"],[data-tool="powerpoint"],[data-tool="drive_write"],[data-tool="drive_copy"],[data-tool="drive_mkdir"]){--cldesh-mark-quick:var(--cldesh-load-cruce)}
 }
 .cldesh-ui-spinner{
   display:inline-flex;flex:none;align-items:center;justify-content:center;
-  width:1em;height:1em;font-size:var(--cldesh-spinner-size,13px);line-height:1;
+  width:1em;height:1em;font-size:var(--cldesh-spinner-size,15px);line-height:1;
   color:var(--cldesh-accent-text);font-style:normal;
 }
 .cldesh-ui-spinner::before{
-  content:"✻";display:block;line-height:1;transform-origin:50% 50%;
-  animation:cldesh-ui-mark 2.4s linear infinite;
+  content:"";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;
+  animation:cldesh-mark-long 1ms 5.2s step-end forwards;
 }
 @media (prefers-reduced-motion:reduce){
-  .cldesh-ui-spinner::before{animation:none;opacity:1;transform:none}
+  .cldesh-ui-spinner::before{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}
 }
 
-/* Composer: tarjeta redondeada 16px, borde 1px, anillo de foco naranja */
+/* Composer: tarjeta redondeada 16px, borde 1px, anillo de foco con el acento */
 [data-composer-card]{
   border-radius:var(--cldesh-radius-xl) !important;
   border:1px solid var(--dsw-alias-border-l3) !important;
   /* El host publica --dsh-composer-card-max-width = columna del chat + 32px. Con un tope fijo de 840px
      el composer quedaba más angosto que los mensajes y que la línea de estado en pantallas anchas. */
   max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 48px));
-  box-shadow:0 2px 10px rgba(31,30,29,.035);
+  box-shadow:0 2px 10px rgba(24,24,22,.035);
   transition:border-color .15s ease, box-shadow .15s ease;
 }
 [data-composer-card]:focus-within{
   border-color:var(--cldesh-focus) !important;
-  box-shadow:0 0 0 2px var(--cldesh-focus) !important;
+  /* El composer casi siempre tiene el foco: borde sólido de 2 px y un halo tenue, no un marco grueso. */
+  box-shadow:0 0 0 1px var(--cldesh-focus),0 0 0 4px color-mix(in srgb,var(--cldesh-focus) 14%,transparent) !important;
 }
 
 /* Marco sobrio de navegación: sidebar clara y encabezado liviano. */
@@ -6199,7 +7549,7 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
 [data-dsh-shot-wrap]{position:relative;display:inline-flex;flex:none;max-width:100%;max-height:100%;line-height:0;transform-origin:center center}
 [data-dsh-shot-wrap][data-dsh-shot-zoomed] img{cursor:grab}
 [data-dsh-shot-wrap][data-dsh-shot-zoomed] img:active{cursor:grabbing}
-[data-dsh-shot-mark]{position:absolute;display:none;box-sizing:border-box;border:2px solid #fff;outline:2px solid rgba(0,0,0,.55);background:rgba(217,119,87,.16);pointer-events:none}
+[data-dsh-shot-mark]{position:absolute;display:none;box-sizing:border-box;border:2px solid #fff;outline:2px solid rgba(0,0,0,.55);background:rgb(var(--cldesh-accent-rgb,47 138 87)/.16);pointer-events:none}
 [data-dsh-shot-mark][data-on]{display:block}
 [data-dsh-shot-wrap][data-dsh-marking] img{cursor:crosshair}
 [data-dsh-shot-bar]{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;box-sizing:border-box;max-width:100%;padding:4px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:13px/1.4 var(--cldesh-ui-font)}
@@ -6254,9 +7604,9 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
   background:var(--cldesh-accent);
 }
 [data-tool][data-state="running"] [class*="_row"] > [class*="_leading"]::before{
-  content:"✻";width:auto;height:auto;background:transparent;border:0;border-radius:0;
-  font-size:13px;line-height:1;color:var(--cldesh-accent-text);
-  animation:cldesh-ui-mark 2.4s linear infinite;
+  content:"";width:15px;height:15px;border:0;border-radius:0;color:var(--cldesh-accent-text);background:currentColor;
+  -webkit-mask:var(--cldesh-mark-quick) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick) center/100% 100% no-repeat;
+  animation:cldesh-mark-long 1ms 5.2s step-end forwards;
 }
 [data-tool][data-state="error"] [class*="_row"] > [class*="_leading"]::before{background:var(--cldesh-error)}
 [data-tool][data-state="stopped"] [class*="_row"] > [class*="_leading"]::before{background:var(--dsw-alias-state-warn-primary)}
@@ -6269,7 +7619,7 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
    curso siguen visibles. */
 [data-chat-flow-kind="tool-call"]:has([data-tool="turn_summary"][data-state]:not([data-state="running"]):not([data-state="error"]):not([data-state="stopped"])){display:none !important}
 @media (prefers-reduced-motion:reduce){
-  [data-tool][data-state="running"] [class*="_row"] > [class*="_leading"]::before{animation:none;opacity:1;transform:none}
+  [data-tool][data-state="running"] [class*="_row"] > [class*="_leading"]::before{animation:none;-webkit-mask-image:var(--cldesh-mark);mask-image:var(--cldesh-mark)}
 }
 [data-tool][data-state] [class*="_bodyWrap"]{
   position:relative;
@@ -6299,12 +7649,36 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
 [data-dsh-activity-button]{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:var(--cldesh-radius-md);padding:6px 10px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;font:inherit;white-space:nowrap}
 [data-dsh-activity-button][data-compact]{width:36px;height:36px;padding:4px;justify-content:center;position:relative}
 [data-dsh-activity-button][data-compact] [data-dsh-activity-count]{position:absolute;right:-4px;top:-5px}
-[data-dsh-activity-count]{border-radius:var(--cldesh-radius-lg);background:var(--cldesh-accent-solid,#B54F2F);color:white;min-width:18px;text-align:center;font-size:11px;padding:0 4px}
+[data-dsh-activity-count]{border-radius:var(--cldesh-radius-lg);background:var(--cldesh-accent-solid,#1F6B42);color:white;min-width:18px;text-align:center;font-size:11px;padding:0 4px}
 [data-dsh-activity-button]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
-[data-dsh-activity-bar]{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 4px;margin-bottom:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
-[data-dsh-activity-bar] strong{color:var(--dsw-alias-label-primary);white-space:nowrap}
+[data-dsh-activity-bar]{
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 48px));
+  min-width:0;
+  margin:0 auto;
+  padding:6px 12px;
+  border:1px solid var(--dsw-alias-border-l2);
+  border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  font-size:12.5px;
+  line-height:18px;
+  color:var(--dsw-alias-label-secondary);
+}
+[data-dsh-activity-bar="error"]{border-left:3px solid var(--cldesh-error)}
+[data-dsh-activity-bar="waiting"]{border-left:3px solid var(--cldesh-warn)}
+[data-dsh-activity-bar="queued"]{border-left:3px solid var(--cldesh-accent)}
+[data-dsh-activity-bar] strong{color:var(--dsw-alias-label-primary);font-weight:600;white-space:nowrap}
 [data-dsh-activity-preview]{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-[data-dsh-activity-bar] button{flex-shrink:0;border:0;background:transparent;color:var(--cldesh-accent-text);cursor:pointer;font:inherit}
+[data-dsh-activity-bar] button{
+  flex-shrink:0;min-height:24px;padding:2px 8px;border:0;border-radius:var(--cldesh-radius-sm);
+  background:transparent;color:var(--cldesh-accent-text);cursor:pointer;font:inherit;font-weight:500;
+}
+[data-dsh-activity-bar] button:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-activity-bar] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
 [data-cldesh-ui-help-panel][data-dsh-activity-panel]{width:min(900px,calc(100vw - 40px));max-height:calc(100dvh - 40px);display:flex;flex-direction:column;overflow:hidden;padding:22px;background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1,#fff));outline:none}
 [data-cldesh-ui-help-panel][data-dsh-activity-panel]:focus,[data-cldesh-ui-help-panel][data-dsh-activity-panel]:focus-visible{outline:none;box-shadow:none}
 [data-dsh-activity-body]{display:grid;grid-template-columns:minmax(220px,0.82fr) minmax(0,1.18fr);gap:20px;min-height:0;overflow:hidden;margin-top:14px}
@@ -6319,12 +7693,11 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
 [data-dsh-activity-search]:focus-visible,[data-dsh-access-technical] input:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px;border-color:transparent}
 [data-dsh-activity-detail]{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;border-left:1px solid var(--dsw-alias-border-l2);padding:0 2px 0 20px}
 [data-dsh-activity-detail] details{margin-top:14px;border-top:1px solid var(--dsw-alias-border-l1);padding-top:12px}
-[data-dsh-activity-detail] summary{cursor:pointer;color:var(--dsw-alias-label-secondary)}
+[data-dsh-activity-detail] summary{min-height:24px;align-content:center;cursor:pointer;color:var(--dsw-alias-label-secondary)}
 [data-dsh-activity-detail] dl{margin-top:12px}
 [data-dsh-activity-detail] dd{font-size:11px;overflow-wrap:anywhere}
 [data-dsh-activity-panel] button:not([data-dsh-activity-chat]),[data-dsh-agent-access-panel] button{font:inherit;border:0;border-radius:var(--cldesh-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);padding:6px 9px;cursor:pointer}
 [data-dsh-activity-panel] button:not([data-dsh-activity-chat]):hover,[data-dsh-agent-access-panel] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
-[data-dsh-activity-panel]:focus,[data-dsh-activity-panel]:focus-visible{outline:none;box-shadow:none}
 [data-dsh-activity-panel] button:focus-visible,[data-dsh-agent-access-panel] button:focus-visible,[data-dsh-agent-access-panel] summary:focus-visible,[data-dsh-activity-detail] summary:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
 [data-dsh-dialog-close]{display:inline-flex;align-items:center;justify-content:center;font-size:20px!important;line-height:1;width:30px;height:30px;flex:none}
 [data-dsh-open-transcript]{margin-top:16px;border:1px solid var(--dsw-alias-border-l2)!important;color:var(--dsw-alias-label-primary)!important}
@@ -6333,15 +7706,15 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
 [data-dsh-activity-detail] code{font-size:11px;user-select:all}
 [data-dsh-activity-detail] ol{padding-left:18px;font-size:12px}
 [data-dsh-activity-detail] li{margin:10px 0}
-[data-dsh-activity-detail] pre{font:inherit;white-space:pre-wrap;max-height:230px;overflow:auto;overscroll-behavior:contain;margin:6px 0;padding:9px 10px;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#f7f6f3);color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;word-break:break-word}
-[data-dsh-activity-identity]{display:grid;gap:7px;padding:11px 12px;margin:10px 0;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base,#f7f6f3)}
+[data-dsh-activity-detail] pre{font:inherit;white-space:pre-wrap;max-height:230px;overflow:auto;overscroll-behavior:contain;margin:6px 0;padding:9px 10px;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#F5F5F3);color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;word-break:break-word}
+[data-dsh-activity-identity]{display:grid;gap:7px;padding:11px 12px;margin:10px 0;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base,#F5F5F3)}
 [data-dsh-activity-identity] strong{font-size:12px;color:var(--dsw-alias-label-primary)}
 [data-dsh-activity-identity] span,[data-dsh-activity-identity] small{min-width:0;max-width:100%;font-size:12px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;word-break:break-word}
-[data-dsh-activity-status]{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base,#f7f6f3)}
+[data-dsh-activity-status]{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-base,#F5F5F3)}
 [data-dsh-activity-status] [data-dsh-tree-status]{font-size:10px}
 [data-dsh-activity-status] small{margin-left:auto;font-size:12px;color:var(--cldesh-muted);white-space:nowrap}
 [data-dsh-activity-identity] span small{color:var(--cldesh-muted)}
-[data-dsh-activity-markdown]{max-height:260px;overflow:auto;overscroll-behavior:contain;margin:6px 0;padding:8px 12px;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#f7f6f3);font-size:13px;line-height:1.55;color:var(--dsw-alias-label-primary)}
+[data-dsh-activity-markdown]{max-height:260px;overflow:auto;overscroll-behavior:contain;margin:6px 0;padding:8px 12px;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#F5F5F3);font-size:13px;line-height:1.55;color:var(--dsw-alias-label-primary)}
 [data-dsh-activity-markdown] p,[data-dsh-activity-markdown] li{margin:0 0 6px;color:inherit}
 [data-dsh-activity-markdown] [data-dsh-md-heading]{margin:10px 0 4px;font-weight:600}
 [data-dsh-activity-markdown] [data-dsh-md-heading]:first-child{margin-top:0}
@@ -6349,7 +7722,7 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
 [data-dsh-activity-markdown] code{font:12px/1.4 var(--cldesh-mono);padding:0 4px;border-radius:var(--cldesh-radius-xs);background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.12))}
 [data-dsh-activity-note]{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5}
 [data-dsh-activity-panel] > [data-dsh-activity-note]{margin:10px 0}
-[data-dsh-tree-status]{display:inline-block;flex:none;font-size:11px;color:var(--cldesh-muted,#66655F)}
+[data-dsh-tree-status]{display:inline-block;flex:none;font-size:11px;color:var(--cldesh-muted,#5F5F5B)}
 [data-dsh-tree-status="running"]{color:var(--cldesh-accent-text)}
 [data-dsh-tree-status="pending"]{color:var(--cldesh-warn)}
 /* Running y pending no se distinguen solo por color: el glifo cambia de forma (● lleno frente a
@@ -6392,10 +7765,9 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
 [data-dsh-workspace-branch-open]:focus-visible,[data-dsh-workspace-branch-more] > button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-1px}
 [data-dsh-branch-label]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-dsh-workspace-branch-open] [data-dsh-tree-status]{margin-left:auto}
-.d2hvtW_nodeSettled{opacity:1 !important}
 [data-cldesh-ui-help-panel][data-dsh-agent-access-panel]{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto;overflow-wrap:anywhere;border-radius:var(--cldesh-radius-xl);padding:26px;box-sizing:border-box;background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1,#fff))}
-[data-dsh-agent-access-panel] [data-dsh-access-copy-primary]{background:var(--cldesh-accent-solid,#B54F2F);color:#fff;border:0;border-radius:var(--cldesh-radius-md);padding:10px 14px;font-weight:500}
-[data-dsh-agent-access-panel] [data-dsh-access-copy-primary]:hover{background:var(--cldesh-accent-solid,#B54F2F);color:#fff;filter:brightness(.94)}
+[data-dsh-agent-access-panel] [data-dsh-access-copy-primary]{background:var(--cldesh-accent-solid,#1F6B42);color:#fff;border:0;border-radius:var(--cldesh-radius-md);padding:10px 14px;font-weight:500}
+[data-dsh-agent-access-panel] [data-dsh-access-copy-primary]:hover{background:var(--cldesh-accent-solid,#1F6B42);color:#fff;filter:brightness(.94)}
 [data-dsh-agent-access-panel] [data-dsh-access-secondary]{padding:9px 10px}
 [data-dsh-access-actions]{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:20px}
 [data-dsh-access-technical]{margin-top:20px;padding-top:15px;border-top:1px solid var(--dsw-alias-border-l2)}
@@ -6426,23 +7798,31 @@ body[data-ds-dark-theme] [data-dsh-diff] [data-del]{color:#F08A80}
   [data-dsh-access-actions] > button:first-child{flex:1}
 }
 
-[data-dsh-hero-headline] > [class*="_titleGroup"]{display:none}
+/* Por fase y por clase, además de la marca que pone el cliente: en el primer cuadro todavía no está y se
+   veía un instante el título del host. Lo mismo vale para el pie de la barra. */
+:is([data-dsh-hero-headline],[data-phase="hero"] [class*="_headline"]) > [class*="_titleGroup"]{display:none}
 [data-phase="hero"] [class*="_previewBadge"]{display:none}
+/* La portada se centra en alto. Si no entra (celular, ventana baja), el centrado del host la subía por encima
+   del borde y el título quedaba tapado, sin poder llegar a él: \`safe\` la apoya arriba. */
+[data-phase="hero"] [data-conversation-scroll]{justify-content:safe center !important}
 [data-cldesh-ui-hero]{
   display:inline-flex;
   align-items:center;
   gap:12px;
   color:var(--dsw-alias-label-primary);
 }
-[data-cldesh-ui-hero] [data-cldesh-ui-glyph]{color:var(--cldesh-accent-text);line-height:1}
+[data-cldesh-ui-hero] [data-cldesh-ui-glyph]{display:inline-flex;flex:none;color:var(--cldesh-accent-text)}
 
 [data-cldesh-ui-mark]{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  color:var(--cldesh-accent-text);
-  line-height:1;
-  font-weight:600;
+  display:inline-block;
+  flex:none;
+  background:var(--cldesh-accent-text);
+  -webkit-mask:var(--cldesh-mark) center/100% 100% no-repeat;
+  mask:var(--cldesh-mark) center/100% 100% no-repeat;
+}
+/* Al pasar por la marca, una vuelta de los puntos: el mismo gesto que dice «trabajando» en el resto. */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  :is(a,button,[role="button"]):hover > [data-cldesh-ui-mark]{-webkit-mask-image:var(--cldesh-mark-quick);mask-image:var(--cldesh-mark-quick)}
 }
 [data-cldesh-ui-name]{
   font-weight:600;
@@ -6512,9 +7892,13 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 [data-cldesh-ui-status] [data-on]{color:var(--cldesh-accent-text)}
 [data-cldesh-ui-status] [data-warn]{color:var(--cldesh-accent-text);font-weight:600}
 [data-cldesh-ui-status] [data-running]{color:var(--dsw-alias-label-secondary)}
-[data-composer-dock]{flex-wrap:wrap;column-gap:10px;row-gap:2px;min-width:0}
+[data-composer-dock]{flex-wrap:wrap;box-sizing:border-box;width:100%;max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 48px));min-height:28px;padding:6px 4px 2px;align-items:center;justify-content:center;column-gap:10px;row-gap:4px;min-width:0}
+[data-cldesh-ui-status][data-empty]{display:none}
 [data-composer-dock] [data-composer-stat]{flex:none;max-width:100%}
 [data-composer-dock] [data-cldesh-ui-status]{flex:0 1 auto;width:auto;min-width:0;max-width:100%;margin:0;padding:0}
+[data-phase="active"] [data-dsh-padre~="composer"]{
+  padding-bottom:max(10px, env(safe-area-inset-bottom, 0px)) !important;
+}
 /* Capítulos (mark_chapter): botón en la cabecera de la conversación (la línea de estado no tiene ancho
    para un título) y menú como overlay fijo. */
 [data-dsh-chapters-open]{
@@ -6572,12 +7956,13 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 [class*="_sessionRow"][aria-selected="true"]:not(:has([class*="_time"])){display:none}
 
 /* Íconos de las secciones de Ajustes de los paquetes del perfil: los mismos que en la barra lateral. */
-[data-dsh-settings-icon] > svg{display:none}
+[data-dsh-settings-icon] > :is(svg,[class*="_navIcon"]){display:none}
 [data-dsh-settings-icon]::before{
   content:"";flex:none;width:16px;height:16px;background:currentColor;
   -webkit-mask:var(--dsh-settings-icon) center / 16px 16px no-repeat;mask:var(--dsh-settings-icon) center / 16px 16px no-repeat;
 }
 [data-dsh-settings-icon="providers"]{--dsh-settings-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='11' r='2.6'/%3E%3Cpath d='M6.9 9.1 13 3M10.6 5.4l1.8 1.8M12.2 3.8l1.4 1.4'/%3E%3C/svg%3E")}
+[data-dsh-settings-icon="rotation"]{--dsh-settings-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.2 7A5.3 5.3 0 0 0 3.8 4.7M3.4 2.4v2.6H6M2.8 9a5.3 5.3 0 0 0 9.4 2.3M12.6 13.6V11H10'/%3E%3C/svg%3E")}
 [data-dsh-settings-icon="subagents"]{--dsh-settings-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='3.5' r='1.8'/%3E%3Ccircle cx='3.5' cy='12.5' r='1.8'/%3E%3Ccircle cx='12.5' cy='12.5' r='1.8'/%3E%3Cpath d='M8 5.3v2.2M8 7.5 4.7 11M8 7.5l3.3 3.5'/%3E%3C/svg%3E")}
 @container (max-width:900px){
   [data-dsh-chapters-label]{display:none}
@@ -6596,9 +7981,19 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
   [class*="_headerUtilities"], [class*="_headerUtilities"] > [data-slot]{gap:4px !important}
   [class*="_titleRow"][class*="_titleRow"] > [class*="_titleCluster"][class*="_titleCluster"]{min-width:min(200px, 34%)}
 }
+/* Con menos ancho, ese mínimo empujaba «Más acciones» debajo del botón del panel. */
+@container (max-width:340px){
+  [class*="_titleRow"][class*="_titleRow"] > [class*="_titleCluster"][class*="_titleCluster"]{min-width:0}
+}
+/* Barra lateral plegada con poca altura: el host no desplaza los iconos del medio y se dibujaban encima de los de abajo. */
+@media (max-height:700px){
+  [class*="_collapsed"] > [class*="_scrollRegion"] > [class*="_scrollArea"][class*="_scrollArea"]{overflow:hidden auto;scrollbar-width:none}
+  [class*="_collapsed"] > [class*="_scrollRegion"] [class*="_regionArea"][class*="_regionArea"]{flex:0 0 auto}
+}
 
 @media (max-width:760px){
   [data-composer-card]{max-width:calc(100vw - 24px);border-radius:var(--cldesh-radius-xl) !important}
+  [data-dsh-activity-bar]{max-width:calc(100vw - 24px)}
   [data-slot="conversation.session.header"]{min-height:48px;padding-inline:10px}
   [data-slot="conversation.session.header.lineage"]{max-width:100%;overflow-x:auto;scrollbar-width:thin}
   [data-cldesh-ui-status]{white-space:normal;line-height:16px;padding-inline:8px}
@@ -6610,9 +8005,17 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
      «M» y le dejaba 31 px al título del chat («H…»). */
   [data-slot="conversation.session.header.actions"] [class*="_label"]{display:none !important}
   /* A 390 px el chat desborda y las filas se cortan sin elipsis. No hay un min-width explícito en
-     el host: el ancho lo impone el contenido. :has() permite subir a los ancestros de las filas
-     plegables y dejar que encogan dentro del viewport. Solo aplica en pantallas angostas. */
-  *:has([data-disclosure-row]){min-width:0 !important;max-width:100vw !important}
+     el host: el ancho lo impone el contenido. structureMarks marca los ancestros de las filas plegables
+     con data-dsh-disclosure para dejar que encojan dentro del viewport sin :has() en el chat. */
+  html[data-dsh-disclosure],
+  body[data-dsh-disclosure],
+  [data-slot="root"][data-dsh-disclosure],
+  [data-slot="main"][data-dsh-disclosure],
+  [data-slot="main.conversation"][data-dsh-disclosure],
+  [data-slot="conversation.hero.frame"][data-dsh-disclosure],
+  [data-slot="conversation.session"][data-dsh-disclosure],
+  [data-slot="main.conversation"] [data-dsh-disclosure],
+  [data-slot="conversation.session"] [data-dsh-disclosure]{min-width:0 !important;max-width:100vw !important}
   /* Con los ancestros ya encogidos, la etiqueta larga de una fila todavía se cortaba en el borde:
      acá va la elipsis sobre el contenido, nunca sobre el icono (clase _leading). */
   [data-disclosure-row] > :not([class*="_leading"]){
@@ -6708,7 +8111,7 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 [data-dsh-tasks-peek]{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
 [data-dsh-tasks-chevron]{flex:none;margin-left:auto;color:var(--cldesh-muted)}
 /* Lista como la de CLDESH: círculo lleno con tilde para lo hecho, aro redondo para lo pendiente,
-   marca ✻ para lo activo y aro punteado redondo para lo detenido; \`corner-shape:round\` neutraliza el
+   el logo en movimiento para lo activo y aro punteado redondo para lo detenido; \`corner-shape:round\` neutraliza el
    superellipse global del host para que ningún círculo se dibuje como cuadrado. */
 [data-dsh-tasks-list]{
   margin:0;
@@ -6722,13 +8125,56 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 [data-dsh-task-glyph]{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:20px}
 [data-dsh-task-check]{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base, #fff)}
 [data-dsh-task-ring]{box-sizing:border-box;width:16px;height:16px;border-radius:50%;corner-shape:round;border:1.5px solid var(--cldesh-muted)}
-/* «En curso» ya no es un aro que gira: es la marca ✻ del indicador único (ver .cldesh-ui-spinner). */
+/* «En curso» ya no es un aro que gira: es el logo del indicador único (ver .cldesh-ui-spinner). */
 [data-dsh-task-ring="active"]{width:16px;height:16px;border:0;border-radius:0;--cldesh-spinner-size:13px}
 [data-dsh-task-ring="stopped"]{border-radius:50%;corner-shape:round;border:1.5px dashed var(--cldesh-accent);opacity:.7}
 [data-dsh-tasks-list] > li[data-status="completed"] [data-dsh-task-text]{color:var(--dsw-alias-label-secondary)}
 [data-dsh-tasks-list] > li[data-status="in_progress"] [data-dsh-task-text]{font-weight:600;color:var(--dsw-alias-label-primary)}
 [data-dsh-task-text]{min-width:0;overflow-wrap:anywhere}
 /* La marca quieta (prefers-reduced-motion) la resuelve .cldesh-ui-spinner: no hace falta otra regla acá. */
+
+/* Barra del objetivo propia: oculta la del host (0.3) solo mientras la propia está montada y conserva
+   los marcadores \`data-goal-bar\`/\`data-goal-phase\` que usa goalReasonText. */
+[data-slot="conversation.input.dock"]:has([data-claude-goal]) [data-goal-bar]:not([data-claude-goal]){display:none !important}
+[data-claude-goal]{
+  box-sizing:border-box;
+  width:100%;
+  max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 48px));
+  margin:0 auto;
+  border:1px solid var(--dsw-alias-border-l2);
+  border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  color:var(--dsw-alias-label-primary);
+  font-size:13px;
+  line-height:20px;
+}
+[data-claude-goal-bar]{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 6px 4px 12px}
+[data-claude-goal-glyph]{flex:none;display:inline-flex;color:var(--cldesh-muted)}
+[data-claude-goal-label]{flex:none;font-size:13px;font-weight:500;line-height:24px;color:var(--dsw-alias-label-primary)}
+[data-claude-goal-objective]{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary)}
+[data-claude-goal-reason]{flex:0 1 auto;min-width:0;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-state-error-primary, var(--cldesh-error));font-size:12px;line-height:20px}
+[data-claude-goal-rounds]{flex:none;color:var(--cldesh-muted);font-size:12px;line-height:20px;font-variant-numeric:tabular-nums}
+[data-claude-goal-error]{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-state-error-primary, var(--cldesh-error));font-size:12px;line-height:20px}
+[data-claude-goal-actions]{flex:none;display:flex;align-items:center;gap:4px}
+[data-claude-goal] button{
+  box-sizing:border-box;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:28px;height:28px;padding:0;
+  border:0;border-radius:var(--cldesh-radius-pill);corner-shape:round;
+  background:transparent;color:var(--cldesh-muted);cursor:pointer;
+}
+[data-claude-goal] button:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+[data-claude-goal] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
+[data-claude-goal] button:disabled{opacity:.4;cursor:default}
+[data-claude-goal] button[data-confirm]{color:var(--dsw-alias-state-error-primary, var(--cldesh-error))}
+[data-claude-goal-input]{
+  box-sizing:border-box;flex:1 1 auto;min-width:0;
+  min-height:32px;max-height:120px;padding:6px 8px;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);
+  background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);
+  font:inherit;font-size:13px;line-height:20px;resize:vertical;
+}
+[data-claude-goal-input]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
 
 /* Ayuda bajo un turno fallido: qué pasó en español y cómo resolverlo. */
 [data-dsh-error-help]{
@@ -6750,7 +8196,7 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
   background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;cursor:pointer;
 }
 [data-dsh-error-actions] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
-[data-dsh-error-actions] button[data-primary="true"]{border-color:var(--cldesh-accent-solid,#B54F2F);background:var(--cldesh-accent-solid,#B54F2F);color:#fff}
+[data-dsh-error-actions] button[data-primary="true"]{border-color:var(--cldesh-accent-solid,#1F6B42);background:var(--cldesh-accent-solid,#1F6B42);color:#fff}
 [data-dsh-error-actions] button[data-primary="true"]:hover{background:var(--cldesh-accent-hover)}
 [data-dsh-error-actions] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
 /* Modelo y esfuerzo del turno: una línea de contexto bajo la respuesta, sin caja ni botón. */
@@ -6763,7 +8209,6 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 }
 /* Filas técnicas (prompt del sistema, contexto inyectado): menos peso visual sin bajar de AA. Con \`.72\`
    el label secundario compuesto daba 3,46:1 sobre blanco; \`.9\` queda en 5,2:1. */
-[data-chat-flow-kind="system-prompt"], [data-chat-flow-kind="context"]{opacity:.9}
 [data-chat-flow-kind="system-prompt"]:hover, [data-chat-flow-kind="context"]:hover, [data-chat-flow-kind="context"]:focus-within{opacity:1}
 
 /* Portada: inicio rápido debajo del composer (solo en la portada). */
@@ -6826,13 +8271,13 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
   [data-shortcut-modal="settings"]{transition:opacity 140ms ease-out,translate 140ms ease-out;opacity:1;translate:0}
   @starting-style{[data-shortcut-modal="settings"]{opacity:0;translate:0 4px}}
 }
-[data-dsh-hero-note]{margin:-8px 0 0;text-align:center;font-size:12px;color:var(--cldesh-muted,#66655F)}
+[data-dsh-hero-note]{margin:-8px 0 0;text-align:center;font-size:12px;color:var(--cldesh-muted,#5F5F5B)}
 [data-dsh-hero-recent]{
   --cldesh-recent-card:3.75rem;
   --cldesh-recent-gap:.5rem;
   min-block-size:calc(1rem + 2 * (var(--cldesh-recent-card) + var(--cldesh-recent-gap)));
 }
-[data-dsh-hero-recent] h3{margin:0 0 var(--cldesh-recent-gap);font-size:12px;line-height:1rem;font-weight:600;letter-spacing:.02em;color:var(--cldesh-muted,#66655F)}
+[data-dsh-hero-recent] h3{margin:0 0 var(--cldesh-recent-gap);font-size:12px;line-height:1rem;font-weight:600;letter-spacing:.02em;color:var(--cldesh-muted,#5F5F5B)}
 [data-dsh-hero-recent-status]{margin:0;color:var(--cldesh-muted);font-size:13px}
 [data-dsh-hero-recent] ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cldesh-recent-gap)}
 [data-dsh-hero-recent] button{
@@ -6845,10 +8290,10 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 /* Bloque y no flex: con flex el texto queda en un ítem anónimo y \`text-overflow\` no pone los puntos
    suspensivos (con el panel derecho abierto el título se cortaba a secas). */
 [data-dsh-hero-title]{display:block;min-width:0;color:var(--dsw-alias-label-primary);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* La marca ✻ también dice «en curso» y «pasos anteriores»; el tamaño lo fija el indicador único. */
+/* El logo también dice «en curso» y «pasos anteriores»; el tamaño lo fija el indicador único. */
 [data-dsh-hero-live]{--cldesh-spinner-size:11px;display:inline-block;margin-right:6px;vertical-align:-1px}
-[data-dsh-hero-meta]{font-size:12px;color:var(--cldesh-muted,#66655F);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-dsh-hero-keys]{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;padding-inline:12px;text-align:center;font-size:12px;color:var(--cldesh-muted,#66655F)}
+[data-dsh-hero-meta]{font-size:12px;color:var(--cldesh-muted,#5F5F5B);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-hero-keys]{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;padding-inline:12px;text-align:center;font-size:12px;color:var(--cldesh-muted,#5F5F5B)}
 /* Sin teclado físico (teléfono, tableta) los atajos Ctrl+P o Shift+Tab no se pueden usar: no se muestran. */
 @media (hover:none) and (pointer:coarse){[data-dsh-hero-keys]{display:none}}
 /* En estrecho el composer va con 16 px de margen a cada lado y «Recientes» quedaba pegado a la barra. */
@@ -6891,6 +8336,7 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 [data-dsh-conn-spin]{--cldesh-spinner-size:14px}
 [data-dsh-conn-icon]{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;corner-shape:round;font-size:11px;font-weight:700;color:#fff;background:var(--dsw-alias-state-success-primary, #2E7D3E)}
 [data-dsh-conn="failed"] [data-dsh-conn-icon], [data-dsh-conn="history"] [data-dsh-conn-icon]{background:var(--cldesh-error)}
+body[data-ds-dark-theme] [data-dsh-conn="failed"] [data-dsh-conn-icon], body[data-ds-dark-theme] [data-dsh-conn="history"] [data-dsh-conn-icon]{color:#181817}
 [data-dsh-conn-text]{display:flex;flex-direction:column;min-width:0}
 [data-dsh-conn-text] strong{font-weight:600}
 [data-dsh-conn-time]{font-family:var(--cldesh-mono);font-size:12px;font-weight:400;color:var(--cldesh-muted)}
@@ -6959,7 +8405,7 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 [data-dsh-summary-input]:focus{border-color:var(--cldesh-focus)}
 [data-dsh-summary-send]{
   appearance:none;height:28px;padding:0 12px;border:0;border-radius:var(--cldesh-radius-md);
-  background:var(--cldesh-accent-solid, #b54f2f);color:#fff;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;
+  background:var(--cldesh-accent-solid, #1F6B42);color:#fff;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;
 }
 [data-dsh-summary-send]:hover{background:var(--cldesh-accent-hover)}
 /* Deshabilitado (enviando, sin texto): se nota que no responde en vez de parecer roto. */
@@ -6984,24 +8430,29 @@ button[aria-label$="del contexto usado"] > span:last-child::before{content:"Cont
 /* Mantiene visibles los párrafos del asistente entre llamadas de herramienta; solo pliega herramientas y contexto. */
 [data-turn-process-member][hidden]:has([class*="AssistantMarkdown"]):not(:has([data-tool])){display:block !important;content-visibility:visible !important}
 html:not([data-dsh-transcript="normal"]) [data-chat-flow-kind="context"][data-dsh-context="machine"]{display:none}
+/* Las filas de compactación son maquinaria del turno (DSH 0.3 las dibuja como flujo): en la vista compacta también se esconden; quedan en la normal y en Trayectoria. */
+html:not([data-dsh-transcript="normal"]) [data-chat-flow-kind="compaction"]{display:none}
 [data-chat-flow-kind="turn-process"][hidden]:has([data-dsh-live]){display:block !important;content-visibility:visible !important}
 html:not([data-dsh-transcript="normal"]) [data-dsh-live-folded]{display:none}
 [data-dsh-live-dot]{margin-right:8px;--cldesh-spinner-size:12px}
-
-/* Apila las acciones inyectadas en el pie de la barra lateral para evitar desborde a 255 px. */
-[data-dsh-padre~="sidebar-footer"]{
-  flex-direction:column !important;
-  align-items:stretch !important;
-  flex-wrap:nowrap !important;
-  gap:2px !important;
-  height:auto !important;
-  min-height:0 !important;
-}
-[data-slot="sidebar.footer.action"] > div{margin-top:0 !important}
-[data-slot="sidebar.footer.action"] button{transition:background-color .12s ease}
-[data-slot="sidebar.footer.action"] button:hover:not(:disabled){background:var(--dsw-specific-sidebar-nav-item-hover) !important}
-[data-slot="sidebar.footer.action"] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
-div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{align-items:center !important}
+/* Las filas fuera de pantalla no se recalculan ni se pintan hasta acercarse. En un chat largo el
+   recálculo de estilos de todas las filas dominaba el costo de abrir o cambiar de sesión. Los
+   tamaños son medianas medidas en sesiones reales con herramientas (15/12/2026); Chrome recuerda
+   el alto real (auto) cuando la fila se pinta. */
+[data-chat-flow-kind]{content-visibility:auto;contain-intrinsic-size:none auto 72px}
+[data-chat-flow-kind="user"]{contain-intrinsic-size:none auto 200px}
+[data-chat-flow-kind="assistant-step"]{contain-intrinsic-size:none auto 64px}
+[data-chat-flow-kind="context"]{contain-intrinsic-size:none auto 28px}
+[data-chat-flow-kind="turn-process"]{contain-intrinsic-size:none auto 37px}
+[data-chat-flow-kind="turn-tail"]{contain-intrinsic-size:none auto 56px}
+[data-chat-flow-kind="steering"]{contain-intrinsic-size:none auto 80px}
+[data-chat-flow-kind="tool-call"]{contain-intrinsic-size:none auto 28px}
+[data-chat-flow-kind="tool-result"]{contain-intrinsic-size:none auto 80px}
+[data-chat-flow-kind="question-reply"]{contain-intrinsic-size:none auto 165px}
+[data-chat-flow-kind="model-retry"]{contain-intrinsic-size:none auto 28px}
+[data-chat-flow-kind="turn-error"]{contain-intrinsic-size:none auto 40px}
+[data-chat-flow-kind="turn-trigger"]{contain-intrinsic-size:none auto 28px}
+html[data-cldesh-defer-hold] [data-chat-flow-kind]{content-visibility:visible}
 
 /* «Espacios de trabajo» se cortaba en «trabajx»: el host limita la etiqueta al 45% y sin elipsis. */
 [data-slot="sidebar.workspaces"] [class*="_sectionLabel"]{
@@ -7018,13 +8469,15 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{align-items:cente
   [data-slot="conversation.composer.dock"] > [data-subagent-dock]{align-self:stretch;width:auto;max-width:none;margin-inline:16px}
 }
 
-/* Las cifras vuelven al abrir el detalle. Los indicadores sin diálogo conservan su texto. */
+/* Las cifras vuelven al abrir el detalle. Los indicadores sin diálogo conservan su texto en escritorio. */
 :is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"]{
-  min-inline-size:44px;justify-content:center;cursor:pointer;
+  min-inline-size:36px;min-block-size:24px;padding:2px 8px;align-items:center;justify-content:center;cursor:pointer;
 }
-:is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"][aria-expanded="false"] > span:last-child{display:none}
+@media (max-width:760px){
+  :is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"][aria-expanded="false"] > span:last-child{display:none}
+}
 :is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
-@media (pointer:coarse){:is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"]{min-block-size:44px}}
+@media (pointer:coarse){:is([data-composer-stat="activity"],[data-composer-stat="usage"]) > button[aria-haspopup="dialog"]{min-inline-size:44px;min-block-size:44px}}
 
 /* Escritorio: con espacio de sobra, los topes pensados para paneles angostos cortaban el título de la
    sesión (220px), el modelo del encabezado (180px) y el modo de acceso del composer (220px). */
@@ -7051,7 +8504,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{align-items:cente
   display:flex;
   align-items:center;
   justify-content:center;
-  background:rgba(20,20,19,.35);
+  background:rgba(18,18,16,.35);
   pointer-events:auto;
 }
 body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
@@ -7074,6 +8527,7 @@ body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
 /* Sin anillo en el contenedor: al abrir, el foco va al botón de cerrar y el anillo queda en los controles. */
 [data-cldesh-ui-help-panel]:focus,[data-cldesh-ui-help-panel]:focus-visible{outline:none;box-shadow:none}
 [data-cldesh-ui-help-head]{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+[data-cldesh-ui-help-head] h2{display:flex;align-items:center;gap:8px}
 [data-cldesh-ui-help-head] [data-dsh-dialog-close]{
   margin:-6px -8px 0 0;padding:0;border:0;border-radius:var(--cldesh-radius-md);background:transparent;
   color:var(--dsw-alias-label-secondary);cursor:pointer;
@@ -7081,6 +8535,9 @@ body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
 [data-cldesh-ui-help-head] [data-dsh-dialog-close]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 [data-cldesh-ui-help-panel] h3{margin:16px 0 6px;font-size:13px;font-weight:600;line-height:18px;letter-spacing:normal;text-transform:none;color:var(--dsw-alias-label-secondary)}
 [data-cldesh-ui-help-panel] dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}
+/* Atajos y comandos comparten columna: un comando largo no puede empujar las descripciones a media pantalla. */
+[data-cldesh-ui-help-panel][data-cldesh-ui-help-dialog] dl{grid-template-columns:minmax(0,12.5em) minmax(0,1fr)}
+[data-cldesh-ui-help-panel][data-cldesh-ui-help-dialog] dt{min-width:0;overflow-wrap:anywhere}
 [data-cldesh-ui-help-panel] dt{font-family:var(--cldesh-mono);color:var(--cldesh-accent-text)}
 [data-cldesh-ui-help-panel] dd{margin:0;min-width:0;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 /* Celular: con «/keybindings» en la primera columna, la descripción quedaba cortada fuera del panel. */
@@ -7168,9 +8625,10 @@ body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
   font-size:13px;
   outline:none;
 }
+/* El campo toca los tres bordes redondeados del panel: el foco va en su línea inferior, no en un marco cortado. */
 [data-cldesh-ui-palette-input]:focus-visible{
-  outline:2px solid var(--cldesh-focus);
-  outline-offset:-2px;
+  border-bottom-color:var(--cldesh-focus);
+  box-shadow:inset 0 -1px 0 var(--cldesh-focus);
 }
 [data-cldesh-ui-palette-list]{
   margin:0;
@@ -7196,7 +8654,7 @@ body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
 [data-cldesh-ui-palette-item][data-active="true"]{
   background:var(--cldesh-panel-active);
   color:var(--dsw-alias-label-primary);
-  box-shadow:inset 2px 0 0 var(--cldesh-accent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cldesh-accent) 55%,transparent);
 }
 [data-cldesh-ui-palette-cmd]{
   font-family:var(--cldesh-mono);
@@ -7232,7 +8690,7 @@ body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
   line-height:17px;
 }
 [data-cldesh-ui-palette-notice][data-status="error"]{border-left:3px solid var(--cldesh-error)}
-/* La paleta tarda en leer el catálogo del host: en vez de un renglón solo de texto, lleva la marca ✻. */
+/* La paleta tarda en leer el catálogo del host: en vez de un renglón solo de texto, lleva el logo en movimiento. */
 [data-cldesh-ui-palette-notice][data-status="loading"]{display:flex;align-items:center;gap:6px}
 [data-cldesh-ui-palette-notice] [data-cldesh-ui-palette-spin]{--cldesh-spinner-size:12px}
 
@@ -7243,7 +8701,7 @@ body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
      del host las dos acciones caían bajo el pliegue. Este tope entra con el detalle del /restart.
    - Filete de 1 px en vez de sombra grande: la tarjeta está elevada sobre el chat, y el filete la ata a la
      superficie en lugar de hacerla flotar (R-12).
-   - La marca ✻ en el encabezado es la identidad de CLDESH, no adorno: dice de qué app es este diálogo.
+   - El logo en el encabezado es la identidad de CLDESH, no adorno: dice de qué app es este diálogo.
    - Los títulos del detalle pasan a etiqueta (11 px, versalitas, atenuado, con filete): son tres bloques
      de información y así se leen como tales, no como tres párrafos en negrita.
    - En las preguntas de varias opciones, la primera es la recomendada y lleva el acento. La tarjeta de
@@ -7253,9 +8711,11 @@ body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
 [data-question-key] > section{max-height:min(78vh, 640px);overflow:hidden;border:1px solid var(--cldesh-hairline, rgba(127,127,127,.28));border-radius:var(--cldesh-radius-md);box-shadow:0 10px 30px rgba(0,0,0,.18)}
 /* Encabezado: marca + etiqueta, y un filete que separa del cuerpo. */
 [data-question-key] section > :first-child{position:relative;padding-bottom:8px;border-bottom:1px solid var(--cldesh-hairline, rgba(127,127,127,.2));margin-bottom:10px;font-size:11px;letter-spacing:.02em;color:var(--cldesh-muted)}
-/* La marca va DELANTE de la etiqueta, como dice el comentario de arriba. Antes iba absoluta con
-   \`top:20px\` dentro de un encabezado de ~21 px: el glifo empezaba sobre el filete y lo cruzaba. */
-[data-question-key] section > :first-child::before{content:"✻";margin-right:5px;color:var(--cldesh-accent-text);font-size:12px}
+/* La marca va pegada a la etiqueta: como hija del encabezado flexible quedaba separada por su espaciado. */
+[data-question-key] [class*="_eyebrow"]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;background:var(--cldesh-accent-text);-webkit-mask:var(--cldesh-mark) center/100% 100% no-repeat;mask:var(--cldesh-mark) center/100% 100% no-repeat}
+/* Avisa por \`animationstart\` que apareció una pregunta, sin un observador sobre todo el documento. */
+@keyframes cldesh-question-seen{to{outline-color:transparent}}
+[data-question-key]{animation:cldesh-question-seen 1ms}
 /* La pregunta: único punto focal, por tamaño y peso. Apunta al \`h2\` de \`_headingBlock\`, no a un hijo
    posicional: \`section > :nth-child(2)\` también le pegaba al cuerpo de la tarjeta. */
 [data-question-key] [class*="_headingBlock"] h2{margin:0 0 6px;font-size:15.5px;font-weight:600;line-height:1.35;letter-spacing:0;text-transform:none;color:inherit}
@@ -7277,11 +8737,11 @@ body[data-ds-dark-theme] [data-cldesh-ui-help]{background:rgba(0,0,0,.5)}
 [data-question-key] button[class*="_option"]:hover{background:var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08));border-color:var(--cldesh-accent-ring)}
 [data-question-key] button[class*="_option"]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
 /* En las preguntas de varias opciones, la primera es la recomendada: acento en el filete y en la etiqueta. */
-[data-question-key]:not([data-cldesh-ui-restart]) button[class*="_option"]:first-of-type{border-color:var(--cldesh-accent-ring)}
-[data-question-key]:not([data-cldesh-ui-restart]) button[class*="_option"]:first-of-type [class*="_optionLabel"]{color:var(--cldesh-accent-text)}
+[data-question-key]:not([data-cldesh-ui-restart]) [data-option-row]:first-child > button[class*="_option"]{border-color:var(--cldesh-accent-ring)}
+[data-question-key]:not([data-cldesh-ui-restart]) [data-option-row]:first-child > button[class*="_option"] [class*="_optionLabel"]{color:var(--cldesh-accent-text)}
 /* /restart: «Cancelar» va primera y queda neutra; «Reiniciar ahora» va última y lleva la advertencia. */
-[data-question-key][data-cldesh-ui-restart] button[class*="_option"]:last-of-type{border-color:var(--cldesh-warn)}
-[data-question-key][data-cldesh-ui-restart] button[class*="_option"]:last-of-type [class*="_optionLabel"]{color:var(--cldesh-warn)}
+[data-question-key][data-cldesh-ui-restart] [data-option-row]:nth-child(2) > button[class*="_option"]{border-color:var(--cldesh-warn)}
+[data-question-key][data-cldesh-ui-restart] [data-option-row]:nth-child(2) > button[class*="_option"] [class*="_optionLabel"]{color:var(--cldesh-warn)}
 /* En /restart la caja de texto libre sobra: son dos respuestas y el campo invitaba a escribir cuando la
    decisión estaba arriba. Se oculta solo en esa tarjeta. */
 [data-question-key][data-cldesh-ui-restart] [class*="_customRow"]{display:none}
@@ -7454,15 +8914,15 @@ body .bsk-obs{
    Las fuentes de "/" son command y skill (SLASH_OPTION en JS). Los títulos son hermanos de las filas
    dentro del listbox (el de sección va justo antes de su primera fila; el de grupo trae data-source):
    nada de «menú:has(fila) título», que con un chat largo costaba ~8 ms por cambio del DOM cada regla. */
-[data-trigger-menu]:has([id^="dsh-slash-option-command-"], [id^="dsh-slash-option-skill-"]){
+[data-trigger-menu]:has(> [role="listbox"] > :is([id^="dsh-slash-option-command-"],[id^="dsh-slash-option-skill-"])){
   right:auto !important;
   width:300px !important;
   max-width:calc(100% - 8px) !important;
   border-radius:var(--cldesh-radius-lg) !important;
   padding:4px !important;
-  border:.5px solid var(--dsw-alias-border-l2, rgba(31,30,29,.15)) !important;
+  border:.5px solid var(--dsw-alias-border-l2, rgba(24,24,22,.15)) !important;
 }
-[data-trigger-menu] > [role="listbox"]:has(> [id^="dsh-slash-option-command-"], > [id^="dsh-slash-option-skill-"]){
+[data-trigger-menu] > [role="listbox"]:has(> :is([id^="dsh-slash-option-command-"],[id^="dsh-slash-option-skill-"])){
   flex:1 1 auto;
   min-height:0;
   overflow-y:auto;
@@ -7470,7 +8930,7 @@ body .bsk-obs{
 }
 /* El desvanecido solo cuando hay recorte de verdad (el host marca [data-overflow-below] en el menú):
    antes era incondicional y cortaba la última fila (\`antislop-layoutmobile\`) incluso sin overflow. */
-[data-trigger-menu][data-overflow-below="true"] > [role="listbox"]:has(> [id^="dsh-slash-option-command-"], > [id^="dsh-slash-option-skill-"]){
+[data-trigger-menu][data-overflow-below="true"] > [role="listbox"]:has(> :is([id^="dsh-slash-option-command-"],[id^="dsh-slash-option-skill-"])){
   -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);
   mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);
 }
@@ -7511,12 +8971,12 @@ body .bsk-obs{
 [data-trigger-menu] [role="listbox"] > [class*="_groupTitle"][data-source="skill"]:not(:first-child){
   margin-top:6px;
   padding-top:8px;
-  border-top:.5px solid var(--dsw-alias-border-l1, rgba(31,30,29,.12));
+  border-top:.5px solid var(--dsw-alias-border-l1, rgba(24,24,22,.12));
 }
 [data-trigger-menu] [role="listbox"] > [class*="_sectionTitle"]:not(:first-child):has(+ [id^="dsh-slash-option-command-"]),
 [data-trigger-menu] [role="listbox"] > [class*="_sectionTitle"]:not(:first-child):has(+ [id^="dsh-slash-option-skill-"]){margin-top:6px !important}
 /* Pie con las teclas: el menú es una columna flex, así que ::after queda abajo, fuera del scroll. */
-[data-trigger-menu]:has([id^="dsh-slash-option-command-"], [id^="dsh-slash-option-skill-"])::after{
+[data-trigger-menu]:has(> [role="listbox"] > :is([id^="dsh-slash-option-command-"],[id^="dsh-slash-option-skill-"]))::after{
   content:"↑↓ moverse · Tab completar · Enter enviar · Esc cerrar";
   /* El host le da position:absolute y fondo transparente a ese ::after: sin esto el pie quedaba encima
      del último ítem de la lista mientras se desplazaba. */
@@ -7526,8 +8986,8 @@ body .bsk-obs{
   flex:none;
   padding:5px 8px 3px;
   margin-top:2px;
-  border-top:.5px solid var(--dsw-alias-border-l1, rgba(31,30,29,.12));
-  color:var(--cldesh-muted, var(--dsw-alias-label-tertiary, #73726C));
+  border-top:.5px solid var(--dsw-alias-border-l1, rgba(24,24,22,.12));
+  color:var(--cldesh-muted, var(--dsw-alias-label-tertiary, #646460));
   font-size:11px;
   line-height:15px;
   white-space:nowrap;
@@ -7540,8 +9000,8 @@ body .bsk-obs{
   max-width:280px;
   padding:6px 9px;
   border-radius:var(--cldesh-radius-sm);
-  background:#1F1E1D;
-  color:#FAF9F5;
+  background:#181817;
+  color:#FCFCFB;
   font-size:12.5px;
   line-height:17px;
   font-weight:500;
@@ -7552,9 +9012,9 @@ body .bsk-obs{
 }
 [data-cldesh-ui-slash-tip][hidden]{display:none}
 body[data-ds-dark-theme] [data-cldesh-ui-slash-tip]{
-  background:#30302E;
-  color:#FAF9F5;
-  border:.5px solid rgba(250,249,245,.14);
+  background:#292928;
+  color:#FCFCFB;
+  border:.5px solid rgba(245,245,240,.14);
   box-shadow:0 8px 24px rgba(0,0,0,.42);
 }
 [data-cldesh-ui-slash-tip] [data-tip-usage]{
@@ -7573,13 +9033,13 @@ body[data-ds-dark-theme] [data-cldesh-ui-slash-tip]{
 [data-cldesh-ui-slash-tip] [data-tip-examples]{
   margin-top:5px;
   padding-top:5px;
-  border-top:1px solid rgba(250,249,245,.18);
+  border-top:1px solid rgba(245,245,240,.18);
   font-family:var(--cldesh-mono);
   font-size:11px;
   font-weight:400;
   opacity:.85;
 }
-body[data-ds-dark-theme] [data-cldesh-ui-slash-tip] [data-tip-examples]{border-top-color:rgba(250,249,245,.14)}
+body[data-ds-dark-theme] [data-cldesh-ui-slash-tip] [data-tip-examples]{border-top-color:rgba(245,245,240,.14)}
 
 /* (g) El marco de columnas no se puede desplazar. El panel derecho oculto (445px) sobresale de su
    columna de 0px y, con overflow:hidden, el navegador scrolleaba el marco al reubicar el foco
@@ -7616,29 +9076,28 @@ body[data-ds-dark-theme] [data-cldesh-ui-slash-tip] [data-tip-examples]{border-t
 [data-dsh-turn-error]{margin:12px 0;padding:10px 14px;border:1px solid var(--dsw-alias-border-l2);border-left:3px solid var(--cldesh-error);border-radius:var(--cldesh-radius-md);background:var(--dsw-alias-bg-layer-1,transparent);overflow-wrap:anywhere}
 [data-dsh-turn-error] > p{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;color:var(--dsw-alias-label-primary)}
 [data-dsh-turn-error-icon]{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;border-radius:50%;corner-shape:round;background:var(--cldesh-error);color:#fff;font-size:12px;font-weight:700;line-height:1}
-body[data-ds-dark-theme] [data-dsh-turn-error-icon]{color:#1F1E1D}
+body[data-ds-dark-theme] [data-dsh-turn-error-icon]{color:#181817}
 [data-dsh-error-diagnostic]{margin-top:6px}
 [data-dsh-error-diagnostic] > summary{font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer}
 [data-dsh-error-diagnostic] > summary:hover{color:var(--dsw-alias-label-primary)}
-[data-dsh-error-diagnostic] pre{margin:8px 0 0;padding:8px 10px;max-height:220px;overflow:auto;overscroll-behavior:contain;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#f7f6f3);color:var(--dsw-alias-label-secondary);font:12px/1.5 var(--cldesh-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+[data-dsh-error-diagnostic] pre{margin:8px 0 0;padding:8px 10px;max-height:220px;overflow:auto;overscroll-behavior:contain;border-radius:var(--cldesh-radius-sm);background:var(--dsw-alias-bg-base,#F5F5F3);color:var(--dsw-alias-label-secondary);font:12px/1.5 var(--cldesh-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* (l) Jerarquía del texto de las respuestas: el host separa cada título con 32 px arriba y 16 abajo, así
    que un «###» seguido de una lista se leía como un hueco. Escala más corta, el h2 con una línea fina que
    marca la sección y lo que sigue a un título pegado a él. Solo dentro del chat. */
-[data-chat-flow] [class*="_markdown_"] h1{margin:28px 0 12px}
-[data-chat-flow] [class*="_markdown_"] h2{margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l1)}
-[data-chat-flow] [class*="_markdown_"] h3{margin:20px 0 8px}
-[data-chat-flow] [class*="_markdown_"] h4{margin:16px 0 6px}
-[data-chat-flow] [class*="_markdown_"] :is(h1,h2,h3,h4) + :is(p,ul,ol,pre,blockquote,.md-code-block){margin-top:0}
-[data-chat-flow] [class*="_markdown_"] > :first-child{margin-top:0}
-/* Citas: raya del color de marca y texto secundario; el host dejaba 0 de margen abajo y la cita se pegaba
-   al párrafo siguiente. */
-[data-chat-flow] [class*="_markdown_"] blockquote{margin:14px 0;padding:2px 0 2px 14px;border-left:3px solid var(--cldesh-accent);color:var(--dsw-alias-label-secondary)}
-[data-chat-flow] [class*="_markdown_"] blockquote > :first-child{margin-top:0}
-[data-chat-flow] [class*="_markdown_"] blockquote > :last-child{margin-bottom:0}
+[data-chat-flow] [class*="_markdown"] h1{margin:28px 0 12px}
+[data-chat-flow] [class*="_markdown"] h2{margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+[data-chat-flow] [class*="_markdown"] h3{margin:20px 0 8px}
+[data-chat-flow] [class*="_markdown"] h4{margin:16px 0 6px}
+[data-chat-flow] [class*="_markdown"] :is(h1,h2,h3,h4) + :is(p,ul,ol,pre,blockquote,.md-code-block){margin-top:0}
+[data-chat-flow] [class*="_markdown"] > :first-child{margin-top:0}
+/* Citas: el host dejaba 0 de margen abajo y se pegaban al párrafo siguiente. */
+[data-chat-flow] [class*="_markdown"] blockquote{margin:14px 0;padding:2px 0 2px 14px;border-left:2px solid var(--dsw-alias-border-l4);color:var(--dsw-alias-label-secondary)}
+[data-chat-flow] [class*="_markdown"] blockquote > :first-child{margin-top:0}
+[data-chat-flow] [class*="_markdown"] blockquote > :last-child{margin-bottom:0}
 /* Código en línea: el host lo dibuja como inline-flex, que no se parte; una ruta larga desbordaba el chat a
    375 px. Como texto en línea corta donde haga falta. */
-[data-chat-flow] [class*="_markdown_"] :not(pre) > code{display:inline;white-space:break-spaces;overflow-wrap:anywhere;padding:1px 5px;border-radius:var(--cldesh-radius-xs);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+[data-chat-flow] [class*="_markdown"] :not(pre) > code{display:inline;white-space:break-spaces;overflow-wrap:anywhere;padding:1px 5px;border-radius:var(--cldesh-radius-xs);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
 /* (m) Bloques de código: copiar y ajustar línea con el anillo de foco propio (el del host es de 1 px en el
    color de negocio), el desplazamiento horizontal sin arrastrar el chat y tabulaciones de 2. */
@@ -7650,19 +9109,84 @@ body[data-ds-dark-theme] [data-dsh-turn-error-icon]{color:#1F1E1D}
 
 /* (n) Tablas: borde y radio propios, encabezado con fondo, números del mismo ancho (columnas alineadas),
    fila bajo el puntero marcada y celdas más angostas en un teléfono (el host fija 100 px como mínimo). */
-[data-chat-flow] [class*="_tableScroll_"]{width:fit-content;max-width:100%;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);margin:14px 0}
-[data-chat-flow] [class*="_tableScroll_"] table{font-variant-numeric:tabular-nums}
-[data-chat-flow] [class*="_tableScroll_"] th{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.08));font-weight:600;padding:8px 14px}
-[data-chat-flow] [class*="_tableScroll_"] td{padding:8px 14px}
-[data-chat-flow] [class*="_tableScroll_"] :is(th,td):first-child{padding-left:14px}
-[data-chat-flow] [class*="_tableScroll_"] :is(th,td):last-child{padding-right:14px}
-[data-chat-flow] [class*="_tableScroll_"] tr:last-child > td{border-bottom:0}
-[data-chat-flow] [class*="_tableScroll_"] tbody tr:hover > td{background:var(--dsw-alias-interactive-bg-hover)}
-[data-chat-flow] [class*="_tableScroll_"]:focus-visible{box-shadow:none;outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-chat-flow] [class*="_tableScroll"]{width:fit-content;max-width:100%;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);margin:14px 0}
+[data-chat-flow] [class*="_tableScroll"] table{font-variant-numeric:tabular-nums}
+[data-chat-flow] [class*="_tableScroll"] th{background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.08));font-weight:600;padding:8px 14px}
+[data-chat-flow] [class*="_tableScroll"] td{padding:8px 14px}
+[data-chat-flow] [class*="_tableScroll"] :is(th,td):first-child{padding-left:14px}
+[data-chat-flow] [class*="_tableScroll"] :is(th,td):last-child{padding-right:14px}
+[data-chat-flow] [class*="_tableScroll"] tr:last-child > td{border-bottom:0}
+[data-chat-flow] [class*="_tableScroll"] tbody tr:hover > td{background:var(--dsw-alias-interactive-bg-hover)}
+[data-chat-flow] [class*="_tableScroll"]:focus-visible{box-shadow:none;outline:2px solid var(--cldesh-focus);outline-offset:2px}
 @media (max-width:760px){
-  [data-chat-flow] [class*="_tableScroll_"] :is(th,td){min-width:72px;padding:7px 10px}
-  [data-chat-flow] [class*="_tableScroll_"] :is(th,td):first-child{padding-left:10px}
+  [data-chat-flow] [class*="_tableScroll"] :is(th,td){min-width:72px;padding:7px 10px}
+  [data-chat-flow] [class*="_tableScroll"] :is(th,td):first-child{padding-left:10px}
 }
+
+/* Avisos: tarjetas abajo a la derecha (en un teléfono, sobre el cuadro de texto). */
+[data-dsh-notices]{position:fixed;z-index:var(--cldesh-z-toast);right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 32px));pointer-events:none}
+[data-dsh-notice]{
+  box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;padding:12px 8px 12px 14px;pointer-events:auto;
+  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-lg);background:var(--cldesh-panel-surface);color:var(--dsw-alias-label-primary);
+  box-shadow:var(--cldesh-float-shadow);font-size:13px;line-height:19px;transition:opacity .2s linear,translate .28s var(--cldesh-ease);
+}
+@starting-style{[data-dsh-notice]{opacity:0;translate:0 12px}}
+[data-dsh-notice-text]{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+[data-dsh-notice-text] strong{font-weight:600}
+[data-dsh-notice-text] span{color:var(--dsw-alias-label-secondary)}
+[data-dsh-notice="needs"] strong,[data-dsh-notice-row="needs"] strong{color:var(--cldesh-warn)}
+[data-dsh-notice="turn-failed"] strong,[data-dsh-notice-row="turn-failed"] strong{color:var(--cldesh-error)}
+[data-dsh-notice-open],[data-dsh-notice-later]{
+  flex:none;appearance:none;min-height:32px;padding:0 12px;border-radius:var(--cldesh-radius-md);font:inherit;font-weight:500;cursor:pointer;
+  border:1px solid var(--dsw-alias-border-l3);background:transparent;color:var(--dsw-alias-label-primary);transition:background-color .12s ease;
+}
+[data-dsh-notice-open]{border-color:var(--cldesh-accent-solid);background:var(--cldesh-accent-solid);color:#fff}
+[data-dsh-notice-open]:hover{background:var(--cldesh-accent-hover)}
+[data-dsh-notice-later]:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-notice-choices]{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+[data-dsh-notice-close]{flex:none;appearance:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--cldesh-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:16px/1 var(--cldesh-ui-font);cursor:pointer}
+[data-dsh-notice-close]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+:is([data-dsh-notice],[data-dsh-notice-panel]) button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+
+/* Avisos: botón del pie de la barra. */
+[data-dsh-notice-action] button{appearance:none;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;text-align:left;cursor:pointer}
+[data-dsh-notice-action="compact"] button{justify-content:center}
+[data-dsh-notice-action] svg{flex:none}
+[data-dsh-notice-count]{
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:18px;height:18px;padding:0 5px;margin-left:auto;
+  border-radius:var(--cldesh-radius-pill);corner-shape:round;background:var(--cldesh-warn);color:var(--cldesh-panel-surface);font-weight:600;font-variant-numeric:tabular-nums;
+}
+[data-slot="sidebar.footer.action"] [data-dsh-notice-count]{font-size:11px !important;line-height:18px !important;flex:none}
+[data-dsh-notice-action="compact"] [data-dsh-notice-count]{position:absolute;top:-2px;right:-2px}
+
+/* Avisos: panel. */
+[data-dsh-notice-panel] > p{margin:0 0 4px}
+[data-dsh-notice-panel] > [data-dsh-notice-later]{margin-top:6px}
+[data-dsh-notice-heading]{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+[data-dsh-notice-list]{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto}
+[data-dsh-notice-row]{box-sizing:border-box;display:flex;flex-direction:column;width:100%;padding:8px 10px;border:0;border-radius:var(--cldesh-radius-md);background:transparent;color:inherit;font:inherit;text-align:left}
+button[data-dsh-notice-row]{cursor:pointer}
+button[data-dsh-notice-row]:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-notice-row] strong{font-weight:600}
+[data-dsh-notice-row] span{color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-notice-switch]{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding-block:4px;box-sizing:border-box;cursor:pointer}
+[data-dsh-notice-switch] small{display:block;font-size:12px;line-height:16px;color:var(--cldesh-muted)}
+[data-dsh-notice-switch] input{
+  appearance:none;flex:none;box-sizing:border-box;width:36px;height:20px;margin:0;padding:2px;border:1px solid transparent;border-radius:var(--cldesh-radius-pill);corner-shape:round;
+  background:var(--cldesh-muted);cursor:pointer;transition:background-color .15s linear;
+}
+[data-dsh-notice-switch] input::before{content:"";display:block;width:14px;height:14px;border-radius:50%;corner-shape:round;background:#fff;transition:translate .18s var(--cldesh-ease)}
+[data-dsh-notice-switch] input:checked{background:var(--cldesh-accent-solid)}
+[data-dsh-notice-switch] input:checked::before{translate:16px 0}
+[data-dsh-notice-switch] input:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-notice-message="error"]{color:var(--cldesh-error)}
+@media (pointer:coarse){
+  [data-dsh-notice-open],[data-dsh-notice-later],[data-dsh-notice-switch],[data-dsh-notice-row]{min-height:44px}
+  [data-dsh-notice-close]{width:44px;height:44px}
+}
+@media (max-width:760px){[data-dsh-notices]{left:8px;right:8px;width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}}
+@media (prefers-reduced-motion:reduce){[data-dsh-notice],[data-dsh-notice-switch] input,[data-dsh-notice-switch] input::before{transition:none}}
+@media (forced-colors:active){[data-dsh-notice-switch] input{border-color:ButtonText}[data-dsh-notice-switch] input::before{background:ButtonText}[data-dsh-notice-switch] input:checked{background:Highlight}}
 
 /* (o) Aviso breve (flash): flota arriba a la derecha, con cruz para cerrarlo; en un teléfono va abajo, sobre
    el cuadro de texto, de borde a borde. */
@@ -7675,10 +9199,10 @@ body[data-ds-dark-theme] [data-dsh-turn-error-icon]{color:#1F1E1D}
   box-shadow:var(--cldesh-float-shadow);font-size:13px;line-height:19px;pointer-events:auto;
   animation:claude-toast-in .16s ease-out;
 }
-[data-cldesh-ui-toast="error"]{border-left:3px solid var(--cldesh-error)}
+[data-cldesh-ui-toast="error"]{border-left:3px solid var(--cldesh-error);z-index:var(--cldesh-z-toast-error)}
 [data-cldesh-ui-toast-icon]{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;corner-shape:round;background:var(--cldesh-accent-solid);color:#fff;font-size:11px;font-weight:700;line-height:1}
 [data-cldesh-ui-toast="error"] [data-cldesh-ui-toast-icon]{background:var(--cldesh-error)}
-body[data-ds-dark-theme] [data-cldesh-ui-toast="error"] [data-cldesh-ui-toast-icon]{color:#1F1E1D}
+body[data-ds-dark-theme] [data-cldesh-ui-toast="error"] [data-cldesh-ui-toast-icon]{color:#181817}
 [data-cldesh-ui-toast-text]{flex:1;min-width:0;overflow-wrap:anywhere}
 [data-cldesh-ui-toast-close]{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin:-2px 0;padding:0;border:0;border-radius:var(--cldesh-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font-size:17px;line-height:1;cursor:pointer}
 [data-cldesh-ui-toast-close]:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
@@ -7727,7 +9251,7 @@ body[data-ds-dark-theme] [data-cldesh-ui-toast="error"] [data-cldesh-ui-toast-ic
   padding:4px 8px;border:0;border-radius:var(--cldesh-radius-sm);background:transparent;
   color:inherit;font:inherit;text-align:left;cursor:pointer;
 }
-[data-cldesh-ui-context-menu] [role="menuitem"][data-danger]{color:var(--dsw-alias-label-danger,#c62828)}
+[data-cldesh-ui-context-menu] [role="menuitem"][data-danger]{color:var(--cldesh-error)}
 [data-cldesh-ui-context-menu] [role="menuitem"]:hover,[data-cldesh-ui-context-menu] [role="menuitem"][data-active="true"]{background:var(--dsw-alias-interactive-bg-hover)}
 [data-cldesh-ui-context-menu] [role="menuitem"]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
 @media (pointer:coarse){[data-cldesh-ui-context-menu] [role="menuitem"]{min-height:44px;padding-inline:12px}}
@@ -7736,26 +9260,40 @@ body[data-ds-dark-theme] [data-cldesh-ui-toast="error"] [data-cldesh-ui-toast-ic
 /* (t) Imágenes del chat tipo chatbot: redondeadas, borde sutil y centradas; el clic abre el visor.
    Sin :has() a propósito (la prueba de CSS lo prohíbe en el chat): el JS marca [data-dsh-img-pair] en
    el párrafo con dos o más imágenes y ese párrafo se vuelve grilla de 2 columnas. */
-[data-chat-flow] [class*="_markdown_"] img:not([width="16"]):not([width="20"]):not([width="24"]){
+[data-chat-flow] [class*="_markdown"] img:not([width="16"]):not([width="20"]):not([width="24"]){
   max-width:100%;height:auto;border-radius:var(--cldesh-radius-md);border:1px solid var(--dsw-alias-border-l1);
-  box-shadow:0 1px 4px rgba(31,30,29,.08);cursor:zoom-in;background:var(--dsw-alias-bg-layer-2,transparent);
+  box-shadow:0 1px 4px rgba(24,24,22,.08);cursor:zoom-in;background:var(--dsw-alias-bg-layer-2,transparent);
 }
-[data-chat-flow] [class*="_markdown_"] p[data-dsh-img-pair]{
+[data-chat-flow] [class*="_markdown"] img[data-dsh-img-key]:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-chat-flow] [class*="_markdown"] p[data-dsh-img-pair]{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;
 }
-[data-chat-flow] [class*="_markdown_"] p[data-dsh-img-pair] img{width:100%;margin:0}
+[data-chat-flow] [class*="_markdown"] p[data-dsh-img-pair] img{width:100%;margin:0}
 @media (max-width:600px){
-  [data-chat-flow] [class*="_markdown_"] p[data-dsh-img-pair]{grid-template-columns:1fr}
+  [data-chat-flow] [class*="_markdown"] p[data-dsh-img-pair]{grid-template-columns:1fr}
 }
+
+/* Fuentes de web_search bajo la fila de la herramienta. */
+[data-dsh-sources]{margin:4px 0 8px 4px;font:13px/1.45 var(--cldesh-ui-font);color:var(--dsw-alias-label-primary)}
+[data-dsh-sources] ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+[data-dsh-sources] li{position:relative;margin:0;padding:8px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);overflow-wrap:anywhere}
+[data-dsh-sources] a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600;color:inherit;text-decoration:underline}
+[data-dsh-source-domain]{display:block;font-size:12px;color:var(--dsw-alias-label-secondary)}
+[data-dsh-sources] p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:2px 0 0;color:var(--dsw-alias-label-secondary)}
+[data-dsh-sources] button{margin-top:6px;min-height:32px;padding:4px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);background:transparent;color:inherit;font:inherit;cursor:pointer}
+[data-dsh-sources] button:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-sources] :is(a,button):focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+@media (pointer:coarse){[data-dsh-sources] a::after{content:"";position:absolute;inset:0}[data-dsh-sources] button{min-height:44px}}
 
 /* (u) Ajustes: selects nativos con esquema oscuro en tema oscuro y margen inferior en el panel desplazable. */
 body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:dark}
-[data-shortcut-modal="settings"] [class*="_content_"],[data-shortcut-modal="settings"] [class*="_scroll_"]{padding-bottom:28px}
+[data-shortcut-modal="settings"] [class*="_content"],[data-shortcut-modal="settings"] [class*="_scroll"]{padding-bottom:28px}
 
 @media (forced-colors: active){
   body,body[data-ds-dark-theme]{--cldesh-focus:Highlight}
   [data-cldesh-ui-palette-panel],[data-cldesh-ui-help-panel],[data-dsh-chapters-panel],
-  [data-cldesh-ui-palette-input],[data-dsh-sidebar-session-tree],[data-slot="sidebar"] > div{border-color:CanvasText}
+  [data-cldesh-ui-palette-input],[data-dsh-sidebar-session-tree],[data-slot="sidebar"] > div,[data-dsh-storage]{border-color:CanvasText}
+  [data-dsh-quote-chip-input]:focus-visible,[data-dsh-summary-input]:focus-visible{outline:2px solid Highlight;outline-offset:0}
   [data-cldesh-ui-palette-item][data-active="true"]{outline:1px solid Highlight;outline-offset:-1px}
   [data-dsh-workspace-branches] > li::before{width:0;border-inline-start:1px solid GrayText}
   [data-dsh-workspace-branches] > li::after{height:0;border-block-start:1px solid GrayText}
@@ -7776,6 +9314,7 @@ body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:da
   [data-dsh-summary-send]{height:auto}
   [data-dsh-tasks-head]{min-height:44px}
   [data-dsh-tasks-dismiss]{width:44px;min-height:44px}
+  [data-claude-goal] button{width:44px;height:44px}
   [data-dsh-chapters-open]{height:44px}
   [data-dsh-chapters-panel] li{--cldesh-chapter-row-size:44px}
   [data-dsh-chapters-panel] [data-dsh-chapter-row][data-summary]{--cldesh-chapter-row-size:48px}
@@ -7789,11 +9328,19 @@ body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:da
   [data-dsh-process]{min-height:44px}
   [data-dsh-run-head]{min-height:44px;min-width:44px}
   [data-dsh-activity-button]:not([data-compact]){height:auto;min-height:44px;min-width:44px;padding:0}
+  [data-dsh-activity-bar] button{min-height:44px;padding-inline:12px}
   [data-cldesh-ui-toast-close]{width:44px;height:44px;margin:-10px -4px -10px 0}
   .md-code-block [data-code-block-banner] button{min-width:44px;min-height:44px}
 }
 
-/* (u) Chat lateral: fila propia con el AGENTE (preset) y el MODELO del hilo, encima del campo de
+@media (pointer:coarse),(max-width:760px){
+  [data-dsh-activity-button]{min-width:44px;min-height:44px;box-sizing:border-box;overflow:visible}
+  [data-dsh-activity-button][data-compact]{width:44px;height:44px}
+  [data-dsh-activity-button]:not([data-compact]){width:auto;padding-inline:8px}
+  [data-dsh-activity-button] [data-dsh-activity-count]{right:-2px;top:-2px}
+}
+
+/* (v) Chat lateral: fila propia con el AGENTE (preset) y el MODELO del hilo, encima del campo de
    escritura. El panel del paquete hereda el agente del chat padre sin ofrecer cambiarlo y su botón de
    modelo abre una lista plana de todo el catálogo (sin búsqueda ni favoritos): esa fila lo reemplaza.
    El pill nativo se oculta SOLO bajo el compositor que lleva la fila (\`data-cldesh-sidechat="1"\`): si
@@ -7815,7 +9362,7 @@ body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:da
 }
 [data-cldesh-sidechat-bar] button:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 [data-cldesh-sidechat-bar] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:1px}
-[data-cldesh-sidechat-bar] button[aria-haspopup="menu"]{cursor:pointer}
+[data-cldesh-sidechat-bar] button:is([aria-haspopup="menu"],[aria-haspopup="dialog"]){cursor:pointer}
 [data-cldesh-sidechat-text]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-cldesh-sidechat-chevron]{flex:none;color:var(--cldesh-muted);font-size:11px;line-height:1}
 
@@ -7839,28 +9386,28 @@ body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:da
 [data-cldesh-sidechat-heading]{padding:6px 8px 2px;font-size:11px;line-height:15px;color:var(--cldesh-muted)}
 [data-cldesh-sidechat-note]{padding:6px 8px;font-size:12px;line-height:17px;color:var(--cldesh-muted)}
 [data-cldesh-sidechat-menu] [role="separator"]{height:1px;margin:4px 6px;background:var(--dsw-alias-border-l1)}
-[data-cldesh-sidechat-menu] [role="menuitem"],[data-cldesh-sidechat-menu] [role="menuitemradio"]{
+[data-cldesh-sidechat-menu] [role="menuitem"],[data-cldesh-sidechat-menu] [role="menuitemradio"],[data-cldesh-sidechat-menu][role="dialog"] [data-cldesh-sidechat-list] button{
   display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;min-height:30px;
   padding:4px 8px;border:0;border-radius:var(--cldesh-radius-sm);
   background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;
 }
-[data-cldesh-sidechat-menu] [role="menuitem"]:hover:not(:disabled),[data-cldesh-sidechat-menu] [role="menuitemradio"]:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
-[data-cldesh-sidechat-menu] [role="menuitemradio"][aria-checked="true"]{color:var(--cldesh-accent-text)}
-[data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]):disabled{color:var(--cldesh-muted);cursor:not-allowed}
-[data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]):focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
+[data-cldesh-sidechat-menu] [role="menuitem"]:hover:not(:disabled),[data-cldesh-sidechat-menu] [role="menuitemradio"]:hover:not(:disabled),[data-cldesh-sidechat-menu][role="dialog"] [data-cldesh-sidechat-list] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+[data-cldesh-sidechat-menu] [role="menuitemradio"][aria-checked="true"],[data-cldesh-sidechat-menu][role="dialog"] [data-cldesh-sidechat-list] button[aria-pressed="true"]{color:var(--cldesh-accent-text)}
+[data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]):disabled,[data-cldesh-sidechat-menu][role="dialog"] [data-cldesh-sidechat-list] button:disabled{color:var(--cldesh-muted);cursor:not-allowed}
+[data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]):focus-visible,[data-cldesh-sidechat-menu][role="dialog"] [data-cldesh-sidechat-list] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
 [data-cldesh-sidechat-mark]{flex:none;width:14px;font-size:12px;color:var(--cldesh-accent-text)}
 [data-cldesh-sidechat-label]{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-cldesh-sidechat-detail]{flex:0 1 auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cldesh-muted);font-size:11px;line-height:15px}
 @media (pointer:coarse){
   [data-cldesh-sidechat-bar] button{min-height:44px;height:auto;padding:0 12px}
-  [data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]){min-height:44px;padding-inline:12px}
+  [data-cldesh-sidechat-menu] :is([role="menuitem"],[role="menuitemradio"]),[data-cldesh-sidechat-menu][role="dialog"] [data-cldesh-sidechat-list] button{min-height:44px;padding-inline:12px}
 }
 @media (prefers-reduced-motion:reduce){
   [data-cldesh-sidechat-bar] button{transition:none}
   [data-cldesh-sidechat-menu]{animation:none}
 }
 
-/* (v) Barra lateral: jerarquía y densidad. Objetivo: que de arriba abajo se lea «marca → acción
+/* (w) Barra lateral: jerarquía y densidad. Objetivo: que de arriba abajo se lea «marca → acción
    principal → chats → gestión → cuenta», sin cambiar el orden del DOM (el tabulador tiene que seguir
    yendo de arriba abajo como se ve) y devolviéndole alto a la lista de chats:
    1. Las tres filas de gestión (Plugins, Tareas automáticas, Más plugins) bajan de peso y cierran su
@@ -7869,27 +9416,32 @@ body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:da
       mitad del alto, y el árbol del chat ocupa el ancho completo arriba.
    3. Todo el contenido comparte el mismo borde izquierdo (el host metía 4 px extra en la zona de
       espacios de trabajo). */
+[data-slot="sidebar"] nav[class*="_panelList"],
 [data-slot="sidebar"] > div > nav{
   margin-top:2px;
   padding-bottom:8px;
   border-bottom:1px solid var(--dsw-alias-border-l1);
 }
+[data-slot="sidebar"] nav[class*="_panelList"] button,
 [data-slot="sidebar"] > div > nav button{
   min-height:30px;
   color:var(--dsw-alias-label-secondary);
+  font-size:13px;
   transition:background-color .12s ease,color .12s ease;
 }
+[data-slot="sidebar"] nav[class*="_panelList"] button:hover:not(:disabled),
 [data-slot="sidebar"] > div > nav button:hover:not(:disabled){
   background:var(--dsw-specific-sidebar-nav-item-hover);
   color:var(--dsw-alias-label-primary);
 }
+[data-slot="sidebar"] nav[class*="_panelList"] button:focus-visible,
 [data-slot="sidebar"] > div > nav button:focus-visible{outline-offset:-2px}
 [data-slot="sidebar"] > div > div:has(> [data-slot="sidebar.workspaces"]){padding-left:0 !important}
 [data-slot="sidebar"] > div > div:has(> [data-slot="sidebar.workspaces"]) > [data-slot="sidebar.workspaces"]{padding-inline:0 !important}
 
 /* Pie en dos columnas (ver 2 arriba). El host fija alto y márgenes en línea en cada acción, así que
    esas dos propiedades se pisan con \`!important\`; el resto se hereda. */
-[data-dsh-padre~="sidebar-footer"]{
+:is([data-dsh-padre~="sidebar-footer"],[data-slot="sidebar"] [class*="_footerActions"]){
   display:grid !important;
   grid-template-columns:repeat(2,minmax(0,1fr)) !important;
   grid-auto-rows:minmax(30px,auto) !important;
@@ -7904,13 +9456,17 @@ body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:da
 /* El slot del pie es \`display:contents\`: sus hijos son los elementos de la grilla. Si se convirtiera
    en bloque, la columna de una sola celda aplastaría todo el pie (el árbol pasaba a 120 px). */
 [data-slot="sidebar.footer.action"]{display:contents !important}
-[data-slot="sidebar.footer.action"] > div{
+[data-slot="sidebar.footer.action"] > [data-slot-item]:empty{display:none !important}
+[data-slot="sidebar"]:has([data-dsh-workspace-branches]) [data-slot="sidebar.footer.action"] > [data-slot-item]:has(> [data-dsh-sidebar-session-tree]){display:none !important}
+[data-slot="sidebar.footer.action"] > div,
+[data-slot="sidebar.footer.action"] > [data-slot-item] > div{
   display:block !important;
   width:100% !important;
   height:auto !important;
   margin:0 !important;
 }
-[data-slot="sidebar.footer.action"] > [data-dsh-sidebar-session-tree]{
+[data-slot="sidebar.footer.action"] > [data-dsh-sidebar-session-tree],
+[data-slot="sidebar.footer.action"] > [data-slot-item]:has(> [data-dsh-sidebar-session-tree]){
   grid-column:1 / -1;
   min-width:0;
   padding:0 0 4px !important;
@@ -7926,7 +9482,10 @@ body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:da
   padding:0 8px !important;
   gap:6px !important;
   border-radius:var(--cldesh-radius-md) !important;
+  transition:background-color .12s ease;
 }
+[data-slot="sidebar.footer.action"] button:hover:not(:disabled){background:var(--dsw-specific-sidebar-nav-item-hover) !important}
+[data-slot="sidebar.footer.action"] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
 [data-slot="sidebar.footer.action"] button span{
   min-width:0;
   overflow:hidden;
@@ -7938,14 +9497,30 @@ body[data-ds-dark-theme] [data-shortcut-modal="settings"] select{color-scheme:da
 /* Barra colapsada: una sola columna de iconos, sin etiquetas. */
 div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-columns:minmax(0,1fr) !important}
 @media (pointer:coarse){
+  [data-slot="sidebar"] nav[class*="_panelList"] button,
   [data-slot="sidebar"] > div > nav button{min-height:44px}
-  [data-dsh-padre~="sidebar-footer"] > div{height:auto !important}
+  [data-dsh-padre~="sidebar-footer"] > div,
+  [data-slot="sidebar.footer.action"] > [data-slot-item] > div{height:auto !important}
   [data-dsh-padre~="sidebar-footer"]{grid-auto-rows:minmax(44px,auto) !important}
   [data-slot="sidebar.footer.action"] button{height:44px !important}
   [data-slot="sidebar.footer.action"] button span{font-size:13px !important}
 }
 
-/* (w) Controles nuevos de fluidez, búsqueda y recuperación de estados vacíos o de error. */
+/* (x) Pestañas de vista en cabecera (0.3) y panel flotante derecho de sesión (Entorno). */
+[class*="_viewTabs"]{gap:20px}
+[class*="_viewTabs"] [class*="_tabLabel"]{max-width:min(220px, 42vw)}
+@media (max-width:640px){
+  [class*="_viewTabs"]{gap:14px}
+  [class*="_viewTabs"] [class*="_tabLabel"]{max-width:min(140px, 34vw)}
+}
+[data-session-panel]{
+  border:1px solid var(--dsw-alias-border-l2) !important;
+  padding-inline:10px;
+}
+[data-slot="conversation.session.panel.environment.row"] [class*="_folder"]{min-width:0;max-width:100%}
+[data-slot="conversation.session.panel.environment.row"] [class*="_parent"]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* (y) Controles nuevos de fluidez, búsqueda y recuperación de estados vacíos o de error. */
 [data-cldesh-ui-help-filter]{
   display:block;width:100%;box-sizing:border-box;min-height:36px;margin:0 0 12px;padding:6px 10px;
   border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);
@@ -7990,6 +9565,155 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
   [data-cldesh-ui-palette-clear],[data-dsh-quote-pop-close]{width:44px;height:44px}
   [data-cldesh-ui-palette-search] [data-cldesh-ui-palette-input]{padding-right:52px}
 }
+
+/* (z) Diálogo de /espacio: usa los tokens de superficie, capa y error del perfil. */
+[data-dsh-storage-overlay]{position:fixed;inset:0;z-index:var(--cldesh-z-modal);background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+[data-dsh-storage]{width:min(760px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;border-radius:var(--cldesh-radius-lg);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l2);box-shadow:var(--cldesh-float-shadow);font-size:13px;overflow:hidden}
+[data-dsh-storage] *{box-sizing:border-box}
+[data-dsh-storage-head]{display:flex;align-items:center;gap:8px;padding:14px 16px 6px}
+[data-dsh-storage-head] h2{margin:0;font-size:15px;font-weight:600;flex:1}
+[data-dsh-storage] button{font:inherit;color:inherit;cursor:pointer}
+[data-dsh-storage] button:focus-visible,[data-dsh-storage] select:focus-visible,[data-dsh-storage] input:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-storage-close]{all:unset;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--cldesh-radius-sm);cursor:pointer;font-size:16px}
+[data-dsh-storage-close]:hover{background:var(--dsw-alias-bg-layer-2)}
+[data-dsh-storage-summary]{padding:0 16px 8px;color:var(--dsw-alias-label-secondary)}
+[data-dsh-storage-tabs]{display:flex;gap:2px;padding:0 12px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--dsw-alias-border-l2)}
+[data-dsh-storage-tabs] button{all:unset;position:relative;flex:none;white-space:nowrap;padding:8px 10px;cursor:pointer;color:var(--dsw-alias-label-secondary)}
+[data-dsh-storage-tabs] button::after{content:"";position:absolute;inset-inline:0;inset-block-end:0;border-block-end:2px solid transparent}
+[data-dsh-storage-tabs] button[aria-selected="true"]{color:var(--dsw-alias-label-primary)}
+[data-dsh-storage-tabs] button[aria-selected="true"]::after{border-block-end:2px solid var(--cldesh-focus)}
+[data-dsh-storage-tabs] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:-2px}
+[data-dsh-storage-tabs] button:disabled{opacity:.45;cursor:not-allowed}
+[data-dsh-storage-panel]{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+[data-dsh-storage-tools]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px}
+[data-dsh-storage-tools] select{font:inherit;padding:4px 8px;border-radius:var(--cldesh-radius-sm);border:1px solid var(--dsw-alias-border-l2);background:transparent;color:inherit}
+[data-dsh-storage-tools] input[type="search"]{font:inherit;padding:5px 10px;border-radius:var(--cldesh-radius-sm);border:1px solid var(--dsw-alias-border-l2);background:transparent;color:inherit;flex:1 1 180px;min-width:0}
+body[data-ds-dark-theme] [data-dsh-storage] select,body[data-ds-dark-theme] [data-dsh-storage] input[type="search"]{color-scheme:dark}
+[data-dsh-storage-tools] button,[data-dsh-storage-foot] button,[data-dsh-storage-empty] button{padding:5px 10px;border-radius:var(--cldesh-radius-sm);border:1px solid var(--dsw-alias-border-l2);background:transparent}
+[data-dsh-storage-tools] button:hover,[data-dsh-storage-foot] button:hover:not(:disabled),[data-dsh-storage-empty] button:hover{background:var(--dsw-alias-bg-layer-2)}
+[data-dsh-storage-list]{flex:1;min-height:120px;overflow:auto;overscroll-behavior:contain;padding:0 8px;margin:0;list-style:none}
+[data-dsh-storage-list] li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:var(--cldesh-radius-md)}
+[data-dsh-storage-list] li:hover{background:var(--dsw-alias-bg-layer-2)}
+[data-dsh-storage-list] label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+[data-dsh-storage-list] li[data-blocked] label{cursor:default}
+[data-dsh-storage-list] li[data-blocked] [data-dsh-storage-name]{color:var(--dsw-alias-label-secondary)}
+[data-dsh-storage-name]{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-storage-meta]{display:block;font-size:11.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dsh-storage-text]{flex:1;min-width:0}
+[data-dsh-storage-size]{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
+[data-dsh-storage-badge]{font-size:11px;padding:1px 6px;border-radius:var(--cldesh-radius-pill);background:var(--dsw-alias-bg-layer-2);white-space:nowrap}
+[data-dsh-storage-empty]{padding:24px 16px;color:var(--dsw-alias-label-secondary);text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+[data-dsh-storage-foot]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--dsw-alias-border-l2)}
+[data-dsh-storage-foot] [data-dsh-storage-picked]{flex:1;min-width:140px;color:var(--dsw-alias-label-secondary)}
+[data-dsh-storage-foot] button[data-primary]{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-color:transparent}
+[data-dsh-storage-foot] button[data-danger]{color:var(--cldesh-error);border-color:currentColor}
+[data-dsh-storage-foot] button[data-danger][data-armed]{background:var(--cldesh-error);color:#fff}
+body[data-ds-dark-theme] [data-dsh-storage-foot] button[data-danger][data-armed]{color:#181817}
+[data-dsh-storage-foot] button:disabled{opacity:.45;cursor:default}
+[data-dsh-storage-status]{padding:0 16px 10px;color:var(--dsw-alias-label-secondary);white-space:pre-line}
+[data-dsh-storage-status][data-tone="error"]{color:var(--cldesh-error)}
+@media (pointer:coarse),(max-width:760px){[data-dsh-storage-close],[data-dsh-storage-tabs] button,[data-dsh-storage-tools] button,[data-dsh-storage-tools] select,[data-dsh-storage-tools] input,[data-dsh-storage-foot] button,[data-dsh-storage-empty] button{min-height:44px;min-width:44px}}
+@media (max-width:560px){[data-dsh-storage-overlay]{padding:0;align-items:stretch}[data-dsh-storage]{max-height:none;height:100%;border-radius:0}}
+
+/* Imágenes locales del chat: aviso legible con Reintentar cuando la API de medios no puede servirlas. */
+[data-dsh-img-broken="true"]{display:none!important}
+[data-dsh-img-error]{
+  display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;padding:6px 10px;margin:4px 0;
+  border:1px solid var(--dsw-alias-border-l2);border-left:3px solid var(--cldesh-error);border-radius:var(--cldesh-radius-sm);
+  font:12.5px/1.4 var(--cldesh-ui-font);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1,transparent);
+}
+[data-dsh-img-error] button{
+  min-height:28px;padding:0 10px;font:inherit;color:var(--dsw-alias-label-primary);
+  background:var(--dsw-alias-bg-layer-1,transparent);border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-sm);cursor:pointer;
+}
+[data-dsh-img-error] button:hover{background:var(--dsw-alias-interactive-bg-hover)}
+[data-dsh-img-error] button:focus-visible{outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-dsh-img-error] button:disabled{opacity:.6;cursor:default}
+@media (pointer:coarse){[data-dsh-img-error] button{min-height:44px}}
+
+/* Colores de código propios: el host usa los mismos nombres de variable de Shiki. */
+.md-code-block .shiki,[class*="_block"] > .shiki,pre.shiki{
+  --shiki-token-keyword:var(--cldesh-code-keyword);
+  --shiki-token-function:var(--cldesh-code-function);
+  --shiki-token-constant:var(--cldesh-code-constant);
+  --shiki-token-string:var(--cldesh-code-string);
+  --shiki-token-string-expression:var(--cldesh-code-string);
+  --shiki-token-parameter:var(--cldesh-code-parameter);
+  --shiki-token-comment:var(--cldesh-code-comment);
+  --shiki-token-link:var(--cldesh-code-constant);
+}
+/* Un error de herramienta puede traer una ruta larga: se corta con puntos suspensivos en vez de salir de la columna. */
+[data-tool][data-state="error"] [class*="_errorSummary"]{min-width:0;color:var(--cldesh-error)}
+[data-tool][data-state="error"] [class*="_errorSummary"] [class*="_text"]{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Despliegues propios (<details>): la altura acompaña al chevron. Donde ::details-content no existe, abren de golpe. */
+@media (prefers-reduced-motion:no-preference){
+  @supports selector(::details-content) and (interpolate-size:allow-keywords){
+    :is([data-dsh-activity-detail] details,[data-dsh-sidebar-session-tree] details,details[data-dsh-access-technical],details[data-dsh-error-diagnostic]){interpolate-size:allow-keywords}
+    :is([data-dsh-activity-detail] details,[data-dsh-sidebar-session-tree] details,details[data-dsh-access-technical],details[data-dsh-error-diagnostic])::details-content{
+      block-size:0;overflow:clip;opacity:0;
+      transition:block-size var(--cldesh-dur-reveal) var(--cldesh-ease),opacity var(--cldesh-dur-layer) var(--cldesh-ease),content-visibility var(--cldesh-dur-reveal) allow-discrete;
+    }
+    :is([data-dsh-activity-detail] details,[data-dsh-sidebar-session-tree] details,details[data-dsh-access-technical],details[data-dsh-error-diagnostic])[open]::details-content{block-size:auto;opacity:1}
+  }
+}
+
+/* Textos del host que usan el acento como letra o el gris terciario sobre la fila activa: por debajo de 4,5:1. */
+[role="tab"][aria-selected="true"] [class*="_tabLabel"]{color:var(--cldesh-accent-text)}
+[data-slot="sidebar"] [class*="_timestamp"]{color:var(--dsw-alias-label-secondary)}
+/* Controles del host de 18 a 22 px de alto: 24 px es el mínimo para acertar con el puntero. */
+[data-section-collapse],[class*="_rowBody"]{min-height:24px}
+[class*="_viewTabs"] button[class*="_ghost"]{min-width:24px;min-height:24px}
+
+/* Con el dedo: los botones de icono, pestañas y menús del host medían entre 22 y 35 px. Las filas de
+   herramientas quedan en 36 px: a 44 el historial de un turno largo ocuparía el doble. */
+@media (pointer:coarse){
+  [data-slot="conversation.session.header"] button[class*="_ghost"],
+  [data-slot="conversation.session.header"] button[data-dsh-chapters-open],
+  button[data-sidebar-opener]{min-width:44px;min-height:44px}
+  [class*="_viewTabs"] :is([role="tab"],button){min-height:44px}
+  [data-chat-flow] button[class*="_action"]{min-width:44px;min-height:44px}
+  [role="menu"] button[class*="_item"],[role="listbox"] button[class*="_item"],[class*="_menu"] > button[class*="_item"]{min-height:44px}
+  [data-disclosure-row]{min-height:36px}
+  [data-composer-card] :is(button[class*="_add"],button[class*="_primary"],button[class*="_trigger"]){min-width:44px;min-height:44px}
+  [data-composer-stats] button,[data-cldesh-ui-help-filter]{min-height:44px}
+  [data-dsh-activity-detail] summary,[data-dsh-activity-search],[data-dsh-open-transcript],[data-cldesh-ui-palette-input]{min-height:44px}
+}
+/* «Este dispositivo» (Conexión remota): el tono mezclado del host daba 4:1 sobre su propio tinte. */
+[class*="_titleLine"] > [class*="_current"]{color:var(--dsw-alias-label-primary)}
+
+/* Ajustes → Aspecto. Títulos, tarjetas y separaciones son los de la página General del host. */
+[data-cldesh-look]{display:flex;flex-direction:column;gap:28px;width:100%;min-width:0;padding:8px 0;color:var(--dsw-alias-label-primary)}
+[data-cldesh-look] h2{margin:0 0 -4px;font-size:18px;line-height:28px;font-weight:500}
+[data-cldesh-look] fieldset{min-width:0;margin:0;padding:0;border:0}
+[data-cldesh-look] legend{padding:0;font-size:13px;line-height:22px;font-weight:500}
+[data-cldesh-look-hint]{margin:0 0 10px;max-width:62ch;font-size:12.5px;line-height:18px;color:var(--cldesh-muted);text-wrap:pretty}
+[data-cldesh-look-grid]{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+[data-cldesh-look-option]{
+  box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:14px 8px 10px;
+  border:1px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l2));border-radius:var(--cldesh-radius-lg);
+  background:var(--dsw-alias-settings-card-fill,var(--cldesh-panel-surface));font-size:13px;line-height:18px;text-align:center;cursor:pointer;
+}
+[data-cldesh-look-option] > input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+[data-cldesh-look-option]:hover{background:var(--cldesh-panel-hover)}
+[data-cldesh-look-option]:has(:checked){border-color:var(--cldesh-accent);box-shadow:inset 0 0 0 1px var(--cldesh-accent);background:var(--cldesh-panel-active)}
+[data-cldesh-look-option]:has(:checked) [data-cldesh-look-name]{font-weight:600}
+[data-cldesh-look-option]:has(:focus-visible){outline:2px solid var(--cldesh-focus);outline-offset:2px}
+[data-cldesh-look] fieldset:disabled [data-cldesh-look-option]{opacity:.55;cursor:default}
+[data-cldesh-look-grid="color"] [data-cldesh-look-option]{flex-direction:row;padding:10px 12px}
+[data-cldesh-look-swatch]{flex:none;width:18px;height:18px;border-radius:50%;corner-shape:round;box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-label-primary) 24%,transparent)}
+[data-cldesh-look-loader]{display:block;width:36px;height:36px;color:var(--cldesh-accent-text)}
+[data-cldesh-look-option] img{display:block;width:48px;height:48px;object-fit:contain}
+[data-cldesh-look-actions]{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+[data-cldesh-look-actions] button{min-height:36px;padding:0 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);background:transparent;color:inherit;font-size:13px;cursor:pointer}
+[data-cldesh-look-actions] button:hover{background:var(--cldesh-panel-hover)}
+[data-cldesh-look-actions] button[aria-disabled]{opacity:.6;cursor:default}
+/* Pegado abajo: al cambiar el color, el resultado se ve sin bajar hasta el final. */
+[data-cldesh-look-status]{position:sticky;bottom:8px;align-self:flex-start;margin:-12px 0 0;padding:6px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--cldesh-radius-md);background:var(--cldesh-panel-surface);font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary)}
+[data-cldesh-look-status]:empty{padding:0;border:0}
+[data-cldesh-look-status="error"]{color:var(--cldesh-error)}
+@media (pointer:coarse){[data-cldesh-look-actions] button{min-height:44px}}
+@media (forced-colors:active){[data-cldesh-look-option]:has(:checked){outline:2px solid Highlight}[data-cldesh-look-swatch]{forced-color-adjust:none}}
 `;
     // END:client-css
 
@@ -8352,7 +10076,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return trimmed === "" || trimmed.startsWith("[");
     }
 
-    /** `<título> (guion largo) <producto>` → `<título> · CLDESH`; sin título (solo el producto) → `CLDESH`. */
+    /** `<título> — <producto>` → `<título> · CLDESH`; sin título (solo el producto) → `CLDESH`. */
     function computeTitle(raw) {
       const text = typeof raw === "string" ? raw : "";
       if (text === PRODUCT_NAME || text.endsWith(TITLE_SUFFIX)) return text;
@@ -8450,6 +10174,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         [formatBinding(b.interrupt), "Interrumpir la respuesta en curso"],
         [formatBinding(b.cycleMode), "Cambiar modo: escritura → plan → solo lectura"],
         [formatBinding(b.newSession), "Nueva sesión en el mismo espacio de trabajo"],
+        ["Ctrl+Shift+Enter", "Permitir una vez lo que pide el agente"],
+        ["Ctrl+Shift+Backspace", "Rechazar lo que pide el agente"],
         [formatBinding(b.help), "Mostrar esta ayuda (con el composer vacío)"],
         ["Esc", "Cerrar esta ayuda"]
       ];
@@ -8470,10 +10196,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return "$" + usd.toFixed(2);
     }
 
-    // Loop.
-    // Misma forma que `formatInterval` del servidor (lib/loop.js): 90 s no se dicen «90s» ni 90 min
-    // «90m». La copia es a propósito: el host sirve un solo client.js y este no puede importar módulos
-    // del paquete. Una prueba compara las dos implementaciones para que no se separen.
+    // Copia de `formatInterval` de lib/loop.js a propósito: el host sirve un solo client.js sin imports.
+    // Una prueba compara las dos.
     function formatInterval(ms) {
       const raw = Number(ms);
       if (!isFinite(raw) || raw <= 0) return "0s";
@@ -8543,7 +10267,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         return {
           kind: "loop",
           text: "loop terminó · " + corto,
-          title: "El loop no sigue: " + motivo + ". El chat quedó como está; mandá /loop de nuevo si querés repetirlo."
+          title: "El loop no sigue: " + motivo + ". El chat quedó como está; manda /loop de nuevo si quieres repetirlo."
         };
       }
       const prompt = typeof view.promptShort === "string" && view.promptShort ? "«" + view.promptShort + "»" : "el prompt del loop";
@@ -8618,7 +10342,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
      * Costo en USD de un uso agregado. `price.input`/`price.output` son USD por millón.
      * `price.cacheRead` y `price.cacheWrite` son OPCIONALES: si falta alguno, esa porción de la
      * entrada se tarifa a `price.input` (comportamiento anterior). Cuando están, cada bucket se
-     * cobra a su propia tarifa, la lectura de caché suele costar una fracción de la entrada.
+     * cobra a su propia tarifa — la lectura de caché suele costar una fracción de la entrada.
      */
     function costOf(usage, price) {
       const totals = usageTotals(usage);
@@ -8650,18 +10374,373 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return { available: false, message: "El modo rápido no está disponible para " + name };
     }
 
-    // Notificaciones.
+    // Aspecto: color, carga e ícono (Ajustes → Aspecto). Lo guarda lib/aspecto.js, que además marca <html> y deja
+    // la elección en `window.__cldeshAspecto` antes del primer cuadro.
+    const LOOK_PATH = "/api/dsh-cldesh-ui/aspecto";
+    const LOOK_CHANNEL = "cldesh-aspecto";
+    const LOOK_SETTLE_MS = 350;
+    const LOOK_NOTICE_MS = 6000;
+    const LOOK_MAX_FILE = 10 * 1024 * 1024;
+    const DEFAULT_LOOK = { accent: LOOK.accent, loader: "auto", icon: LOOK.icon, iconAccent: LOOK.accent };
+
+    function lookIconSvg(id, accent) {
+      const icon = LOOK.icons[id] || LOOK.icons[LOOK.icon];
+      return icon.svg.replaceAll("{solid}", (LOOK.accents[accent] || LOOK.accents[LOOK.accent]).solid);
+    }
+
+    /** Las cargas que se encadenan al azar. */
+    const RANDOM_LOADERS = Object.values(LOOK.loaders).filter((loader) => loader.body);
+    const randomMask = () => {
+      const { body, seconds } = randomLogo(RANDOM_LOADERS);
+      const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='#000'>" + body + "</svg>";
+      return { mask: 'url("data:image/svg+xml,' + svg.replaceAll("#", "%23").replaceAll("<", "%3C").replaceAll(">", "%3E") + '")', seconds };
+    };
+
+    // «Al azar»: cada espera que aparece toma una serie propia, armada en el momento, y al terminar toma otra.
+    // Las series viven en <html> (una sola copia de cada dibujo) y el elemento solo lleva el número de la suya.
+    // La 0 es la de los indicadores que nadie anuncia: queda fija hasta recargar.
+    const RANDOM_SERIES = 5;
+    function installRandomLoaders({ root, random = randomMask, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+      const series = Array.from({ length: RANDOM_SERIES }, () => ({ users: new Set(), timer: null, used: 0 }));
+      let turn = 0;
+      const alive = (one) => {
+        for (const ref of one.users) {
+          const element = ref.deref();
+          if (!element?.isConnected || !element.matches(RANDOM_WAITING)) one.users.delete(ref);
+        }
+        return one.users.size > 0;
+      };
+      const roll = (index) => {
+        const one = series[index];
+        const { mask, seconds } = random();
+        root.style.setProperty("--cldesh-azar-" + index, mask);
+        if (one.timer !== null) clearTimer(one.timer);
+        // Sin nadie esperando no se arma otra: la próxima espera empieza con una nueva.
+        one.timer = index === 0 ? null : setTimer(() => { one.timer = null; if (alive(one)) roll(index); }, seconds * 1000);
+      };
+      const onStart = (event) => {
+        if (event.animationName !== "cldesh-wait-seen" || root.getAttribute("data-cldesh-carga") !== "auto") return;
+        const element = event.target;
+        let index = Number(element.getAttribute("data-cldesh-azar")) || 0;
+        const free = series.findIndex((one, i) => i > 0 && !alive(one));
+        // Con todas ocupadas se comparte la que lleva más tiempo sin repartirse.
+        if (!index || free > 0) index = free > 0 ? free : 1 + series.slice(1).reduce((best, one, i, all) => (one.used < all[best].used ? i : best), 0);
+        const fresh = !alive(series[index]);
+        series[index].used = ++turn;
+        series[index].users.add(new WeakRef(element));
+        if (fresh) roll(index);
+        element.setAttribute("data-cldesh-azar", String(index));
+      };
+      roll(0);
+      root.addEventListener("animationstart", onStart, true);
+      return () => {
+        root.removeEventListener("animationstart", onStart, true);
+        for (const [index, one] of series.entries()) {
+          if (one.timer !== null) clearTimer(one.timer);
+          root.style.removeProperty("--cldesh-azar-" + index);
+        }
+      };
+    }
+    // El mismo grupo que anuncia `cldesh-wait-seen` en client.css.
+    const RANDOM_WAITING = '[data-chat-running],[data-tool][data-state="running"],.cldesh-ui-spinner,[class$="_spinner"],[class*="_spinner "]';
+
+    function toBase64(bytes) {
+      let text = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(text);
+    }
+
     /**
-     * Detecta fin de turnos largos y avisos nuevos (aprobación/pregunta/plan).
-     * El primer "update" solo toma la línea base: nada de lo ya presente genera aviso.
+     * Los píxeles del ícono en cada tamaño. `source` es la dirección de una imagen; se centra entera, sin recortar.
+     * Achicar mucho de una sola vez deja dientes: se baja a la mitad por paso.
+     */
+    async function drawIconImages(source, sizes = LOOK.sizes) {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      const width = image.naturalWidth || 256;
+      const height = image.naturalHeight || 256;
+      const canvasOf = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+      const images = {};
+      for (const size of sizes) {
+        const fit = size / Math.max(width, height);
+        const target = [Math.max(1, Math.round(width * fit)), Math.max(1, Math.round(height * fit))];
+        let from = image;
+        let [w, h] = [width, height];
+        while (w / 2 > target[0] && h / 2 > target[1]) {
+          [w, h] = [Math.ceil(w / 2), Math.ceil(h / 2)];
+          const step = canvasOf(w, h);
+          step.getContext("2d").drawImage(from, 0, 0, w, h);
+          from = step;
+        }
+        const context = canvasOf(size, size).getContext("2d");
+        context.imageSmoothingQuality = "high";
+        context.drawImage(from, Math.floor((size - target[0]) / 2), Math.floor((size - target[1]) / 2), target[0], target[1]);
+        images[size] = toBase64(context.getImageData(0, 0, size, size).data);
+      }
+      return images;
+    }
+
+    /** Qué pasó con el escritorio después de elegir un ícono. */
+    function desktopNotice(desktop) {
+      if (!desktop) return "";
+      if (desktop.error) return "El ícono quedó guardado, pero el acceso directo no cambió. " + desktop.error;
+      if (!desktop.managed) return "Ícono guardado. Esta copia de CLDESH no es la que abre tu acceso directo, así que el escritorio no cambia.";
+      if (!desktop.count) return "Ícono guardado. No hay un acceso directo de CLDESH en el escritorio: lo verás en la ventana y en la bandeja.";
+      return desktop.count === 1 ? "Listo: cambió el acceso directo del escritorio." : "Listo: cambiaron los " + desktop.count + " accesos directos del escritorio.";
+    }
+
+    /**
+     * Estado de Aspecto. `look` es lo que se ve (cambia en el acto) y `saved` lo que confirmó el servidor: si
+     * guardar falla, se vuelve a eso. Pasar por varias opciones con las flechas guarda solo la última.
+     */
+    function createAppearance({ initial, request, draw = drawIconImages, mark = () => {}, announce = () => {}, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+      const first = { look: Object.assign({}, DEFAULT_LOOK, initial?.look), custom: initial?.custom ?? null };
+      const store = makeStore({ look: first.look, saved: first, status: "idle", message: "" });
+      const patch = (next) => store.set(Object.assign({}, store.getSnapshot(), next));
+      let timer = null;
+      let running = false;
+      let notice = null;
+      // Lo que salió bien se retira solo; un error queda hasta el próximo cambio.
+      const done = (message, error) => {
+        patch({ status: error ? "error" : "saved", message });
+        if (notice !== null) clearTimer(notice);
+        notice = error ? null : setTimer(() => { notice = null; if (store.getSnapshot().status === "saved") patch({ status: "idle", message: "" }); }, LOOK_NOTICE_MS);
+      };
+      const adopt = (answer) => {
+        const saved = { look: Object.assign({}, DEFAULT_LOOK, answer.look), custom: answer.custom ?? null };
+        patch({ saved });
+        return saved;
+      };
+      const show = (look) => { mark(look); patch({ look }); };
+      const fail = (error) => {
+        const { saved } = store.getSnapshot();
+        show(saved.look);
+        patch({ status: error?.missing ? "missing" : "error", message: error?.message || "No se pudo guardar." });
+      };
+      const iconRequest = async (look) => {
+        const body = { action: "icon", icon: look.icon, accent: look.accent };
+        if (look.icon !== LOOK.custom) body.images = await draw("data:image/svg+xml," + encodeURIComponent(lookIconSvg(look.icon, look.accent)));
+        return body;
+      };
+      /** Guarda lo que falte. Si mientras tanto se eligió otra cosa, da otra vuelta. */
+      const flush = async () => {
+        if (running) return;
+        running = true;
+        try {
+          for (;;) {
+            const { look, saved } = store.getSnapshot();
+            const tinted = LOOK.icons[look.icon]?.tinted === true;
+            const iconStale = look.icon !== saved.look.icon || (tinted && look.accent !== saved.look.iconAccent);
+            if (look.accent !== saved.look.accent || look.loader !== saved.look.loader) {
+              patch({ status: "saving", message: "" });
+              announce(adopt(await request({ action: "look", accent: look.accent, loader: look.loader })));
+              done("Guardado.");
+            } else if (iconStale) {
+              patch({ status: "saving", message: "Cambiando el ícono…" });
+              const answer = await request(await iconRequest(look));
+              announce(adopt(answer));
+              done(desktopNotice(answer.desktop), answer.desktop?.error);
+            } else break;
+          }
+        } catch (error) { fail(error); } finally { running = false; }
+      };
+      const choose = (change) => {
+        const { look, status } = store.getSnapshot();
+        if (status === "missing") return;
+        show(Object.assign({}, look, change));
+        if (timer !== null) clearTimer(timer);
+        timer = setTimer(() => { timer = null; void flush(); }, LOOK_SETTLE_MS);
+      };
+      const single = async (message, task) => {
+        if (running) return;
+        running = true;
+        patch({ status: "saving", message });
+        try { await task(); } catch (error) { fail(error); } finally { running = false; }
+        void flush();
+      };
+      return {
+        subscribe: store.subscribe,
+        getSnapshot: store.getSnapshot,
+        choose,
+        flush,
+        /** Lo que guardó otra ventana de CLDESH. */
+        receive: (saved) => { if (saved?.look && !running && timer === null) { adopt(saved); show(store.getSnapshot().saved.look); } },
+        load: async () => {
+          try {
+            const { look, saved } = store.getSnapshot();
+            const untouched = look === saved.look || JSON.stringify(look) === JSON.stringify(saved.look);
+            const next = adopt(await request());
+            if (untouched && !running) show(next.look);
+          } catch (error) { if (error?.missing) fail(error); }
+        },
+        upload: (file) => single("Preparando tu imagen…", async () => {
+          if (file.size > LOOK_MAX_FILE) throw new Error("La imagen pesa más de 10 MB. Elige una más chica.");
+          const url = URL.createObjectURL(file);
+          let images;
+          try { images = await draw(url); } catch (_) { throw new Error("No se pudo leer esa imagen. Prueba con PNG, JPG, WebP, SVG o ICO."); } finally { URL.revokeObjectURL(url); }
+          const answer = await request({ action: "icon", icon: LOOK.custom, accent: store.getSnapshot().look.accent, images });
+          const saved = adopt(answer);
+          announce(saved);
+          show(Object.assign({}, store.getSnapshot().look, { icon: LOOK.custom }));
+          done(desktopNotice(answer.desktop), answer.desktop?.error);
+        }),
+        removeCustom: () => single("Quitando tu imagen…", async () => {
+          announce(adopt(await request({ action: "remove-custom" })));
+          done("Se quitó tu imagen.");
+        }),
+      };
+    }
+
+    async function requestLook(body) {
+      const response = await fetch(LOOK_PATH, body
+        ? { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+        : { credentials: "same-origin", cache: "no-store" });
+      // La interfaz se actualiza al recargar y el servidor recién al reiniciar.
+      if (response.status === 404) throw Object.assign(new Error("Para cambiar el aspecto, reinicia CLDESH: escribe /restart en el chat."), { missing: true });
+      const answer = await response.json().catch(() => null);
+      if (!response.ok || !answer?.look) throw new Error(answer?.error || "CLDESH no pudo guardar el cambio. Inténtalo otra vez.");
+      return answer;
+    }
+
+    function installAppearance(ctx) {
+      const hasDom = hasDocument();
+      const root = hasDom ? document.documentElement : null;
+      let channel = null;
+      const appearance = createAppearance({
+        initial: hasDom ? window.__cldeshAspecto : undefined,
+        request: requestLook,
+        mark: (look) => {
+          root?.setAttribute?.("data-cldesh-acento", look.accent);
+          root?.setAttribute?.("data-cldesh-carga", look.loader);
+        },
+        announce: (saved) => {
+          // Si el complemento se vuelve a montar sin recargar la página, arranca de lo último guardado.
+          if (hasDom) window.__cldeshAspecto = saved;
+          channel?.postMessage(saved);
+        },
+      });
+      if (hasDom && typeof WeakRef === "function" && root?.style?.setProperty) ctx.effect(() => installRandomLoaders({ root }), "claude-ui: cargas al azar");
+      if (hasDom && typeof BroadcastChannel === "function") ctx.effect(() => {
+        channel = new BroadcastChannel(LOOK_CHANNEL);
+        channel.onmessage = (event) => appearance.receive(event.data);
+        return () => { channel.close(); channel = null; };
+      }, "claude-ui: aspecto en las demás ventanas");
+      ctx.slots.inject("settings.section", () => ctx.slots.register({ name: "settings.section", id: "cldesh-aspecto", order: 5, label: () => "Aspecto" }, makeAppearanceSection(appearance)));
+      ctx.slots.inject("settings.section.icon", () => ctx.slots.register({ name: "settings.section.icon", id: "cldesh-aspecto" }, SidebarMark));
+      return appearance;
+    }
+
+    /** Una opción con dibujo. El radio nativo queda encima, transparente: conserva flechas, foco y lector. */
+    function LookOption({ group, value, checked, disabled, onChoose, name, children, onPreview }) {
+      return h("label", {
+        "data-cldesh-look-option": "",
+        onPointerEnter: onPreview && (() => onPreview(value)),
+        onPointerLeave: onPreview && (() => onPreview(null)),
+      },
+        h("input", {
+          type: "radio", name: group, value, checked, disabled,
+          onChange: () => onChoose(value),
+          onFocus: onPreview && (() => onPreview(value)),
+          onBlur: onPreview && (() => onPreview(null)),
+        }),
+        children,
+        h("span", { "data-cldesh-look-name": "" }, name));
+    }
+
+    const LOADER_HINTS = {
+      auto: "Cada espera toma las suyas, en cualquier orden, y va cambiando mientras dura. ",
+      tarea: "Late mientras piensa, un relevo al leer y buscar, el molino al ejecutar y el cruce al escribir; pasados 5 segundos arma la C. ",
+    };
+
+    function LoaderDrawing({ id, moving }) {
+      const { body, pose = LOGO.still } = LOOK.loaders[id];
+      // Las dos que no son una carga sola muestran una serie cualquiera.
+      const shown = React.useMemo(() => (!moving ? pose : body || randomLogo(RANDOM_LOADERS).body), [moving, id]);
+      return h("span", { "data-cldesh-look-loader": "", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: logoSvgOf(shown) } });
+    }
+
+    function makeAppearanceSection(appearance) {
+      return function AppearanceSection() {
+        const { look, saved, status, message } = useStore(appearance);
+        const [preview, setPreview] = React.useState(null);
+        const fileRef = React.useRef(null);
+        const missing = status === "missing";
+        const busy = status === "saving";
+        React.useEffect(() => { void appearance.load(); }, []);
+        const still = prefersReducedMotion();
+        const iconImage = (id) => "data:image/svg+xml," + encodeURIComponent(lookIconSvg(id, look.accent));
+        const hint = (id, text) => h("p", { id, "data-cldesh-look-hint": "" }, text);
+        const openFile = () => fileRef.current?.click();
+        return h("div", { "data-cldesh-look": "" },
+          h("h2", null, "Aspecto"),
+          missing ? h("p", { "data-cldesh-look-status": "error", role: "status" }, message) : null,
+          h("fieldset", { disabled: missing, "aria-describedby": "cldesh-look-color" },
+            h("legend", null, "Color"),
+            hint("cldesh-look-color", "Botones, enlaces, cargas e íconos de color."),
+            h("div", { "data-cldesh-look-grid": "color" }, Object.entries(LOOK.accents).map(([id, { name, solid }]) =>
+              h(LookOption, { key: id, group: "cldesh-look-accent", value: id, name, checked: look.accent === id, onChoose: (accent) => appearance.choose({ accent }) },
+                h("span", { "data-cldesh-look-swatch": "", "aria-hidden": "true", style: { background: solid } }))))),
+          h("fieldset", { disabled: missing, "aria-describedby": "cldesh-look-loader" },
+            h("legend", null, "Carga"),
+            hint("cldesh-look-loader", (LOADER_HINTS[look.loader] || "La misma en todas las esperas. ") + (still ? "Tu sistema pide menos movimiento, así que el logo queda quieto." : "Pasa el puntero por una para verla.")),
+            h("div", { "data-cldesh-look-grid": "carga" }, Object.entries(LOOK.loaders).map(([id, { name }]) =>
+              h(LookOption, { key: id, group: "cldesh-look-loader", value: id, name, checked: look.loader === id, onChoose: (loader) => appearance.choose({ loader }), onPreview: still ? undefined : setPreview },
+                h(LoaderDrawing, { id, moving: preview === id }))))),
+          h("fieldset", { disabled: missing, "aria-describedby": "cldesh-look-icon" },
+            h("legend", null, "Ícono"),
+            hint("cldesh-look-icon", "Acceso directo del escritorio, bandeja y ventana. Si lo anclaste a la barra de tareas, vuelve a anclarlo para verlo ahí."),
+            h("div", { "data-cldesh-look-grid": "icono" },
+              Object.entries(LOOK.icons).map(([id, { name }]) =>
+                h(LookOption, { key: id, group: "cldesh-look-icon", value: id, name, checked: look.icon === id, onChoose: (icon) => appearance.choose({ icon }) },
+                  h("img", { src: iconImage(id), alt: "", width: 48, height: 48 }))),
+              saved.custom ? h(LookOption, { group: "cldesh-look-icon", value: LOOK.custom, name: "Tu imagen", checked: look.icon === LOOK.custom, onChoose: (icon) => appearance.choose({ icon }) },
+                h("img", { src: saved.custom, alt: "", width: 48, height: 48 })) : null),
+            h("div", { "data-cldesh-look-actions": "" },
+              h("input", { ref: fileRef, type: "file", hidden: true, "aria-label": "Imagen para el ícono", accept: "image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,.ico", onChange: (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void appearance.upload(file);
+              } }),
+              h("button", { type: "button", "aria-disabled": busy ? "true" : undefined, onClick: () => { if (!busy) openFile(); } }, saved.custom ? "Cambiar tu imagen…" : "Usar una imagen tuya…"),
+              saved.custom && look.icon !== LOOK.custom ? h("button", { type: "button", "aria-disabled": busy ? "true" : undefined, onClick: () => { if (!busy) void appearance.removeCustom(); } }, "Quitar tu imagen") : null)),
+          missing ? null : h("p", { "data-cldesh-look-status": status, role: "status" }, message));
+      };
+    }
+
+    // Avisos.
+    // `needs`: el agente está detenido hasta que la persona responda. Los demás solo informan.
+    const NOTICE_REASONS = [
+      { id: "approval", needs: true, label: "Pide permiso", title: "Aprobación pendiente", text: "El agente espera tu permiso para continuar." },
+      { id: "question", needs: true, label: "Hace una pregunta", title: "Pregunta del agente", text: "El agente espera tu respuesta." },
+      { id: "plan", needs: true, label: "Tiene un plan para revisar", title: "Plan por revisar", text: "El agente espera que revises el plan." },
+      { id: "turn-failed", label: "Un turno falló", title: "Un turno falló", text: "Abre el chat para ver el motivo." },
+      { id: "turn-done", label: "Terminó un turno largo", hint: "de más de 20 s", title: "Turno terminado" },
+      { id: "connection", label: "CLDESH dejó de responder", hint: "por más de 20 s", title: "CLDESH dejó de responder", text: "Si no lo cerraste tú, ábrelo otra vez desde el acceso directo." }
+    ];
+    const NOTICE_BY_ID = new Map(NOTICE_REASONS.map((reason) => [reason.id, reason]));
+    const NOTICE_PREFS_KEY = "cldesh.avisos";
+    const NOTICE_SETTLE_MS = 4000;
+    const NOTICE_LOST_MS = 20000;
+    const NOTICE_CARD_SECONDS = 8;
+    const NOTICE_MAX_CARDS = 3;
+    const NOTICE_MAX_RECENT = 30;
+
+    /**
+     * Detecta fin de turnos y pedidos nuevos (aprobación, pregunta, plan). El primer "update" solo toma la
+     * línea base: nada de lo ya presente genera aviso.
+     *
+     * `settleMs`: un objetivo o una cola encadenan turnos con una pausa mínima entre ellos. El turno se da por
+     * terminado recién pasado ese margen sin que el chat vuelva a trabajar; si vuelve, sigue siendo el mismo.
      */
     function createAttentionTracker(options) {
       const minTurnMs = options && typeof options.minTurnMs === "number" ? options.minTurnMs : NOTIFY_MIN_TURN_MS;
+      const settleMs = options && typeof options.settleMs === "number" ? options.settleMs : 0;
       const running = new Map();
       const seen = new Set();
       let primed = false;
-      // `prompts: null` = no se miraron (notificaciones apagadas o pestaña al frente): la próxima lectura
-      // toma lo que haya como ya visto, igual que la primera vuelta, y no avisa por pedidos viejos.
+      // `prompts: null` = no se miraron: la próxima lectura toma lo que haya como ya visto, igual que la
+      // primera vuelta, y no avisa por pedidos viejos.
       let promptsPrimed = false;
       return {
         update(input, nowMs) {
@@ -8670,19 +10749,32 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           const skipPrompts = Boolean(input) && input.prompts === null;
           const prompts = input && Array.isArray(input.prompts) ? input.prompts : [];
           const live = new Set();
+          const failed = new Set();
           for (const s of sessions) {
             if (!s || typeof s.id !== "string") continue;
+            if (s.failed) failed.add(s.id);
             if (s.running) {
               live.add(s.id);
-              if (!running.has(s.id)) running.set(s.id, { startedAt: nowMs, title: s.title });
-              else if (s.title) running.get(s.id).title = s.title;
+              const info = running.get(s.id);
+              if (!info) running.set(s.id, { startedAt: nowMs, title: s.title, stoppedAt: null });
+              else {
+                info.stoppedAt = null;
+                if (s.title) info.title = s.title;
+              }
             }
           }
+          // Un pedido pendiente detiene el turno: eso ya avisa por su cuenta.
+          const waiting = new Set(prompts.map((p) => p && p.sessionId));
           for (const [id, info] of Array.from(running.entries())) {
             if (live.has(id)) continue;
+            if (info.stoppedAt === null) info.stoppedAt = nowMs;
+            const failure = failed.has(id);
+            if (!failure && (waiting.has(id) || nowMs - info.stoppedAt < settleMs)) continue;
             running.delete(id);
-            const durationMs = nowMs - info.startedAt;
-            if (primed && durationMs >= minTurnMs) events.push({ type: "turn-done", sessionId: id, title: info.title, durationMs });
+            const durationMs = info.stoppedAt - info.startedAt;
+            if (!primed) continue;
+            if (failure) events.push({ type: "turn-failed", sessionId: id, title: info.title, durationMs });
+            else if (durationMs >= minTurnMs) events.push({ type: "turn-done", sessionId: id, title: info.title, durationMs });
           }
           if (skipPrompts) {
             seen.clear();
@@ -8697,7 +10789,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             keys.add(id);
             if (!seen.has(id)) {
               seen.add(id);
-              if (primed && promptsPrimed) events.push({ type: p.kind, key: p.key });
+              if (primed && promptsPrimed) events.push({ type: p.kind, key: p.key, sessionId: p.sessionId, title: p.title });
             }
           }
           for (const id of Array.from(seen)) if (!keys.has(id)) seen.delete(id);
@@ -8716,16 +10808,102 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return min + " min" + (sec ? " " + sec + " s" : "");
     }
 
-    /** Título y cuerpo de la notificación para un evento del tracker. */
+    /** Título y cuerpo de un aviso. */
     function notificationText(event) {
-      if (!event) return undefined;
-      if (event.type === "turn-done") {
-        return { title: "Turno terminado", body: (event.title ? event.title + " · " : "") + "tardó " + formatDuration(event.durationMs) };
-      }
-      if (event.type === "approval") return { title: "Aprobación pendiente", body: "El agente espera tu permiso para continuar." };
-      if (event.type === "question") return { title: "Pregunta del agente", body: "El agente espera tu respuesta." };
-      if (event.type === "plan") return { title: "Plan por revisar", body: "El agente espera que revises el plan." };
-      return undefined;
+      const reason = event && NOTICE_BY_ID.get(event.type);
+      if (!reason) return undefined;
+      const text = event.type === "turn-done" ? "tardó " + formatDuration(event.durationMs) : reason.text;
+      return { title: reason.title, body: (event.title ? event.title + " · " : "") + text };
+    }
+
+    function readNoticePrefs(storage) {
+      let saved;
+      try { saved = JSON.parse(storage.getItem(NOTICE_PREFS_KEY)); } catch (_) { /* sin almacenamiento o dañado: valores por defecto */ }
+      return {
+        off: saved && Array.isArray(saved.off) ? saved.off.filter((id) => NOTICE_BY_ID.has(id)) : [],
+        sound: Boolean(saved && saved.sound === true),
+        offered: Boolean(saved && saved.offered === true)
+      };
+    }
+
+    /**
+     * Estado de los avisos, sin DOM: qué espera a la persona (`waiting`), qué pasó hace poco (`recent`), qué
+     * tarjetas están a la vista (`cards`) y qué motivos quiere. Los motivos y el sonido se guardan por
+     * navegador, como el permiso del sistema.
+     */
+    function createNoticeCenter({ storage, now = Date.now } = {}) {
+      let seq = 0;
+      const store = makeStore({ open: false, waiting: [], recent: [], cards: [], offer: false, prefs: readNoticePrefs(storage) });
+      const patch = (change) => store.set({ ...store.getSnapshot(), ...change });
+      const setPrefs = (change) => {
+        const prefs = { ...store.getSnapshot().prefs, ...change };
+        try { storage.setItem(NOTICE_PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* vale hasta recargar */ }
+        patch({ prefs });
+      };
+      const wants = (type) => NOTICE_BY_ID.has(type) && !store.getSnapshot().prefs.off.includes(type);
+      return {
+        getSnapshot: store.getSnapshot,
+        subscribe: store.subscribe,
+        wants,
+        open: () => patch({ open: true, cards: [], offer: false }),
+        close: () => patch({ open: false }),
+        /** Pedidos vigentes. Al resolverse uno, su tarjeta se va sola. */
+        sync(prompts) {
+          const { waiting, cards } = store.getSnapshot();
+          const id = (p) => p.kind + ":" + p.key;
+          const next = prompts.map((p) => {
+            const previous = waiting.find((w) => w.id === id(p));
+            return previous && previous.title === p.title ? previous : { id: id(p), type: p.kind, sessionId: p.sessionId, title: p.title, at: previous ? previous.at : now() };
+          });
+          if (next.length === waiting.length && next.every((p, i) => p === waiting[i])) return;
+          const alive = new Set(next.map((p) => p.id));
+          patch({ waiting: next, cards: cards.filter((card) => !card.promptId || alive.has(card.promptId)) });
+        },
+        add(event, { card = false } = {}) {
+          const reason = NOTICE_BY_ID.get(event.type);
+          if (!reason) return;
+          const { recent, cards } = store.getSnapshot();
+          const item = { id: "n" + ++seq, type: event.type, sessionId: event.sessionId, title: event.title, durationMs: event.durationMs, at: now(), promptId: reason.needs ? event.type + ":" + event.key : undefined };
+          patch({
+            recent: reason.needs ? recent : [item, ...recent].slice(0, NOTICE_MAX_RECENT),
+            // Con más avisos que lugar, los que esperan una respuesta van primero.
+            cards: card ? [item, ...cards].sort((a, b) => Boolean(b.promptId) - Boolean(a.promptId)).slice(0, NOTICE_MAX_CARDS) : cards
+          });
+        },
+        dismiss: (id) => patch({ cards: store.getSnapshot().cards.filter((card) => card.id !== id) }),
+        clearRecent: () => patch({ recent: [] }),
+        setReason(id, on) {
+          const { off } = store.getSnapshot().prefs;
+          setPrefs({ off: on ? off.filter((other) => other !== id) : [...new Set([...off, id])] });
+        },
+        setSound: (sound) => setPrefs({ sound }),
+        /** Ofrece los avisos de escritorio una sola vez, cuando ya hubo uno que se perdió. */
+        offerDesktop() { if (!store.getSnapshot().prefs.offered) patch({ offer: true }); },
+        answerOffer() { setPrefs({ offered: true }); patch({ offer: false }); }
+      };
+    }
+
+    /** Dos notas cortas: suben si el agente te necesita, bajan si solo informa. */
+    function playNoticeSound(needs, win = typeof window === "undefined" ? undefined : window) {
+      const Audio = win && (win.AudioContext || win.webkitAudioContext);
+      if (!Audio) return;
+      try {
+        const audio = new Audio();
+        const gain = audio.createGain();
+        gain.connect(audio.destination);
+        const start = audio.currentTime + 0.02;
+        (needs ? [587, 880] : [659, 494]).forEach((frequency, i) => {
+          const note = audio.createOscillator();
+          note.frequency.value = frequency;
+          note.connect(gain);
+          note.start(start + i * 0.13);
+          note.stop(start + i * 0.13 + 0.12);
+          if (i === 1) note.onended = () => audio.close();
+        });
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.08, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.27);
+      } catch (_) { /* sin audio: el aviso se ve igual */ }
     }
 
     function presetLabel(perms) {
@@ -8752,6 +10930,20 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       if (!m) return undefined;
       const args = m[2] ? m[2].trim() : "";
       return { name: m[1].toLowerCase(), args, bare: args === "" };
+    }
+
+    /**
+     * Nombre real de un comando que el host no reconoció tal como se escribió: con mayúsculas («/Goal x») o
+     * con espacio en lugar de guion («/agent access»). undefined si no corresponde a ninguno.
+     */
+    function resolveTypedSlash(parsed, lookup) {
+      const found = lookup(parsed.name);
+      if (found) return Object.assign({ target: found }, parsed);
+      const m = /^(\S+)\s*([\s\S]*)$/.exec(parsed.args);
+      if (!m) return undefined;
+      const name = parsed.name + "-" + m[1].toLowerCase();
+      const target = lookup(name);
+      return target && { target, name, args: m[2], bare: m[2] === "", joined: true };
     }
 
     // Cierres de las comillas que sacan del texto lo que va adentro: ahí un /goal es una cita, no el comando.
@@ -8885,11 +11077,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return "Comando desconocido: /" + name + " · /help muestra la lista. Para enviarlo como texto, escribe algo antes de la barra.";
     }
 
-    // Menú "/".
-    // Sin búsqueda, el host devolvía 60+ comandos en orden alfabético (y los del cliente al final, sin
-    // orden): /goal y /loop quedaban enterrados entre /accept-edits y /doctor. Ahora: «Recientes» y
-    // secciones por tarea; con búsqueda, primero lo que coincide por nombre (ranking del host) y después
-    // por alias en español («reiniciar» → /restart) o por una palabra de la descripción.
+    // Menú "/": sin búsqueda, «Recientes» y secciones por tarea (60+ comandos en orden alfabético entierran
+    // /goal y /loop). Con búsqueda: ranking del host por nombre, después alias en español y descripción.
     const SLASH_SECTIONS = [
       ["Trabajo largo", ["goal", "loop", "schedule", "todos", "tasks"]],
       ["Revisar y aprender", ["review", "security-review", "grill-me", "learn", "init", "insights"]],
@@ -9458,14 +11647,18 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
     }
 
+    /** SVG del logo en línea: a diferencia de la máscara, la animación de entrada empieza cada vez que se monta. */
+    function logoMarkup(motion) {
+      return logoSvgOf(LOGO[motion]);
+    }
+    function logoSvgOf(body) {
+      return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='100%' height='100%' focusable='false'>" + body + "</svg>";
+    }
+
     // Componentes React
     function SidebarMark({ size }) {
       const px = typeof size === "number" ? size : 24;
-      return h("span", {
-        "data-cldesh-ui-mark": "",
-        "aria-hidden": "true",
-        style: { width: px, height: px, fontSize: Math.round(px * 0.9) }
-      }, BRAND_GLYPH);
+      return h("span", { "data-cldesh-ui-mark": "", "aria-hidden": "true", style: { width: px, height: px } });
     }
 
     function SidebarName() {
@@ -9475,7 +11668,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     function HeroMark({ size }) {
       const px = typeof size === "number" ? size : 34;
       return h("span", { "data-cldesh-ui-hero": "" },
-        h("span", { "data-cldesh-ui-glyph": "", "aria-hidden": "true", style: { fontSize: Math.round(px * 0.95) } }, BRAND_GLYPH),
+        h("span", { "data-cldesh-ui-glyph": "", "aria-hidden": "true", style: { width: px, height: px }, dangerouslySetInnerHTML: { __html: logoMarkup(prefersReducedMotion() ? "still" : "intro") } }),
         h("span", null, HERO_HEADLINE)
       );
     }
@@ -9527,7 +11720,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             h("path", { d: "M3.5 8.5l3 3 6-7", fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" })));
       }
       const ring = status !== "in_progress" ? "idle" : running === false ? "stopped" : "active";
-      // En curso: la marca ✻ del indicador único. Detenido y pendiente siguen como aro redondo: no están corriendo.
+      // En curso: el logo en movimiento del indicador único. Detenido y pendiente siguen como aro redondo: no están corriendo.
       return h("span", { "data-dsh-task-ring": ring, className: ring === "active" ? "cldesh-ui-spinner" : undefined, "aria-hidden": "true" });
     }
 
@@ -9598,10 +11791,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           : null);
     }
 
-    // Pliegue del turno: qué hizo, no cuántas llamadas
-    // El host pliega cada turno terminado en «12 llamadas a herramientas». CLDESH dice qué hizo:
-    // «Leyó 3 archivos, editó 2 archivos, ejecutó 4 comandos». Los nombres salen de las filas del mismo
-    // turno (`data-tool`), que el host deja en el DOM aunque estén plegadas.
+    // El pliegue del turno dice qué hizo, no cuántas llamadas. Los nombres salen de `data-tool`: el host
+    // deja esas filas en el DOM aunque estén plegadas.
     const plural = (count, one, other) => count + " " + (count === 1 ? one : other);
     const times = (count) => (count === 1 ? "" : " " + count + " veces");
     // Herramientas de organización: no son trabajo que la persona quiera contar (`present` ya se ve en los
@@ -9622,7 +11813,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       { id: "widget", test: (n) => n === "show_widget", say: (c) => "mostró " + plural(c, "visualización", "visualizaciones") },
       { id: "ask", test: (n) => n === "ask_user_question", say: (c) => "hizo " + plural(c, "pregunta", "preguntas") },
       { id: "plan", test: (n) => n === "exit_plan_mode", say: (c) => "presentó " + plural(c, "plan", "planes") },
-      { id: "subagent", test: (n) => n === "subagent" || n.startsWith("subagent_") || n === "authorized_subagent", say: (c) => "delegó en " + plural(c, "subagente", "subagentes") },
+      { id: "subagent", test: (n) => n === "subagent" || n.startsWith("subagent_") || n === "authorized_subagent" || n.startsWith("acp_"), say: (c) => "delegó en " + plural(c, "subagente", "subagentes") },
     ];
     const capitalize = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
 
@@ -9668,15 +11859,9 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return capitalize(label);
     }
 
-    // Modelo y esfuerzo de cada turno.
-    // La fila de pasos del turno solo cuenta herramientas, mensajes y subagentes: en un turno que solo
-    // respondió texto se queda sin nada que decir («Sin pasos registrados») y con ella se perdía con qué
-    // modelo y con qué nivel de razonamiento había corrido. Este host no guarda el esfuerzo por turno: el
-    // nodo `assistant-step` trae `finalNode` con `requestConfig` (lo pedido: model + reasoningEffort) SOLO
-    // cuando el adaptador lo registra, `providerMetadata` (lo informado por el proveedor) y `usage.routes`
-    // (la ruta que contó el medidor de tokens). Se usa la primera que exista y, para el último turno, la
-    // selección durable (`modelSelection.lastUsed`, que es la que consumió la última petición). Si ninguno
-    // informa el modelo, no se dibuja nada: no se inventa una ruta.
+    // Modelo y esfuerzo del turno (el host no guarda el esfuerzo). Fuentes, en `finalNode` y por orden:
+    // `requestConfig` (lo pedido, solo si el adaptador lo registra), `providerMetadata` y `usage.routes`; para el
+    // último turno, además `modelSelection.lastUsed`. Sin ninguna no se dibuja: no se inventa una ruta.
     const EFFORT_WORDS = { off: "sin razonamiento", minimal: "mínimo", low: "bajo", medium: "medio", high: "alto", xhigh: "muy alto", max: "máximo" };
     const TURN_MODEL_LIMIT = 60;
 
@@ -10089,7 +12274,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     // Pasos agrupados: llamadas seguidas en una sola tarjeta con su resumen.
     // Herramientas que ya se dibujan como tarjeta propia o piden atención: cortan el grupo.
     const RUN_BREAKERS = new Set(["subagent", "authorized_subagent", "show_widget", "ask_user_question", "exit_plan_mode", "enter_plan_mode"]);
-    const runBreaks = (row) => row.kind !== "tool-call" ? !row.hidden : !row.hidden && (RUN_BREAKERS.has(row.tool) || row.tool.startsWith("subagent_"));
+    const runBreaks = (row) => row.kind !== "tool-call" ? !row.hidden : !row.hidden && (RUN_BREAKERS.has(row.tool) || row.tool.startsWith("subagent_") || row.tool.startsWith("acp_"));
 
     /**
      * Grupos de filas seguidas. `rows`: `[{kind, tool, hidden}]` en orden. Las filas ocultas (contexto de
@@ -10138,6 +12323,19 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           if (box.width !== size.width || box.height !== size.height) setSize({ width: box.width, height: box.height });
         });
         const measured = size.width > 0;
+        const previousFocusRef = React.useRef(null);
+        React.useEffect(() => {
+          if (mode !== "reply") return undefined;
+          previousFocusRef.current = typeof document !== "undefined" ? document.activeElement : null;
+          const panel = ref.current;
+          return () => {
+            const previous = previousFocusRef.current;
+            previousFocusRef.current = null;
+            if (previous && previous.isConnected !== false && dialogCanReturnFocus(typeof document !== "undefined" ? document.activeElement : null, panel, typeof document !== "undefined" ? document.body : null)) {
+              try { previous.focus?.({ preventScroll: true }); } catch (_) { previous.focus?.(); }
+            }
+          };
+        }, [mode]);
         React.useEffect(() => {
           if (mode !== "reply") { setNote(""); return; }
           if (fieldRef.current) fieldRef.current.focus({ preventScroll: true });
@@ -10161,7 +12359,15 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             "aria-label": "Responder a la cita",
             style,
             onKeyDown: (event) => {
-              if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); deps.close(); }
+              if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); deps.close(); return; }
+              if (event.key === "Tab" && ref.current && typeof ref.current.querySelectorAll === "function") {
+                const items = Array.from(ref.current.querySelectorAll("button,textarea,input,select,[tabindex='0']")).filter((el) => !el.disabled && el.tabIndex >= 0);
+                if (!items.length) return;
+                const first = items[0], last = items[items.length - 1];
+                const active = document.activeElement;
+                if (event.shiftKey && (active === first || active === ref.current || !ref.current.contains(active))) { event.preventDefault(); last.focus(); }
+                else if (!event.shiftKey && (active === last || !ref.current.contains(active))) { event.preventDefault(); first.focus(); }
+              }
             },
           },
             h("div", { "data-dsh-quote-pop-head": "" },
@@ -10215,11 +12421,19 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         const [editingId, setEditingId] = React.useState(null);
         const [draftNote, setDraftNote] = React.useState("");
         const editRef = React.useRef(null);
+        const restoreIdRef = React.useRef(null);
         React.useEffect(() => {
           if (editingId && editRef.current) {
             editRef.current.focus({ preventScroll: true });
             const len = editRef.current.value.length;
             if (typeof editRef.current.setSelectionRange === "function") editRef.current.setSelectionRange(len, len);
+            return;
+          }
+          if (!editingId && restoreIdRef.current && typeof document !== "undefined" && typeof document.querySelector === "function") {
+            const id = String(restoreIdRef.current).replace(/["\\]/g, "");
+            restoreIdRef.current = null;
+            const trigger = document.querySelector('[data-dsh-quote-chip][data-dsh-quote-id="' + id + '"] button[data-dsh-quote-chip-note], [data-dsh-quote-chip][data-dsh-quote-id="' + id + '"] button[data-dsh-quote-chip-add]');
+            if (trigger && typeof trigger.focus === "function") trigger.focus({ preventScroll: true });
           }
         }, [editingId]);
         if (!list.length) return null;
@@ -10229,10 +12443,12 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         };
         const commitEdit = (quote) => {
           if (typeof deps.updateNote === "function") deps.updateNote(sessionId, quote.id, draftNote);
+          restoreIdRef.current = quote.id;
           setEditingId(null);
           setDraftNote("");
         };
-        const cancelEdit = () => {
+        const cancelEdit = (quoteId) => {
+          restoreIdRef.current = quoteId || null;
           setEditingId(null);
           setDraftNote("");
         };
@@ -10241,7 +12457,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             list.map((quote) => {
               const isEditing = editingId === quote.id;
               const noteText = String(quote.note || "").trim();
-              return h("div", { key: quote.id, "data-dsh-quote-chip": "", role: "listitem" },
+              return h("div", { key: quote.id, "data-dsh-quote-chip": "", "data-dsh-quote-id": quote.id, role: "listitem" },
                 h("div", { "data-dsh-quote-chip-head": "" },
                   h("blockquote", { "data-dsh-quote-chip-text": "", title: quote.text }, quote.text),
                   h("button", {
@@ -10250,7 +12466,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
                     "aria-label": "Quitar la cita",
                     title: "Quitar la cita",
                     onClick: () => {
-                      if (isEditing) cancelEdit();
+                      if (isEditing) cancelEdit(null);
                       deps.remove(sessionId, quote.id);
                     },
                   }, "×")),
@@ -10265,12 +12481,12 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
                       "aria-label": "Editar respuesta a la cita",
                       onChange: (event) => setDraftNote(event.target.value),
                       onKeyDown: (event) => {
-                        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancelEdit(); }
+                        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancelEdit(quote.id); }
                         else if (event.key === "Enter" && !event.shiftKey && !isComposingEvent(event)) { event.preventDefault(); event.stopPropagation(); commitEdit(quote); }
                       },
                     }),
                     h("div", { "data-dsh-quote-chip-edit-actions": "" },
-                      h("button", { type: "button", onClick: cancelEdit }, "Cancelar"),
+                      h("button", { type: "button", onClick: () => cancelEdit(quote.id) }, "Cancelar"),
                       h("button", { type: "button", "data-primary": "", onClick: () => commitEdit(quote) }, "Guardar")))
                   : noteText
                     ? h("button", {
@@ -10615,7 +12831,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       toggle.type = "button";
       toggle.setAttribute("data-dsh-shot-mark-toggle", "");
       toggle.setAttribute("aria-pressed", "false");
-      toggle.setAttribute("aria-label", "Modo marcar: arrastrá sobre la imagen o usá las flechas");
+      toggle.setAttribute("aria-label", "Modo marcar: arrastra sobre la imagen o usa las flechas");
       toggle.textContent = "Marcar zona";
       const note = doc.createElement("input");
       note.type = "text";
@@ -10697,7 +12913,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         onMark(text);
       };
       img.setAttribute("tabindex", "0");
-      img.setAttribute("aria-label", "Imagen. Con Marcar zona activo, arrastrá para delinear o mové el punto con las flechas");
+      img.setAttribute("aria-label", "Imagen. Con Marcar zona activo, arrastra para delinear o mueve el punto con las flechas");
       img.onpointerdown = (event) => {
         if (!marking) return;
         const p = norm(event);
@@ -10983,7 +13199,10 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           if (typeof onMark === "function" && img.parentElement && img.parentElement !== viewer) {
             attachShotMarks(viewer, img, onMark, options, () => closeShotViewer(doc), img.parentElement);
           }
-          if (viewer.open) return true;
+          if (viewer.open) {
+            if (options && options.returnFocus) viewer.__dshShotReturnFocus = options.returnFocus;
+            return true;
+          }
         }
         viewer.remove();
       }
@@ -11059,6 +13278,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       viewer.__dshShotZoom = SHOT_ZOOM_MIN;
       viewer.__dshShotPan = { x: 0, y: 0 };
       viewer.__dshShotSrc = src;
+      viewer.__dshShotReturnFocus = options && options.returnFocus;
       img.onload = () => updateShotDims(viewer);
       zoomIn.onclick = () => setShotZoom(viewer, (viewer.__dshShotZoom || 1) * SHOT_ZOOM_STEP);
       zoomOut.onclick = () => setShotZoom(viewer, (viewer.__dshShotZoom || 1) / SHOT_ZOOM_STEP);
@@ -11174,6 +13394,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         viewer.__dshShotViewerClose = null;
         if (viewer.open) viewer.close();
         viewer.remove();
+        const back = viewer.__dshShotReturnFocus;
+        if (back && back.isConnected !== false && typeof back.focus === "function") back.focus();
       };
       viewer.__dshShotViewerClose = shut;
       viewer.onclose = () => shut();
@@ -11210,13 +13432,16 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return true;
     }
 
+    /** Rutas relativas de las dos APIs propias de medios: solo esas, con su prefijo exacto. */
+    const OWN_MEDIA_SHOT_RE = /^\/api\/(?:dsh-widgets\/media|dsh-browser\/thumbnail)\?[^\s"'<>]+$/u;
     /** Capturas (imágenes de verdad) que devolvieron las herramientas dentro de `els`, sin repetir. */
     function collectShots(els) {
       const shots = [];
       for (const el of els) {
         for (const img of el.querySelectorAll("img")) {
           const src = img.getAttribute("src") || "";
-          if (!img.closest("[data-dsh-run-extra]") && /^(data:image\/|blob:|https?:)/u.test(src) && !shots.includes(src)) shots.push(src);
+          const allowed = /^(data:image\/|blob:|https?:)/u.test(src) || OWN_MEDIA_SHOT_RE.test(src);
+          if (!img.closest("[data-dsh-run-extra]") && allowed && !shots.includes(src)) shots.push(src);
         }
       }
       return shots;
@@ -11225,38 +13450,38 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     // Rótulo de una fila de herramienta. Las del navegador (`bsk_*`) y las de Office llegan con la acción en
     // los argumentos; sin argumentos vale la frase de la familia. Nada de JSON, ids ni inglés del host.
     const BROWSER_ROW_LABELS = {
-      bsk_inspect: "Inspeccionó la página", bsk_interact: "Actuó en la página", bsk_page: "Abrió la página",
-      bsk_tabs: "Ordenó las pestañas", bsk_session: "Preparó el navegador", bsk_assist: "Consultó la ayuda del navegador",
+      bsk_inspect: "Inspeccionar la página", bsk_interact: "Actuar en la página", bsk_page: "Abrir la página",
+      bsk_tabs: "Ordenar las pestañas", bsk_session: "Preparar el navegador", bsk_assist: "Consultar la ayuda del navegador",
     };
     const INSPECT_ROW_LABELS = {
-      screenshot: "Capturó la página", observe: "Leyó la página", snapshot: "Leyó el árbol de la página",
-      html: "Leyó el HTML de la página", console: "Revisó la consola", network: "Revisó la red de la página",
-      debug: "Revisó los pedidos de la página", eval: "Ejecutó una lectura en la página", extract: "Extrajo datos de la página",
-      security: "Revisó la seguridad de la página", permissions: "Revisó los permisos de la página",
-      cookies: "Revisó las cookies de la página", pdf: "Guardó la página en PDF",
+      screenshot: "Capturar la página", observe: "Leer la página", snapshot: "Leer el árbol de la página",
+      html: "Leer el HTML de la página", console: "Revisar la consola", network: "Revisar la red de la página",
+      debug: "Revisar los pedidos de la página", eval: "Ejecutar una lectura en la página", extract: "Extraer datos de la página",
+      security: "Revisar la seguridad de la página", permissions: "Revisar los permisos de la página",
+      cookies: "Revisar las cookies de la página", pdf: "Guardar la página en PDF",
     };
     const TABS_ROW_LABELS = {
-      list: "Listó las pestañas", create: "Abrió una pestaña", select: "Cambió de pestaña", close: "Cerró una pestaña",
+      list: "Listar las pestañas", create: "Abrir una pestaña", select: "Cambiar de pestaña", close: "Cerrar una pestaña",
     };
     const ASSIST_ROW_LABELS = {
-      resize: "Cambió el tamaño de la página", emulate: "Emuló un dispositivo", "request-help": "Pidió ayuda en el navegador",
-      "dialog-accept": "Aceptó el diálogo de la página", "dialog-dismiss": "Canceló el diálogo de la página", "dialog-status": "Revisó los diálogos de la página",
+      resize: "Cambiar el tamaño de la página", emulate: "Emular un dispositivo", "request-help": "Pedir ayuda en el navegador",
+      "dialog-accept": "Aceptar el diálogo de la página", "dialog-dismiss": "Cancelar el diálogo de la página", "dialog-status": "Revisar los diálogos de la página",
     };
     const SESSION_ROW_LABELS = {
-      start: "Abrió el navegador", stop: "Cerró el navegador", list: "Listó los navegadores",
+      start: "Abrir el navegador", stop: "Cerrar el navegador", list: "Listar los navegadores",
     };
     const INTERACT_ROW_LABELS = {
-      click: "Hizo clic en la página", hover: "Pasó el puntero por la página", fill: "Escribió en la página",
-      select: "Eligió una opción de la página", press: "Usó el teclado en la página", wheel: "Desplazó la página",
-      drag: "Arrastró en la página", "scroll-to": "Llevó un elemento a la vista", scroll_to: "Llevó un elemento a la vista",
-      focus: "Enfocó un campo de la página", blur: "Sacó el foco de la página", upload: "Adjuntó archivos a la página",
+      click: "Hacer clic en la página", hover: "Pasar el puntero por la página", fill: "Escribir en la página",
+      select: "Elegir una opción de la página", press: "Usar el teclado en la página", wheel: "Desplazar la página",
+      drag: "Arrastrar en la página", "scroll-to": "Llevar un elemento a la vista", scroll_to: "Llevar un elemento a la vista",
+      focus: "Enfocar un campo de la página", blur: "Quitar el foco de la página", upload: "Adjuntar archivos a la página",
     };
     const PAGE_ROW_LABELS = {
-      navigate: "Abrió la página", back: "Volvió atrás", forward: "Avanzó en el historial", reload: "Recargó la página",
-      wait: "Esperó a la página", "wait-for-element": "Esperó un elemento de la página", "wait-for-text": "Esperó un texto de la página",
-      "stop-loading": "Detuvo la carga de la página",
+      navigate: "Abrir la página", back: "Volver atrás", forward: "Avanzar en el historial", reload: "Recargar la página",
+      wait: "Esperar a la página", "wait-for-element": "Esperar un elemento de la página", "wait-for-text": "Esperar un texto de la página",
+      "stop-loading": "Detener la carga de la página",
     };
-    const OFFICE_ROW_LABELS = { word: "Editó el documento", excel: "Editó la planilla", powerpoint: "Editó las diapositivas" };
+    const OFFICE_ROW_LABELS = { word: "Editar el documento", excel: "Editar la planilla", powerpoint: "Editar las diapositivas" };
     // Respuestas del host y restos técnicos: no son un rótulo, aunque el host los ponga ahí.
     const HOST_ROW_ENGLISH = /\b(?:screenshot of tab|of tab\s+\d+|file field on tab|single-use click|capture unavailable|this deployment cannot inline images|read-only status query)\b/iu;
 
@@ -11277,17 +13502,17 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       if (tool === "bsk_inspect") return INSPECT_ROW_LABELS[action] || BROWSER_ROW_LABELS.bsk_inspect;
       if (tool === "bsk_interact" && action === "click") {
         const mods = Array.isArray(values.modifiers) ? values.modifiers : [];
-        if (values.button === "middle" || mods.includes("ctrl") || mods.includes("meta")) return "Hizo clic para abrir otra pestaña";
+        if (values.button === "middle" || mods.includes("ctrl") || mods.includes("meta")) return "Hacer clic para abrir otra pestaña";
       }
       if (tool === "bsk_interact") return INTERACT_ROW_LABELS[action] || BROWSER_ROW_LABELS.bsk_interact;
       if (tool === "bsk_page") return PAGE_ROW_LABELS[action] || BROWSER_ROW_LABELS.bsk_page;
       if (tool === "bsk_tabs") return TABS_ROW_LABELS[action] || BROWSER_ROW_LABELS.bsk_tabs;
       if (tool === "bsk_assist") return ASSIST_ROW_LABELS[action] || BROWSER_ROW_LABELS.bsk_assist;
-      if (tool === "bsk_session" && action === "start" && values.target === "user") return "Abrió tu navegador";
+      if (tool === "bsk_session" && action === "start" && values.target === "user") return "Abrir tu navegador";
       if (tool === "bsk_session") return SESSION_ROW_LABELS[action] || BROWSER_ROW_LABELS.bsk_session;
       if (OFFICE_ROW_LABELS[tool]) return OFFICE_ROW_LABELS[tool];
       if (BROWSER_ROW_LABELS[tool]) return BROWSER_ROW_LABELS[tool];
-      if (tool.startsWith("bsk_")) return "Usó el navegador";
+      if (tool.startsWith("bsk_")) return "Usar el navegador";
       return "";
     }
 
@@ -11462,6 +13687,14 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         .replace(WINDOWS_PATH, (match) => { changed = true; return pathBase(match); })
         .replace(POSIX_PATH, (match, lead) => { changed = true; return lead + pathBase(match.slice(String(lead).length)); });
       return { text: next, changed };
+    }
+
+    /** Marca cada tarjeta de pregunta cuando aparece (el CSS avisa con la animación `cldesh-question-seen`). */
+    function installQuestionCards() {
+      if (!hasDocument() || typeof document.addEventListener !== "function") return () => {};
+      const onSeen = (event) => { if (event.animationName === "cldesh-question-seen") decorateQuestionCards(document); };
+      document.addEventListener("animationstart", onSeen);
+      return () => document.removeEventListener("animationstart", onSeen);
     }
 
     /** Etiqueta exacta de la acción de /restart (la misma que `RESTART_OPTION_YES` en lib/restart.js). */
@@ -11658,6 +13891,9 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       const written = new WeakSet();
       let timer = null;
       let disposed = false;
+      const queueHost = (host) => {
+        eachTextNode(host, (text) => pending.add(text));
+      };
       const collect = (node) => {
         if (!node) return;
         const el = node.nodeType === 1 ? node : node.nodeType === 3 ? node.parentElement : null;
@@ -11665,25 +13901,26 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         if (el.closest(GOAL_REASON_EDITING)) return;
         const host = el.closest(GOAL_REASON_HOSTS);
         if (host) {
-          pending.add(host);
+          queueHost(host);
           return;
         }
         if (typeof el.querySelectorAll !== "function") return;
-        for (const inner of el.querySelectorAll(GOAL_REASON_HOSTS)) pending.add(inner);
+        for (const inner of el.querySelectorAll(GOAL_REASON_HOSTS)) queueHost(inner);
       };
       const flush = () => {
         timer = null;
         if (disposed) return;
-        const hosts = [...pending];
+        const texts = [...pending];
         pending.clear();
-        for (const host of hosts) {
-          eachTextNode(host, (text) => {
-            if (written.has(text)) written.delete(text);
-            const next = goalReasonText(text.nodeValue);
-            if (next === null) return;
-            written.add(text);
-            text.nodeValue = next;
-          });
+        for (const text of texts) {
+          if (text.isConnected === false) continue;
+          const parent = text.parentElement;
+          if (!parent || (typeof parent.closest === "function" && parent.closest(GOAL_REASON_EDITING))) continue;
+          if (written.has(text)) written.delete(text);
+          const next = goalReasonText(text.nodeValue);
+          if (next === null) continue;
+          written.add(text);
+          text.nodeValue = next;
         }
       };
       const schedule = () => { if (timer === null) timer = setTimeout(flush, 40); };
@@ -11691,7 +13928,14 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         for (const record of records) {
           if (record.type === "characterData") {
             if (written.has(record.target)) continue;
-            collect(record.target);
+            if (!GOAL_BLOCKED_HINT.test(record.target.nodeValue || "")) continue;
+            // Un nodo de texto solo puede estar DENTRO de un host, nunca contenerlo: evitar
+            // querySelectorAll por cada carácter del streaming.
+            const el = record.target && record.target.parentElement;
+            if (!el || el.isContentEditable === true || typeof el.closest !== "function") continue;
+            if (el.closest(GOAL_REASON_EDITING)) continue;
+            const host = el.closest(GOAL_REASON_HOSTS);
+            if (host) pending.add(record.target);
             continue;
           }
           const added = record.addedNodes;
@@ -11702,13 +13946,511 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       });
       observer.observe(document.body, { subtree: true, childList: true, characterData: true });
       // Lo que ya estaba pintado antes de montar el plugin (barra de un objetivo bloqueado, fila vieja).
-      if (typeof document.querySelectorAll === "function") for (const host of document.querySelectorAll(GOAL_REASON_HOSTS)) pending.add(host);
+      if (typeof document.querySelectorAll === "function") for (const host of document.querySelectorAll(GOAL_REASON_HOSTS)) queueHost(host);
       if (pending.size) flush();
       return () => {
         disposed = true;
         observer.disconnect();
         if (timer !== null) clearTimeout(timer);
         pending.clear();
+      };
+    }
+
+    // Barra del objetivo propia (la del host 0.3 no tiene rondas, reanudar, confirmación ni errores traducidos).
+    // Mismo slot con id propio; el CSS oculta la del host solo mientras está montada. `data-goal-bar` y
+    // `data-goal-phase` los usa goalReasonText.
+    const GOAL_ERROR_KEYS = new Set([
+      "no-current-goal",
+      "GOAL_STALE_REVISION",
+      "GOAL_INVALID_TRANSITION",
+      "GOAL_NOT_FOUND",
+      "GOAL_AGENT_NOT_LIVE",
+    ]);
+    const GOAL_CLEAR_CONFIRM_MS = 4000;
+    const GOAL_DISMISSED_KEY = "dsh-ui-goal:dismissed-complete";
+    // El parche traducía además al inglés estas claves, que el host 0.3 no trae en su diccionario:
+    // si `t` devuelve la clave (idioma sin texto), acá queda el inglés en lugar de un identificador.
+    const GOAL_TEXT_FALLBACK = {
+      "phase.complete": "Goal complete",
+      "phase.exhausted": "Goal out of rounds",
+      "rounds.title": "Rounds used",
+      "action.clear.confirm": "Click again to clear the goal",
+      "action.resume.exhausted": "No rounds left: raise the cap with /goal rondas +10",
+      "action.dismiss": "Hide",
+      "error.no-current-goal": "There is no current goal",
+      "error.GOAL_STALE_REVISION": "The goal changed elsewhere; try again",
+      "error.GOAL_INVALID_TRANSITION": "That action does not fit the goal's current state",
+      "error.GOAL_NOT_FOUND": "There is no current goal",
+      "error.GOAL_AGENT_NOT_LIVE": "The session is not open; reload and try again",
+    };
+
+    /** Texto de la barra sin `t` del renderer: primero nuestro español, después el inglés del parche. */
+    function goalDefaultText(key) {
+      const ours = ES_DICTIONARIES && ES_DICTIONARIES.goal ? ES_DICTIONARIES.goal[key] : undefined;
+      return typeof ours === "string" ? ours : (GOAL_TEXT_FALLBACK[key] || key);
+    }
+
+    /** Traduce una clave de la barra; si el idioma activo no la tiene (devuelve la clave), cae al inglés. */
+    function goalText(t, key) {
+      const translate = typeof t === "function" ? t : goalDefaultText;
+      const value = translate(key);
+      return typeof value === "string" && value !== key ? value : (GOAL_TEXT_FALLBACK[key] || key);
+    }
+
+    /** Objetivos cumplidos que la persona ya ocultó (localStorage; nunca lanza). */
+    function readDismissedGoals() {
+      try {
+        const raw = globalThis.localStorage && typeof globalThis.localStorage.getItem === "function"
+          ? globalThis.localStorage.getItem(GOAL_DISMISSED_KEY) : null;
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list.filter((item) => typeof item === "string") : [];
+      } catch (_) { return []; }
+    }
+
+    function writeDismissedGoal(id) {
+      try {
+        if (!globalThis.localStorage || typeof globalThis.localStorage.setItem !== "function") return;
+        const list = [id, ...readDismissedGoals().filter((item) => item !== id)].slice(0, 50);
+        globalThis.localStorage.setItem(GOAL_DISMISSED_KEY, JSON.stringify(list));
+      } catch (_) { /* sin almacenamiento: se oculta solo en esta sesión */ }
+    }
+
+    /** Texto de un error de la barra: código conocido traducido; si no, el mensaje y su código. */
+    function goalErrorText(error, t) {
+      if (error == null) return "";
+      const code = typeof error.code === "string" ? error.code : "";
+      if (GOAL_ERROR_KEYS.has(code)) return goalText(t, "error." + code);
+      const message = error.message != null ? error.message : error;
+      return code ? String(message) + " (" + code + ")" : String(message);
+    }
+
+    /** ¿El objetivo ya gastó su presupuesto de rondas? */
+    function goalRoundsExhausted(goal, roundsStarted) {
+      return Number.isSafeInteger(roundsStarted) && Number.isSafeInteger(goal && goal.maxGoalRounds) && roundsStarted >= goal.maxGoalRounds;
+    }
+
+    /** Rótulo de fase: cumplido primero, pausa/bloqueo antes que «sin rondas», activación solo en activo. */
+    function goalPhaseLabel(goal, activation, exhausted, t) {
+      if (goal.phase === "complete") return goalText(t, "phase.complete");
+      if (goal.phase === "paused" || goal.phase === "blocked") return goalText(t, "phase." + goal.phase);
+      if (exhausted) return goalText(t, "phase.exhausted");
+      if (goal.phase === "active") return goalText(t, activation === "disarmed" ? "phase.active.disarmed" : "phase.active");
+      return goalText(t, "phase.active");
+    }
+
+    /** Icono SVG de 16×16 para la barra (sin depender de los primitivos del host). */
+    function goalGlyph(kind) {
+      const paths = {
+        goal: "M8 2.2a5.8 5.8 0 100 11.6A5.8 5.8 0 008 2.2zm0 3.3a2.5 2.5 0 100 5 2.5 2.5 0 000-5z",
+        pause: "M6 4v8M10 4v8",
+        play: "M5.5 4l5 4-5 4z",
+        edit: "M4 12l1 0 7-7-1-1-7 7z",
+        trash: "M3.5 5h9M6.5 5V3.5h3V5M5 5l.5 8h5L11 5",
+        close: "M4.5 4.5l7 7M11.5 4.5l-7 7",
+        check: "M3.5 8.5l3 3 6-7",
+      };
+      return h("svg", { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" },
+        h("path", { d: paths[kind] || paths.goal }));
+    }
+
+    /** Botón de icono con etiqueta accesible y tooltip nativo. */
+    function goalActionButton({ label, onClick, disabled, confirm, icon }) {
+      return h("button", {
+        type: "button",
+        "data-claude-goal-action": icon || "",
+        "data-confirm": confirm === true ? "" : undefined,
+        disabled: disabled === true,
+        onClick,
+        "aria-label": label,
+        title: label,
+      }, goalGlyph(icon));
+    }
+
+    /** Barra del objetivo: la pieza visible del parche 0.2.1 sobre la proyección `goal` del host 0.3. */
+    function GoalBar(props) {
+      const { goal, activation, roundsStarted, onEdit, onPause, onResume, onClear, t } = props || {};
+      const text = (key) => goalText(t, key);
+      const [editing, setEditing] = React.useState(false);
+      const [draft, setDraft] = React.useState("");
+      const [pending, setPending] = React.useState(false);
+      const [actionError, setActionError] = React.useState(null);
+      const [clearedGoalId, setClearedGoalId] = React.useState(null);
+      const [confirmClear, setConfirmClear] = React.useState(false);
+      const [dismissed, setDismissed] = React.useState(() => readDismissedGoals());
+      const pendingRef = React.useRef(false);
+      const goalId = goal ? goal.id : undefined;
+      // Un objetivo nuevo (cumplido, reemplazado o borrado) invalida el editor y la confirmación viejos.
+      React.useEffect(() => {
+        setEditing(false);
+        setActionError(null);
+        setClearedGoalId(null);
+        setConfirmClear(false);
+      }, [goalId]);
+      React.useEffect(() => {
+        if (!confirmClear || typeof setTimeout !== "function") return undefined;
+        const timer = setTimeout(() => setConfirmClear(false), GOAL_CLEAR_CONFIRM_MS);
+        return () => { if (typeof clearTimeout === "function") clearTimeout(timer); };
+      }, [confirmClear]);
+      React.useEffect(() => {
+        if (!confirmClear || typeof window === "undefined" || !window || typeof window.addEventListener !== "function") return undefined;
+        const onKey = (event) => {
+          if (!event || event.key !== "Escape") return;
+          if (typeof event.preventDefault === "function") event.preventDefault();
+          if (typeof event.stopPropagation === "function") event.stopPropagation();
+          setConfirmClear(false);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => { if (typeof window.removeEventListener === "function") window.removeEventListener("keydown", onKey); };
+      }, [confirmClear]);
+      // React deshabilita en el render siguiente; el ref cierra la ventana del mismo render para que
+      // dos clics rápidos no manden la misma CAS dos veces. Una excepción no deja la barra trabada.
+      const runAction = React.useCallback(async (action) => {
+        if (pendingRef.current) return undefined;
+        pendingRef.current = true;
+        setPending(true);
+        setActionError(null);
+        let result;
+        try {
+          result = await action();
+        } catch (error) {
+          result = { ok: false, error: { code: "", message: error && typeof error.message === "string" ? error.message : String(error) } };
+        } finally {
+          pendingRef.current = false;
+          setPending(false);
+        }
+        if (!result || result.ok !== true) setActionError(goalErrorText(result ? result.error : null, t));
+        return result;
+      }, [t]);
+      const handleEdit = React.useCallback(async () => {
+        const trimmed = draft.trim();
+        if (trimmed === "") return;
+        if (goal && trimmed === goal.objective) {
+          setEditing(false);
+          return;
+        }
+        const result = await runAction(() => onEdit(trimmed));
+        if (result && result.ok === true) setEditing(false);
+      }, [draft, goal, onEdit, runAction]);
+      const handleClear = React.useCallback(async (clearedId) => {
+        if (!confirmClear) {
+          setConfirmClear(true);
+          return;
+        }
+        setConfirmClear(false);
+        const result = await runAction(onClear);
+        if (result && result.ok === true) setClearedGoalId(clearedId);
+      }, [confirmClear, onClear, runAction]);
+
+      if (goal === undefined || goal === null || goal.id === clearedGoalId) return null;
+      if (goal.phase === "complete" && Array.isArray(dismissed) && dismissed.includes(goal.id)) return null;
+
+      if (editing) {
+        return h("div", {
+          "data-claude-goal": "",
+          "data-goal-bar": "",
+          "data-goal-phase": goal.phase,
+          "data-goal-editing": "",
+        },
+          h("div", { "data-claude-goal-bar": "" },
+            h("textarea", {
+              "data-claude-goal-input": "",
+              value: draft,
+              "aria-label": text("objective.aria"),
+              rows: 1,
+              spellCheck: false,
+              onChange: (event) => {
+                setDraft(event && event.target && typeof event.target.value === "string" ? event.target.value : "");
+              },
+              onKeyDown: (event) => {
+                if (!event) return;
+                if (event.key === "Enter" && !event.shiftKey) {
+                  if (typeof event.preventDefault === "function") event.preventDefault();
+                  handleEdit();
+                } else if (event.key === "Escape") {
+                  if (typeof event.preventDefault === "function") event.preventDefault();
+                  setEditing(false);
+                }
+              },
+            }),
+            actionError !== null ? h("span", { "data-claude-goal-error": "", role: "alert" }, actionError) : null,
+            h("div", { "data-claude-goal-actions": "" },
+              goalActionButton({ label: text("action.save"), onClick: () => { handleEdit(); }, disabled: pending || draft.trim() === "", icon: "check" }),
+              goalActionButton({ label: text("action.cancel"), onClick: () => { setEditing(false); }, disabled: pending, icon: "close" })
+            )
+          )
+        );
+      }
+
+      const complete = goal.phase === "complete";
+      const exhausted = !complete && goalRoundsExhausted(goal, roundsStarted);
+      const reason = goal.phase === "blocked" && goal.blockedReason ? goal.blockedReason.message : undefined;
+      const label = goalPhaseLabel(goal, activation, exhausted, t);
+      const showPause = goal.phase === "active" && activation === "armed" && !exhausted;
+      const showResume = !complete && (goal.phase === "paused" || goal.phase === "blocked"
+        || (goal.phase === "active" && activation === "disarmed") || exhausted);
+      const rounds = Number.isSafeInteger(roundsStarted) && Number.isSafeInteger(goal.maxGoalRounds)
+        ? roundsStarted + "/" + goal.maxGoalRounds : undefined;
+      const title = [goal.objective, reason].filter(Boolean).join("\n");
+      return h("div", {
+        "data-claude-goal": "",
+        "data-goal-bar": "",
+        "data-goal-phase": goal.phase,
+      },
+        h("div", { "data-claude-goal-bar": "", title: title || undefined },
+          h("span", { "data-claude-goal-glyph": "", "aria-hidden": "true" }, goalGlyph("goal")),
+          h("span", { "data-claude-goal-label": "", role: "status", "aria-live": "polite" }, label),
+          h("span", { "data-claude-goal-objective": "" }, goal.objective),
+          reason !== undefined ? h("span", { "data-claude-goal-reason": "" }, reason) : null,
+          rounds !== undefined ? h("span", {
+            "data-claude-goal-rounds": "",
+            title: text("rounds.title"),
+            "aria-label": text("rounds.title") + ": " + rounds,
+          }, rounds) : null,
+          actionError !== null ? h("span", { "data-claude-goal-error": "", role: "alert" }, actionError) : null,
+          h("div", { "data-claude-goal-actions": "" },
+            showPause ? goalActionButton({ label: text("action.pause"), onClick: () => { runAction(onPause); }, disabled: pending, icon: "pause" }) : null,
+            showResume ? goalActionButton({
+              label: exhausted ? text("action.resume.exhausted") : text("action.resume"),
+              onClick: () => { runAction(onResume); },
+              disabled: pending || exhausted,
+              icon: "play",
+            }) : null,
+            !complete ? goalActionButton({
+              label: text("action.edit"),
+              onClick: () => { setDraft(goal.objective); setEditing(true); },
+              disabled: pending,
+              icon: "edit",
+            }) : null,
+            goalActionButton({
+              label: confirmClear ? text("action.clear.confirm") : text("action.clear"),
+              confirm: confirmClear,
+              onClick: () => { handleClear(goal.id); },
+              disabled: pending,
+              icon: "trash",
+            }),
+            complete ? goalActionButton({
+              label: text("action.dismiss"),
+              onClick: () => {
+                writeDismissedGoal(goal.id);
+                setDismissed((list) => (list.includes(goal.id) ? list : [...list, goal.id]));
+              },
+              disabled: pending,
+              icon: "close",
+            }) : null
+          )
+        )
+      );
+    }
+
+    /** Entrada del dock: superpone la activación local (process-local) a la proyección durable del host. */
+    function GoalDock(props) {
+      const p = props || {};
+      const useProjection = typeof p.useProjection === "function" ? p.useProjection : noHook;
+      const useGoalActivation = typeof p.useGoalActivation === "function" ? p.useGoalActivation : noHook;
+      const projection = useProjection("goal");
+      const goal = projection === undefined || projection === null ? projection : projection.goal;
+      const roundsStarted = projection === undefined || projection === null ? undefined : projection.roundsStarted;
+      const goalId = goal ? goal.id : undefined;
+      const revision = goal ? goal.revision : undefined;
+      const activation = useGoalActivation((next) => (next && next.id === goalId && next.revision === revision ? next.activation : undefined));
+      if (typeof p.onEdit !== "function" || typeof p.onPause !== "function" || typeof p.onResume !== "function" || typeof p.onClear !== "function") return null;
+      const next = {
+        goal,
+        roundsStarted,
+        onEdit: p.onEdit,
+        onPause: p.onPause,
+        onResume: p.onResume,
+        onClear: p.onClear,
+        t: typeof p.t === "function" ? p.t : goalDefaultText,
+      };
+      if (activation !== undefined) next.activation = activation;
+      return h(GoalBar, next);
+    }
+
+    /** Dos instantáneas de activación iguales (mismo objetivo, revisión y activación). */
+    function sameGoalActivation(left, right) {
+      return left.id === right.id && left.revision === right.revision && left.activation === right.activation;
+    }
+
+    /** Ref activo de la proyección (GoalSnapshot con phase 'active'), o undefined. */
+    function goalActiveRef(projection) {
+      const goal = projection && projection.goal;
+      return goal && goal.phase === "active" ? goal : undefined;
+    }
+
+    /**
+     * Fuente de activación del objetivo para un chat. Copia de
+     * `@deepseek-ai/dsh-client-ui-goal/src/client/activation-source.ts` (host 0.3.0-rc.2): ordena la
+     * lectura Remote con los eventos vivos y las transiciones de `running`, y solo escucha mientras un
+     * hook la observa. `getGoal` puede rechazar: se conserva la última instantánea.
+     */
+    function createGoalActivationSource(deps) {
+      let snapshot = {};
+      let subscriptions = 0;
+      let disposers = [];
+      let running = deps.session.getSnapshot().running;
+      let eventEpoch = 0;
+      let projectionEpoch = 0;
+      let readEpoch = 0;
+      const listeners = new Set();
+      const publish = (next) => {
+        if (sameGoalActivation(snapshot, next)) return;
+        snapshot = next;
+        for (const listener of listeners) listener();
+      };
+      const startRead = (ref) => {
+        if (ref === undefined) return;
+        const read = ++readEpoch;
+        const startedAtEvent = eventEpoch;
+        const startedAtProjection = projectionEpoch;
+        let pendingRead;
+        try { pendingRead = deps.getGoal(); } catch (error) { console.warn("[ui-goal] goal activation read failed:", error); return; }
+        Promise.resolve(pendingRead).then((result) => {
+          if (read !== readEpoch || startedAtEvent !== eventEpoch || startedAtProjection !== projectionEpoch) return;
+          if (!result || !result.ok) return;
+          const goal = result.value;
+          if (goal === undefined) {
+            if (goalActiveRef(deps.projection.getSnapshot()) === undefined) publish({});
+            return;
+          }
+          publish({ id: goal.id, revision: goal.revision, activation: goal.activation });
+        }, (error) => {
+          console.warn("[ui-goal] goal activation read failed:", error);
+        });
+      };
+      const refreshProjection = () => {
+        projectionEpoch += 1;
+        const ref = goalActiveRef(deps.projection.getSnapshot());
+        if (ref === undefined) {
+          if (snapshot.id !== undefined) publish({});
+          return;
+        }
+        if (snapshot.id !== ref.id || snapshot.revision !== ref.revision) publish({ id: ref.id, revision: ref.revision });
+        startRead(ref);
+      };
+      const onActivation = (goal) => {
+        eventEpoch += 1;
+        readEpoch += 1;
+        publish(goal === undefined ? {} : { id: goal.id, revision: goal.revision, activation: goal.activation });
+      };
+      const onRunning = () => {
+        const next = deps.session.getSnapshot().running;
+        if (next === running) return;
+        running = next;
+        startRead(goalActiveRef(deps.projection.getSnapshot()));
+      };
+      const onReset = () => {
+        eventEpoch += 1;
+        projectionEpoch += 1;
+        startRead(goalActiveRef(deps.projection.getSnapshot()));
+      };
+      const start = () => {
+        disposers = [
+          deps.projection.subscribe(refreshProjection),
+          deps.session.subscribe(onRunning),
+          deps.subscribeActivation(onActivation),
+          deps.subscribeReset(onReset),
+        ];
+        running = deps.session.getSnapshot().running;
+        refreshProjection();
+      };
+      const stop = () => {
+        for (const dispose of disposers) if (typeof dispose === "function") dispose();
+        disposers = [];
+        readEpoch += 1;
+      };
+      return {
+        getSnapshot: () => snapshot,
+        subscribe(listener) {
+          listeners.add(listener);
+          if (subscriptions === 0) start();
+          subscriptions += 1;
+          return () => {
+            listeners.delete(listener);
+            subscriptions -= 1;
+            if (subscriptions === 0) stop();
+          };
+        },
+      };
+    }
+
+    /** Inyección de la entrada propia: verbos con la referencia CAS de la proyección y la activación viva. */
+    function injectGoalDock(ctx, svc, sessionId) {
+      const sessions = svc("sessions");
+      const remote = svc("remote");
+      // Cordis 4.2 exige inject para las propiedades anidadas: en 0.3 cada namespace remoto es un
+      // servicio `remote.<ns>` que se lee con ctx.get (sin chequeo de inject); 0.2 lo colgaba del servicio.
+      let goals = svc("remote.goals");
+      if (goals === undefined && remote) {
+        try { goals = remote.goals; } catch (_) { goals = undefined; }
+      }
+      if (!sessions || typeof sessions.binding !== "function" || !remote || !goals) return {};
+      const binding = sessions.binding(sessionId);
+      if (!binding || !binding.session) return {};
+      const session = binding.session;
+      let projectionFace;
+      try {
+        projectionFace = session.projections && typeof session.projections.faceOf === "function" ? session.projections.faceOf("goal") : undefined;
+      } catch (_) { projectionFace = undefined; }
+      const noCurrentGoal = { ok: false, error: { code: "no-current-goal", message: "no hay ningún objetivo que modificar" } };
+      const unsupportedGoalAction = { ok: false, error: { code: "unsupported-goal-action", message: "El servicio de objetivos no admite esa acción." } };
+      const goalGet = typeof goals.get === "function" ? () => goals.get(sessionId) : () => unsupportedGoalAction;
+      const goalActivation = createGoalActivationSource({
+        projection: projectionFace && typeof projectionFace.getSnapshot === "function" && typeof projectionFace.subscribe === "function"
+          ? projectionFace
+          : { getSnapshot: () => undefined, subscribe: () => () => {} },
+        session,
+        getGoal: async () => {
+          if (sessions.binding(sessionId) !== binding) throw new Error("ui-goal: la sesión ya no está disponible");
+          if (typeof sessions.using !== "function") return goalGet();
+          return sessions.using(sessionId, { source: "goalActivation" }, async (reference) => {
+            const current = reference && reference.binding && reference.binding.session ? reference.binding.session.getSnapshot() : undefined;
+            if (!current || current.openState !== "open") throw (current && current.openError) || new Error("la sesión no está abierta");
+            return goalGet();
+          });
+        },
+        subscribeActivation: (listener) => (typeof remote.$on === "function"
+          ? remote.$on("goal/activation-changed", (event) => {
+            if (event && event.sessionId === sessionId) listener(event.goal);
+          })
+          : () => {}),
+        subscribeReset: (listener) => (ctx && typeof ctx.on === "function" ? ctx.on("connection/reset", listener) : () => {}),
+      });
+      const refOf = () => {
+        let liveBinding;
+        try { liveBinding = sessions.binding(sessionId); } catch (_) { return undefined; }
+        if (!liveBinding || !liveBinding.session) return undefined;
+        let projection;
+        try { projection = liveBinding.session.projections.faceOf("goal").getSnapshot(); } catch (_) { return undefined; }
+        if (projection == null || !projection.goal) return undefined;
+        return { id: projection.goal.id, revision: projection.goal.revision };
+      };
+      const mutateGoal = async (verb, ...args) => {
+        if (typeof goals[verb] !== "function") return unsupportedGoalAction;
+        return await goals[verb](sessionId, ...args);
+      };
+      return {
+        hooks: { goalActivation },
+        onEdit: async (objective) => {
+          const ref = refOf();
+          if (ref === undefined) return noCurrentGoal;
+          return await mutateGoal("edit", ref, { objective });
+        },
+        onPause: async () => {
+          const ref = refOf();
+          if (ref === undefined) return noCurrentGoal;
+          return await mutateGoal("pause", ref);
+        },
+        onResume: async () => {
+          const ref = refOf();
+          if (ref === undefined) return noCurrentGoal;
+          return await mutateGoal("resume", ref);
+        },
+        onClear: async () => {
+          const ref = refOf();
+          if (ref === undefined) return noCurrentGoal;
+          return await mutateGoal("clear", ref);
+        },
       };
     }
 
@@ -11966,10 +14708,9 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       for (const name of RUN_ATTRS) for (const el of root.querySelectorAll("[" + name + "]")) el.removeAttribute(name);
     }
 
-    // Filas «Inyección de contexto» que pone la maquinaria en cada paso (hora, idioma, catálogo de skills,
-    // prompt del sistema): la vista compacta las esconde (siguen en la normal y en «Trayectoria»). Los
-    // mensajes de otros chats, de /loop o de comandos (también son de contexto) siguen a la vista.
-    const MACHINE_CONTEXT_SOURCES = new Set(["time-context", "idioma", "estilo", "learnings", "skill-catalog", "@deepseek-ai/dsh-system-prompt", "@deepseek-ai/dsh-agent-instructions"]);
+    // Filas de contexto de la maquinaria (hora, idioma, skills, prompt, y en 0.3 `subagent-settled` y
+    // `runtime-context`): la vista compacta las esconde; otros chats, /loop y comandos siguen visibles.
+    const MACHINE_CONTEXT_SOURCES = new Set(["time-context", "idioma", "estilo", "learnings", "skill-catalog", "@deepseek-ai/dsh-system-prompt", "@deepseek-ai/dsh-agent-instructions", "subagent-settled", "runtime-context"]);
     function tagContextRows(root) {
       if (!root || typeof root.querySelectorAll !== "function") return 0;
       let tagged = 0;
@@ -11983,9 +14724,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return tagged;
     }
 
-    // El host pliega los turnos terminados solo con la historia del chat completa (`hasMore` falso): al abrir
-    // o recargar un chat largo trae los últimos 50 mensajes y no plegaba NINGÚN turno. Para el chat a la
-    // vista se piden las páginas anteriores de a una, con tope (8 × 50 mensajes).
+    // El host 0.3 pliega por presentación sin exigir la historia completa. `historyFillStep` se conserva
+    // como utilidad probada, pero apply() ya no pide páginas anteriores automáticamente.
     const HISTORY_PAGES = 8;
     /** Qué hacer ahora con la historia del chat a la vista: `{ load: session, id }` o `null`. */
     function historyFillStep(list, binding, pagesLoaded, max) {
@@ -12169,14 +14909,29 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
     }
 
+    const TURN_SUMMARY_DISMISSED_KEY = "dsh-cldesh-ui:summary-dismissed:";
+    function readTurnSummaryDismissed(sessionId) {
+      try {
+        return sessionId && typeof sessionStorage !== "undefined" ? sessionStorage.getItem(TURN_SUMMARY_DISMISSED_KEY + sessionId) || "" : "";
+      } catch (_) {
+        return "";
+      }
+    }
+    function writeTurnSummaryDismissed(sessionId, key) {
+      try {
+        if (sessionId && key && typeof sessionStorage !== "undefined") sessionStorage.setItem(TURN_SUMMARY_DISMISSED_KEY + sessionId, key);
+      } catch (_) { /* sin almacenamiento: queda solo en esta vista */ }
+    }
+
     function makeTurnSummaryCard(deps) {
       return function TurnSummaryCard(props) {
         const useProjection = props && typeof props.useProjection === "function" ? props.useProjection : noHook;
         const useSession = props && typeof props.useSession === "function" ? props.useSession : noHook;
         const inputActions = props && props.inputActions ? props.inputActions : undefined;
+        const summarySession = props && typeof props.sessionId === "string" ? props.sessionId : "";
         const view = useProjection("turnSummary");
         const running = useSession((s) => Boolean(s && s.running)) === true;
-        const [dismissed, setDismissed] = React.useState("");
+        const [dismissed, setDismissed] = React.useState(() => readTurnSummaryDismissed(summarySession));
         const [note, setNote] = React.useState("");
         const [expanded, setExpanded] = React.useState(false);
         const [customText, setCustomText] = React.useState("");
@@ -12218,7 +14973,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
               "data-dsh-summary-close": "",
               title: "Ocultar este resumen",
               "aria-label": "Ocultar este resumen",
-              onClick: () => setDismissed(model.key),
+              onClick: () => { setDismissed(model.key); writeTurnSummaryDismissed(summarySession, model.key); },
             }, "×")),
           effectiveQuestion
             ? h("div", { "data-dsh-summary-ask": "", hidden: !expanded && model.status !== "blocked" },
@@ -12290,6 +15045,12 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       }));
     }
 
+    /** Aplica la sugerencia pendiente; false si el editor no pudo reemplazar el borrador. */
+    function replacePendingSuggestion(pending, replaceDraft) {
+      if (!pending || typeof replaceDraft !== "function") return false;
+      try { return replaceDraft(pending.text) === true; } catch (_) { return false; }
+    }
+
     function makeHeroStart(deps) {
       return function HeroStart() {
         const list = deps.sessions && deps.sessions.list && typeof deps.sessions.list.subscribe === "function" ? deps.sessions.list : null;
@@ -12311,11 +15072,12 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         };
         const replaceWithPending = () => {
           if (!pendingSuggest) return;
-          if (typeof deps.replaceDraft === "function") {
-            deps.replaceDraft(pendingSuggest.text);
-            setPendingSuggest(null);
-            setNote("");
+          if (!replacePendingSuggestion(pendingSuggest, deps.replaceDraft)) {
+            setNote("No pude reemplazar el borrador: tiene formato o adjuntos. Vacíalo a mano y vuelve a intentar.");
+            return;
           }
+          setPendingSuggest(null);
+          setNote("");
         };
         // En 0.2.x `sessions.open` ya no lleva la vista al chat (la fila no hacía nada): navega `uiWorkspace`.
         const open = (id) => {
@@ -12397,13 +15159,27 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       const data = node && node.data || {};
       const help = classifyTurnError(data.code, data.message);
       const diagnostic = turnErrorDiagnostic(data.code, data.message);
-      const [copied, setCopied] = React.useState(false);
+      const [copyState, setCopyState] = React.useState("idle");
+      const copyTimer = React.useRef(null);
+      React.useEffect(() => () => {
+        if (copyTimer.current !== null && typeof clearTimeout === "function") clearTimeout(copyTimer.current);
+      }, []);
       const copyDiagnostic = () => {
-        if (!diagnostic || typeof navigator === "undefined" || !navigator.clipboard) return;
-        Promise.resolve(navigator.clipboard.writeText(diagnostic)).then(() => {
-          setCopied(true);
-          if (typeof setTimeout === "function") setTimeout(() => setCopied(false), 2000);
-        }).catch(() => {});
+        if (!diagnostic) return;
+        if (copyTimer.current !== null && typeof clearTimeout === "function") {
+          clearTimeout(copyTimer.current);
+          copyTimer.current = null;
+        }
+        const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
+        if (!clipboard || typeof clipboard.writeText !== "function") {
+          setCopyState("unavailable");
+          return;
+        }
+        setCopyState("copying");
+        Promise.resolve(clipboard.writeText(diagnostic)).then(() => {
+          setCopyState("copied");
+          if (typeof setTimeout === "function") copyTimer.current = setTimeout(() => { copyTimer.current = null; setCopyState("idle"); }, 2000);
+        }).catch(() => setCopyState("error"));
       };
       // Estilo en la hoja (client.css), no en línea: así sigue el tema y el modo oscuro.
       return h("div", { "data-dsh-turn-error": help ? help.kind : "", role: "status" },
@@ -12411,7 +15187,13 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         diagnostic ? h("details", { "data-dsh-error-diagnostic": "" },
           h("summary", null, "Ver detalle técnico"),
           h("pre", null, diagnostic),
-          h("button", { type: "button", "data-dsh-error-copy": "", onClick: copyDiagnostic }, copied ? "Detalle copiado" : "Copiar detalle")) : null);
+          h("button", {
+            type: "button",
+            "data-dsh-error-copy": "",
+            "data-copy-state": copyState === "idle" ? undefined : copyState,
+            disabled: copyState === "copying",
+            onClick: copyDiagnostic,
+          }, copyState === "copied" ? "Detalle copiado" : copyState === "copying" ? "Copiando…" : copyState === "error" || copyState === "unavailable" ? "No se pudo copiar" : "Copiar detalle")) : null);
     }
 
     function classifyTurnError(code, message) {
@@ -12423,14 +15205,11 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return { kind: rule.kind, title: rule.title, text: rule.text, actions: rule.actions.slice(), provider: provider ? provider[1].toLowerCase() : undefined, diagnostic };
     }
 
-    /** Elige el final de turno solo si terminó con error, no produjo archivos y hay ayuda que dar. */
+    /** Elige el final de turno solo si terminó con error y hay ayuda que dar. */
     function selectTurnErrorHelp(owner) {
       const turn = owner && owner.turn;
       const reason = turn && turn.end && turn.end.data && turn.end.data.reason;
       if (!reason || reason.kind !== "error") return null;
-      const data = turn.data && typeof turn.data.get === "function" ? turn.data.get("deliverables") : undefined;
-      // La cadena dibuja una sola entrada: si el turno dejó archivos, la lista de entregables tiene prioridad.
-      if (data && ((Array.isArray(data.produced) && data.produced.length) || (Array.isArray(data.presented) && data.presented.length))) return null;
       const error = reason.error || {};
       return classifyTurnError(error.code, error.message);
     }
@@ -12455,10 +15234,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
     }
 
-    // Aviso de conexión y de reinicio
-    // El host no muestra nada cuando se cae la conexión: durante un /restart la página parecía colgada.
-    // El controlador combina el estado de la conexión (connecting/connected/disconnected) con el último
-    // intento de restart.log que expone el servidor (`/api/dsh-claude-ui/restart/status`).
+    // El host no avisa si se cae la conexión (un /restart parece un cuelgue): se combina su estado con el
+    // último intento de restart.log (`/api/dsh-claude-ui/restart/status`).
     const RESTART_STATUS_PATH = "/api/dsh-claude-ui/restart/status";
     const RESTART_STATUS_METHOD = "dsh-claude-ui/restart/status";
     const STATUS_POLL_IDLE_MS = 8000;
@@ -12675,10 +15452,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return { check };
     }
 
-    // Interfaz al día.
-    // El servidor arma los bundles del perfil al pedirlos (`/plugins/??a/client.js,b/client.js&rev=<hash>`),
-    // pero una ventana abierta sigue con el código que cargó, aunque DSH se reinicie: la persona reiniciaba y
-    // no veía ningún cambio. La página compara sus revisiones con las del HTML actual y se recarga sola.
+    // Una ventana abierta conserva sus bundles aunque DSH se reinicie: compara sus `rev` con los del HTML
+    // actual y se recarga sola.
     const UPDATE_CHECK_MS = 30000;
     const UPDATE_IDLE_MS = 60000;
     const BUNDLE_REV = /\/plugins\/\?\?[^"'\s<>]*?[?&]rev=([0-9a-f]+)/gu;
@@ -12735,6 +15510,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         async check() {
           if (busy || loaded.size === 0) return;
           if (stale) { decide(); return; }
+          if (deps.hidden()) return;
           busy = true;
           try {
             const html = await deps.fetchHtml();
@@ -12770,7 +15546,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         let hint = snap.detail || "";
         if (waiting && elapsed >= 120) hint = "CLDESH sigue sin responder. Ábrelo desde el acceso directo del escritorio o revisa restart.log.";
         else if (waiting && elapsed >= 25) hint = "Un reinicio puede tardar hasta un minuto.";
-        return h("div", { "data-dsh-conn": snap.kind, role: snap.kind === "failed" || snap.kind === "history" ? "alert" : "status", "aria-live": "polite" },
+        const isAlert = snap.kind === "failed" || snap.kind === "history";
+        return h("div", isAlert ? { "data-dsh-conn": snap.kind, role: "alert" } : { "data-dsh-conn": snap.kind, role: "status", "aria-live": "polite" },
           waiting ? h("span", { "data-dsh-conn-spin": "", className: "cldesh-ui-spinner", "aria-hidden": "true" }) : h("span", { "data-dsh-conn-icon": "", "aria-hidden": "true" }, snap.kind === "failed" || snap.kind === "history" ? "!" : snap.kind === "update" ? "↻" : "✓"),
           h("span", { "data-dsh-conn-text": "" },
             h("strong", null, CONNECTION_TEXT[snap.kind], waiting ? h("span", { "data-dsh-conn-time": "", "aria-hidden": "true" }, " " + elapsed + " s") : null),
@@ -12862,6 +15639,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           lastCtx = { pct: rawCtxPct, modelKey, window: currentWindow, messageTokens: currentMessages };
           lastCtxBySession.set(sid, lastCtx);
         }
+        const bindings = deps.getBindings ? deps.getBindings() : resolveKeybindings(null);
         const segments = statusSegments({
           permissions,
           plan,
@@ -12876,7 +15654,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           reducedMotion,
           prices: deps.getPrices ? deps.getPrices() : undefined,
           visible: deps.getVisible ? deps.getVisible() : undefined,
-          bindings: deps.getBindings ? deps.getBindings() : undefined
+          bindings
         });
         // Cada segmento va con su separador en un grupo `data-seg`: así el CSS puede ocultar los atajos
         // completos (con su «·») cuando la línea no entra, en vez de partirla en dos renglones.
@@ -12893,7 +15671,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           if (seg.kind === "mode" && seg.text !== "⏵⏵") {
             content = h("button", {
               type: "button",
-              title: "Cambiar modo (Shift+Tab)",
+              title: "Cambiar modo (" + formatBinding(bindings.cycleMode) + ")",
               onClick: () => deps.cycleMode(props && props.sessionId)
             }, seg.text);
           } else if (seg.kind === "help") {
@@ -12923,7 +15701,17 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         // Con segmentos elegidos a mano (`statusline`) se muestra exactamente esa lista; si no, el CSS
         // oculta lo que la interfaz ya muestra en otro lado (modelo, tokens, caché, plan apagado).
         const custom = Array.isArray(deps.getVisible ? deps.getVisible() : undefined);
-        return h("div", custom ? { "data-cldesh-ui-status": "", "data-custom": "", role: "group", "aria-label": "Línea de estado" } : { "data-cldesh-ui-status": "", role: "group", "aria-label": "Línea de estado" }, children);
+        const hasVisibleDefault = segments.some((seg) =>
+          seg.kind === "loop"
+          || (seg.kind === "plan" && Boolean(seg.on))
+          || (seg.kind === "cost" && /≈/u.test(seg.text))
+          || (seg.kind === "esc" && running)
+          || (seg.kind === "ctx" && Boolean(seg.warn))
+        );
+        const rootProps = { "data-cldesh-ui-status": "", role: "group", "aria-label": "Línea de estado" };
+        if (custom) rootProps["data-custom"] = "";
+        else if (!hasVisibleDefault) rootProps["data-empty"] = "";
+        return h("div", rootProps, children);
       };
     }
 
@@ -12969,11 +15757,12 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         "Antes de trabajar consulta catalog. Para este encargo la selección comprobada es proveedor river, modelo deepseek-ai/DeepSeek-V4.1-Flash-1017 y razonamiento max. Fíjala con model --provider river --model deepseek-ai/DeepSeek-V4.1-Flash-1017 --reasoning-effort max, y comprueba pasos del principal e hijos con model-check --provider river --model deepseek-ai/DeepSeek-V4.1-Flash-1017. No uses auto para delegar a otro agente o cuenta. Los avisos model-deviation y model-unverified requieren revisión; no confirman que todos los pasos usaron el modelo elegido.",
         "El puente 0.6.0 permite agent_preset:bridge-flash-only para restringir las rutas registradas del principal y sus hijos a Flash 1017 Max. Es una opción explícita: no migres este principal ni crees otra raíz sin una petición de la persona. Si el principal es incompatible, informa el error y conserva su identidad. Shell y MCP externos quedan fuera de esa restricción. El host debe cargar el routing actualizado para habilitarla.",
         "El helper actualizado puede renovar acceso desde el descriptor privado del perfil cuando el servidor ya cargó su emisor; v1 sigue siendo compatible. También admite v2 con discovery:profile-local y sin token. Un servidor antiguo no publica ese descriptor solo por actualizar archivos. Un cierre empty-response es un resultado no confirmado, aunque el motivo nativo diga completed; no inventes que fue por cuota.",
-        "El puente actualizado se identifica como 0.7.0. Antes de dirigir trabajo, consulta dsh_connection_status (cwd, consumer_id), o connection-status del helper: muestra el principal enlazado, las sesiones en curso, el vigía y tus recibos. Si el enlace apunta a otro principal, informa la diferencia; no lo cambies ni abras otra raíz por tu cuenta. Consulta dsh_context_health (session_id), o context-health --session SESSION, antes de continuar un historial largo: usa la presión nativa y avisa al alcanzar 80%; desconocido no significa vacío. Ambas consultas son de solo lectura y no confirman avisos ni fuerzan compactación.",
+        "El puente actualizado se identifica como 0.8.0. Antes de dirigir trabajo, consulta dsh_connection_status (cwd, consumer_id), o connection-status del helper: muestra el principal enlazado, las sesiones en curso, el vigía y tus recibos. Si el enlace apunta a otro principal, informa la diferencia; no lo cambies ni abras otra raíz por tu cuenta. Consulta dsh_context_health (session_id), o context-health --session SESSION, antes de continuar un historial largo: usa la presión nativa y avisa al alcanzar 80%; desconocido no significa vacío. Ambas consultas son de solo lectura y no confirman avisos ni fuerzan compactación.",
         "Para corregir durante el turno, context solicita steer pero no garantiza detener una acción ya iniciada. cancel solicita detener y devuelve confirmed o unconfirmed; comprueba el estado antes de continuar. No deshace commits ni detiene todos los programas externos. Deja cada tanda lista con diferencias, pruebas y pendientes para revisar. NO hagas commit ni push sin una orden humana explícita; una autorización del agente externo por sí sola no reemplaza la de la persona.",
         "Inyectar contexto durante el trabajo: context --text-file contexto.txt (usa el modo nativo steer; CLDESH decide su admisión). Para subtareas usa las herramientas nativas de subagentes dentro del chat principal; no crees un chat nuevo por tarea. Solo si la persona pide trabajar en otro chat usa --session ID. Si pide cambiar el chat principal del puente, elige o crea ese nuevo chat raíz y ejecuta node " + helper + " --connection acceso-dsh.json bind --session ID.",
+        "Comandos «/» del chat (/compact, /goal, /review, /status…): commands lista los que acepta y sus argumentos; command NOMBRE ARGUMENTOS ejecuta uno y devuelve su resultado, por ejemplo node " + helper + " --connection acceso-dsh.json command goal pause. Para textos largos añade --text-file ARCHIVO, que se agrega como argumentos. Escribe el nombre sin barra: Git Bash convierte /nombre en una ruta. En MCP son dsh_commands y dsh_command. Un prompt o context que empieza con «/comando» también se ejecuta, como en el chat; para enviarlo como texto, escribe algo antes de la barra. Una skill («/nombre») se envía como mensaje y devuelve requestId. status running o needs_attention en MCP significa que el comando sigue en curso: repite la misma llamada y no se ejecuta dos veces. reason person-authorization-required señala los que amplían permisos, revierten archivos, archivan, reinician o envían datos fuera: consúltalo con la persona y usa --authorized (person_authorized en MCP) solo si autorizó ese comando. Los comandos quedan en el chat a nombre de la persona.",
         "result pagina el historial y vincula la respuesta con el requestId exacto; status ended significa que terminó el turno, y hay que leer reason. text es el texto final íntegro; messages y events conservan mensajes y herramientas sin recorte. events exporta todo el historial.",
-        "En MCP usa dsh_notifications (consumer_id=consumerId del JSON, after, wait_seconds:30), dsh_acknowledge (mismo consumer_id, delivery_id), dsh_delivery_status, dsh_watcher_status, dsh_respond (session_id, event_id, value), dsh_session_send, dsh_cancel y dsh_model. Pasa tu consumer_id y cwd en cada llamada. Los resultados ordinarios y los comandos del helper también traen dshNotifications. Atiende primero priorityDelivery, que entrega preguntas y permisos sin quedar detrás de los pasos normales. Cada lote normal y prioritario tiene su propio deliveryId: lee cada uno y acusa cada identidad explícitamente. requiresStateCheck exige revisar la sesión y pending antes de responder un aviso histórico; no lo confundas con un formulario vivo. Si receiptRequired=true, falta identificarte: pide el lote con tu consumer_id antes de acusarlo. Suscríbete al recurso dsh://notifications si el cliente lo admite. Los avisos del protocolo no garantizan despertar automáticamente al modelo: mantén la consulta con espera mientras haya trabajo. El servidor actualizado se identifica como 0.7.0. Un proceso MCP que ya estaba abierto debe reconectarse para cargar herramientas nuevas; no detengas los agentes ni reinicies CLDESH para hacerlo.",
+        "En MCP usa dsh_notifications (consumer_id=consumerId del JSON, after, wait_seconds:30), dsh_acknowledge (mismo consumer_id, delivery_id), dsh_delivery_status, dsh_watcher_status, dsh_respond (session_id, event_id, value), dsh_session_send, dsh_cancel y dsh_model. Pasa tu consumer_id y cwd en cada llamada. Los resultados ordinarios y los comandos del helper también traen dshNotifications. Atiende primero priorityDelivery, que entrega preguntas y permisos sin quedar detrás de los pasos normales. Cada lote normal y prioritario tiene su propio deliveryId: lee cada uno y acusa cada identidad explícitamente. requiresStateCheck exige revisar la sesión y pending antes de responder un aviso histórico; no lo confundas con un formulario vivo. Si receiptRequired=true, falta identificarte: pide el lote con tu consumer_id antes de acusarlo. Suscríbete al recurso dsh://notifications si el cliente lo admite. Los avisos del protocolo no garantizan despertar automáticamente al modelo: mantén la consulta con espera mientras haya trabajo. El servidor actualizado se identifica como 0.8.0. Un proceso MCP que ya estaba abierto debe reconectarse para cargar herramientas nuevas; no detengas los agentes ni reinicies CLDESH para hacerlo.",
         "Comprueba watcher-status en el helper o dsh_watcher_status en MCP para saber si existe un vigía independiente de este proyecto. running solo indica que sigue vivo: revisa health.connected y health.complete. Si no existe y necesitas conservar avisos durante tu desconexión, el helper watch mantiene un observador de solo lectura en un proceso aparte, sin credenciales en los argumentos. No lances otro si ya está running o unverified. El vigía registra preguntas y resultados; no contesta, cancela, envía tareas, arranca CLDESH ni despierta a tu modelo. Al volver debes consultar notifications, leer cada lote y acusarlo. No afirmes recepción a partir del estado del vigía.",
         "Identifícate antes de enviar trabajo. En MCP llama dsh_identity con tu consumer_id y los datos que conozcas: client, app, agent, provider y model describen TU aplicación, agente y modelo externos. El registro no envía tareas ni cambia el modelo de CLDESH; repítelo al reconectar y conserva consumer_id en las llamadas posteriores. Con el helper pasa --agent-client, --agent-app, --agent-name, --agent-provider y --agent-model al enviar prompt o context. --provider y --model siguen eligiendo el destino CLDESH. No inventes tu modelo: si no puedes consultarlo en tu propia aplicación, omítelo. La interfaz mostrará los datos como informados por el cliente y distinguirá el modelo registrado en la respuesta de CLDESH. Un mensaje antiguo o un requestId explícito sin marca no permite reconstruir tu modelo.",
         "RPC general: rpc session/modelCatalog; rpc METODO --args-file argumentos.json permite las mismas operaciones nativas de la interfaz dentro de lo autorizado. Para preguntas y permisos usa respond, que valida la identidad y la respuesta.",
@@ -12982,32 +15771,67 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       ].join("\n\n");
     }
 
+    /** Abre y cierra el panel de acceso; una respuesta que llega tarde no pisa la apertura siguiente. */
+    function createAgentAccessController(store, svc) {
+      let generation = 0;
+      const closeAgentAccess = () => { generation += 1; store.set({ open: false }); };
+      const openAgentAccess = async (sessionId) => {
+        const own = ++generation;
+        store.set({ open: true, loading: true });
+        try {
+          const sessions = svc("sessions");
+          const list = listWithCurrent(sessions, sessions?.list?.getSnapshot?.());
+          const openedSessionId = sessionId || list?.current;
+          let rootId;
+          let cwd;
+          let title;
+          if (openedSessionId) {
+            const resolved = resolveActivityRoot(list, openedSessionId, (id) => sessions?.binding?.(id)?.session?.getSnapshot?.());
+            if (!resolved.rootId) throw new Error(resolved.error);
+            rootId = resolved.rootId;
+            cwd = typeof resolved.root?.cwd === "string" ? resolved.root.cwd : undefined;
+            // Solo para la vista: el título no viaja en el acceso copiado.
+            title = resolved.root?.displayTitle || resolved.root?.title;
+          }
+          const packet = await fetchAgentAccess(fetch);
+          if (own !== generation) return;
+          store.set({ open: true, title, packet: Object.assign({}, packet, rootId ? { sessionId: rootId, mainSessionId: rootId } : {}, openedSessionId && openedSessionId !== rootId ? { openedSessionId } : {}, cwd ? { cwd } : {}) });
+        } catch (error) {
+          if (own === generation) store.set({ open: true, error: error.message });
+        }
+      };
+      return { openAgentAccess, closeAgentAccess };
+    }
+
     function makeAgentAccessOverlay(store, close, openActivity, retry) {
       return function AgentAccessOverlay() {
         const state = useStore(store);
         const [revealed, setRevealed] = React.useState(false);
         const [notice, setNotice] = React.useState("");
+        const panelRef = React.useRef(null);
         React.useEffect(() => {
           setRevealed(false); setNotice("");
         }, [state?.open, state?.packet]);
         React.useEffect(() => {
           if (!state?.open || typeof document === "undefined") return undefined;
           const previous = document.activeElement;
-          const panel = document.querySelector("[data-dsh-agent-access-panel]");
-          panel?.querySelector("button")?.focus();
+          const panel = panelRef.current || document.querySelector("[data-dsh-agent-access-panel]");
+          (panel?.querySelector("button") || panel)?.focus?.();
           const key = (event) => {
-            if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); }
+            if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); return; }
             if (event.key === "Tab" && panel) {
-              const items = Array.from(panel.querySelectorAll("button,input,summary,a[href]")).filter((item) => !item.disabled && (!item.getClientRects || item.getClientRects().length > 0));
+              const items = Array.from(panel.querySelectorAll("button,input,summary,a[href]")).filter((item) => !item.disabled && item.tabIndex >= 0 && (!item.getClientRects || item.getClientRects().length > 0));
+              if (!items.length) return;
               const first = items[0], last = items[items.length - 1];
-              if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-              else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+              const active = document.activeElement;
+              if (event.shiftKey && (active === first || active === panel || !panel.contains(active))) { event.preventDefault(); last.focus(); }
+              else if (!event.shiftKey && (active === last || !panel.contains(active))) { event.preventDefault(); first.focus(); }
             }
           };
           document.addEventListener("keydown", key, true);
           return () => {
             document.removeEventListener("keydown", key, true);
-            if (previous && previous.isConnected !== false) previous?.focus?.();
+            if (previous && previous.isConnected !== false && dialogCanReturnFocus(document.activeElement, panel, document.body)) previous?.focus?.();
           };
         }, [state?.open]);
         if (!state?.open) return null;
@@ -13020,8 +15844,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           } catch (_) { setNotice("El navegador no permitió copiar. Habilita el portapapeles para este sitio y vuelve a intentar."); }
         };
         return h("div", { "data-cldesh-ui-help": "", "data-dsh-agent-access": "", onClick: close },
-          h("div", { "data-cldesh-ui-help-panel": "", "data-dsh-agent-access-panel": "", role: "dialog", "aria-modal": "true", "aria-label": "Acceso para agentes", onClick: (event) => event.stopPropagation() },
-            h("header", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 } }, h("div", null, h("h2", { style: { margin: 0, fontSize: 18 } }, "Acceso para agentes"), h("p", { style: { margin: "6px 0 0", color: "var(--dsw-alias-label-secondary)" } }, packet?.sessionTitle || "Chat principal")), h("button", { type: "button", "data-dsh-dialog-close": "", onClick: close, "aria-label": "Cerrar acceso para agentes" }, "×")),
+          h("div", { "data-cldesh-ui-help-panel": "", "data-dsh-agent-access-panel": "", ref: panelRef, tabIndex: -1, role: "dialog", "aria-modal": "true", "aria-label": "Acceso para agentes", onClick: (event) => event.stopPropagation() },
+            h("header", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 } }, h("div", null, h("h2", { style: { margin: 0, fontSize: 18 } }, "Acceso para agentes"), h("p", { style: { margin: "6px 0 0", color: "var(--dsw-alias-label-secondary)" } }, state.title ? "Chat principal: " + state.title : "Chat principal")), h("button", { type: "button", "data-dsh-dialog-close": "", onClick: close, "aria-label": "Cerrar acceso para agentes" }, "×")),
             h("p", { style: { margin: "18px 0 0", color: "var(--dsw-alias-label-secondary)" } }, "Comparte este acceso solo con el agente que autorizas. Podrá trabajar en CLDESH y sus chats con los permisos actuales."),
             state.loading ? h("p", { role: "status", style: { display: "flex", alignItems: "center", gap: 8 } }, h("span", { className: "cldesh-ui-spinner", "aria-hidden": "true" }), "Obteniendo el acceso de esta instancia…") : null,
             state.error ? h("div", { role: "alert", "data-dsh-inline-error": "" }, h("span", null, state.error), typeof retry === "function" ? h("button", { type: "button", "data-dsh-access-secondary": "", onClick: retry }, "Reintentar") : null) : null,
@@ -13078,9 +15902,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
               && (typeof document === "undefined" || !document || typeof document.contains !== "function" || document.contains(previous));
             if (!stillThere) return;
             const active = typeof document !== "undefined" && document ? document.activeElement : null;
-            const inPanel = panel && active && typeof panel.contains === "function" ? panel.contains(active) : active === panel;
             const body = typeof document !== "undefined" && document ? document.body : null;
-            if (active && active !== body && !inPanel) return;
+            if (!dialogCanReturnFocus(active, panel, body)) return;
             try { previous.focus({ preventScroll: true }); } catch (_) { previous.focus(); }
           };
         }, [isOpen]);
@@ -13099,7 +15922,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         ];
         const body = [
           h("div", { "data-cldesh-ui-help-head": "" },
-            h("h2", null, BRAND_GLYPH + " Atajos y comandos"),
+            h("h2", null, h(SidebarMark, { size: 18 }), "Atajos y comandos"),
             h("button", { type: "button", "data-dsh-dialog-close": "", "aria-label": "Cerrar atajos y comandos", title: "Cerrar (Esc)", onClick: close }, "×")),
           h("p", null, "Esc o clic fuera para cerrar."),
           h("input", {
@@ -13144,6 +15967,11 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     // El mismo modal lo abren /novedades, la paleta Ctrl+P, el menú «/» y la portada.
     // Cada tarjeta lleva un botón real: escribir el comando en el cuadro o abrir la ayuda.
     const NEWS_SECTIONS = [
+      { title: "Arranque y avisos", intro: "CLDESH te busca cuando hace falta y muestra en qué anda.", items: [
+        { id: "avisos", title: "Avisos", text: "En el pie de la barra: qué chats te esperan, qué terminó o falló, y por qué motivos quieres que te avise, dentro de la app o en el escritorio.", actionLabel: "Probar /notify", action: "fill", fillText: "/notify" },
+        { id: "aspecto", title: "Color, carga e ícono", text: "En Ajustes → Aspecto: el color de la app, la animación de las esperas y el ícono del escritorio, con uno de los que vienen o una imagen tuya.", actionLabel: "Probar /ajustes", action: "fill", fillText: "/ajustes" },
+        { id: "aprobar-teclado", title: "Aprobar con el teclado", text: "Ctrl+Shift+Enter permite una vez lo que pide el agente y Ctrl+Shift+Backspace lo rechaza, sin mover el foco del texto.", actionLabel: "Ver atajos", action: "help" },
+      ] },
       { title: "Interfaz y flujo", intro: "Sin solape entre controles, con foco visible y apertura suave.", items: [
         { id: "anti", title: "/anti con Tab", text: "Escribe /anti y pulsa Tab: el menú completa el nombre en su lugar, sin enviar el mensaje.", actionLabel: "Probar /anti", action: "fill", fillText: "/anti" },
         { id: "antislop", title: "/antislop [during | after]", text: "Usa /antislop [during | after] para aplicar el filtro durante el trabajo o auditar al terminar.", actionLabel: "Probar /antislop", action: "fill", fillText: "/antislop " },
@@ -13168,36 +15996,51 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       ] },
     ];
 
+    /** El foco puede volver al origen solo si quedó libre (body) o todavía dentro del panel. */
+    function dialogCanReturnFocus(active, panel, body) {
+      if (!active || active === body) return true;
+      return Boolean(panel && typeof panel.contains === "function" && panel.contains(active));
+    }
+
+    /** Foco de un diálogo propio: entra al abrir, Tab no sale, Escape cierra y al cerrar vuelve a donde estaba. */
+    function useModalPanel(panelRef, isOpen, close) {
+      React.useEffect(() => {
+        if (!isOpen || typeof document === "undefined") return undefined;
+        const previous = document.activeElement;
+        const panel = panelRef.current;
+        const closeButton = panel && panel.querySelector ? panel.querySelector("[data-dsh-dialog-close]") : null;
+        const target = closeButton || panel;
+        if (target && typeof target.focus === "function") {
+          try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+        }
+        const key = (event) => {
+          if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); }
+          if (event.key === "Tab" && panel) {
+            const items = Array.from(panel.querySelectorAll("button,input")).filter((item) => !item.disabled && (!item.getClientRects || item.getClientRects().length > 0));
+            const first = items[0], last = items[items.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+          }
+        };
+        if (typeof document.addEventListener === "function") document.addEventListener("keydown", key, true);
+        return () => {
+          if (typeof document.removeEventListener === "function") document.removeEventListener("keydown", key, true);
+          if (!previous || previous.isConnected === false) return;
+          const active = typeof document !== "undefined" && document ? document.activeElement : null;
+          const body = typeof document !== "undefined" && document ? document.body : null;
+          if (!dialogCanReturnFocus(active, panel, body)) return;
+          previous.focus?.();
+        };
+      }, [isOpen]);
+    }
+
     function makeNewsOverlay(newsStore, close, deps) {
       const actions = deps && typeof deps === "object" ? deps : {};
       return function ClaudeNewsOverlay() {
         const state = useStore(newsStore);
         const isOpen = Boolean(state && state.open);
         const panelRef = React.useRef(null);
-        React.useEffect(() => {
-          if (!isOpen || typeof document === "undefined") return undefined;
-          const previous = document.activeElement;
-          const panel = panelRef.current;
-          const closeButton = panel && panel.querySelector ? panel.querySelector("[data-dsh-dialog-close]") : null;
-          const target = closeButton || panel;
-          if (target && typeof target.focus === "function") {
-            try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
-          }
-          const key = (event) => {
-            if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); }
-            if (event.key === "Tab" && panel) {
-              const items = Array.from(panel.querySelectorAll("button")).filter((item) => !item.disabled && (!item.getClientRects || item.getClientRects().length > 0));
-              const first = items[0], last = items[items.length - 1];
-              if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-              else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-            }
-          };
-          if (typeof document.addEventListener === "function") document.addEventListener("keydown", key, true);
-          return () => {
-            if (typeof document.removeEventListener === "function") document.removeEventListener("keydown", key, true);
-            if (previous && previous.isConnected !== false) previous?.focus?.();
-          };
-        }, [isOpen]);
+        useModalPanel(panelRef, isOpen, close);
         if (!isOpen) return null;
         const run = (item) => {
           close();
@@ -13222,7 +16065,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             onClick: (event) => event.stopPropagation()
           },
             h("div", { "data-cldesh-ui-help-head": "" },
-              h("h2", null, BRAND_GLYPH + " Novedades de CLDESH"),
+              h("h2", null, h(SidebarMark, { size: 18 }), "Novedades de CLDESH"),
               h("button", { type: "button", "data-dsh-dialog-close": "", "aria-label": "Cerrar novedades", title: "Cerrar (Esc)", onClick: close }, "×")),
             h("p", null, "Esc o clic fuera para cerrar."),
             NEWS_SECTIONS.map((section) => h("section", { key: section.title, "data-dsh-news-section": section.title, "data-pending": section.pending ? "true" : undefined, "aria-label": section.title },
@@ -13765,6 +16608,16 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return sessions.openSubagent(address);
     }
 
+    /** Abre por id con la fila real de la lista: una notificación también puede ser de un subagente. */
+    function openSessionById(id, sessions, uiWorkspace) {
+      let entry = { id };
+      try {
+        const list = sessions?.list?.getSnapshot?.();
+        if (list?.byId?.[id]) entry = list.byId[id];
+      } catch (_) { /* se intenta abrir como chat raíz */ }
+      return openActivitySession(entry, sessions, uiWorkspace);
+    }
+
     function activityStatus(row, current) {
       if (row?.running === true || row?.activity === "running") return { state: "running", label: "En curso" };
       if (current?.id === row?.id && (current.kind === "queued" || current.kind === "waiting")) return { state: "pending", label: "Pendiente" };
@@ -14226,14 +17079,24 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         cause = `El turno falló${code}: ${message}`;
       } else if (reason.kind === "aborted") {
         const cancellation = reason.reason;
-        const causes = { user: "solicitud de la persona", parent: "cancelación del agente padre", disposed: "cierre del agente", legacy: "causa no registrada en el historial importado" };
-        cause = `El turno fue cancelado (${cancellation?.kind === "hook" ? `hook: ${activityError(cancellation.reason)}` : causes[cancellation?.kind] || "causa no registrada"}).`;
+        const causes = { user: "Lo detuviste tú.", parent: "Lo detuvo el agente que lo lanzó.", disposed: "El agente se cerró antes de terminar.", legacy: "El historial importado no registra el motivo." };
+        cause = cancellation?.kind === "hook" ? `Lo detuvo un hook: ${activityError(cancellation.reason)}` : causes[cancellation?.kind] || "El registro no informa el motivo.";
       } else if (reason.kind === "max-tokens") cause = "El turno alcanzó el límite de tokens de salida; no se confirma que la tarea se haya completado.";
       else if (reason.kind === "blocked") cause = "El turno terminó bloqueado.";
       else if (reason.kind === "interrupted") cause = "El historial registra un turno interrumpido; no se confirma que la tarea se haya completado.";
       else if (reason.kind !== "completed") cause = `Cierre de turno no reconocido (${reason.kind}); no se confirma que la tarea se haya completado.`;
-      return { status, reason, assistantMessages, cause, isError: status !== "completed" };
+      // Detener un turno a mano no es una falla: se dice, sin alarma.
+      const stoppedByUser = reason.kind === "aborted" && reason.reason?.kind === "user";
+      return { status, reason, assistantMessages, cause, isError: status !== "completed" && !stoppedByUser, stoppedByUser };
     }
+
+    const TURN_END_LABELS = {
+      "empty-response": "CLDESH cerró el turno sin respuesta confirmada",
+      aborted: "Turno detenido",
+      interrupted: "Turno interrumpido",
+      blocked: "Turno bloqueado",
+      "max-tokens": "Respuesta cortada por el límite de salida",
+    };
 
     function activityText(blocks, includeNotes = false) {
       if (!Array.isArray(blocks)) return "";
@@ -14252,7 +17115,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
 
     function activityToolLabel(call) {
       const name = typeof call?.name === "string" ? call.name : "";
-      if (name !== "job_output" && name !== "monitor_output") return name || "una herramienta";
+      if (name !== "job_output" && name !== "monitor_output") return toolDisplayName(name) || "una herramienta";
       const args = activityToolArgs(call);
       const description = [args.description, args.title, args.job_id].find((value) => typeof value === "string" && value.trim());
       return (name === "monitor_output" ? "salida del monitor" : "salida del trabajo") + (description ? " · " + description.trim().slice(0, 100) : "");
@@ -14277,14 +17140,14 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return "Origen sin identificar";
     }
 
-    function activityModel(row, session, chat, connection, pending, readError) {
-      try { return projectActivityModel(row, session, chat, connection, pending, readError); }
+    function activityModel(row, session, chat, connection, pending, readError, withSteps) {
+      try { return projectActivityModel(row, session, chat, connection, pending, readError, withSteps); }
       catch (error) {
         return { id: typeof row?.id === "string" ? row.id : undefined, running: row?.running === true, kind: "error", label: "No se pudo leer la actividad de CLDESH", detail: activityError(error), historyError: activityError(error), queue: [], steps: [], origin: "Origen sin identificar", loading: false, hasMore: false };
       }
     }
 
-    function projectActivityModel(row, session, chat, connection, pending, readError) {
+    function projectActivityModel(row, session, chat, connection, pending, readError, withSteps = true) {
       const order = Array.isArray(chat?.order) ? chat.order : [];
       const nodes = order.slice(-60).map((key) => chat.nodes?.get?.(key)).filter(Boolean);
       const legacy = chat?.legacy;
@@ -14318,10 +17181,11 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       else if (running) { kind = "running"; label = "CLDESH está procesando el turno"; detail = "Todavía no hay nueva salida visible en este paso."; }
       else if (queue.length || session?.awaitingFirstTurn) { kind = "queued"; label = "Mensaje recibido; turno aún sin iniciar"; detail = queue.length ? queue.length + (queue.length === 1 ? " mensaje pendiente en CLDESH." : " mensajes pendientes en CLDESH.") : "CLDESH todavía no registró el inicio del turno."; }
       else if (session?.promptError) { kind = "error"; label = "CLDESH terminó con un error"; detail = activityError(session.promptError.error || "Error al enviar o detener el turno."); }
-      else if (!running && nativeTurn?.isError) { kind = "error"; label = nativeTurn.status === "empty-response" ? "CLDESH cerró el turno sin respuesta confirmada" : "CLDESH terminó con un error"; detail = nativeTurn.cause; }
+      else if (!running && nativeTurn?.isError) { kind = "error"; label = TURN_END_LABELS[nativeTurn.status] || "CLDESH terminó con un error"; detail = nativeTurn.cause; }
+      else if (!running && nativeTurn?.stoppedByUser) { label = TURN_END_LABELS.aborted; detail = nativeTurn.cause; }
       else if (session?.lastAgentError && !nativeTurn) { kind = "error"; label = "CLDESH terminó con un error"; detail = activityError(session.lastAgentError); }
       const steps = [];
-      for (const node of nodes.slice(-60)) {
+      if (withSteps) for (const node of nodes.slice(-60)) {
         const data = node.data || {};
         if (node.kind === "assistant-step") {
           const text = activityText(data.blocks);
@@ -14334,7 +17198,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             const toolName = root.call?.name || root.name;
             const outputLookup = toolName === "job_output" || toolName === "monitor_output";
             const outputSubject = toolName === "monitor_output" ? "del monitor" : "del trabajo";
-            const stepLabel = root.kind === "tool-result" ? (outputLookup ? (root.isError ? "Error al consultar la salida " + outputSubject : "Resultado " + outputSubject) : (root.isError ? "Error en " : "Resultado de ") + (toolName || root.callId)) : outputLookup ? "Consulta de salida " + outputSubject : "Llamada a " + root.name;
+            const stepLabel = root.kind === "tool-result" ? (outputLookup ? (root.isError ? "Error al consultar la salida " + outputSubject : "Resultado " + outputSubject) : (root.isError ? "Error en " : "Resultado de ") + (toolName ? toolDisplayName(toolName) : root.callId)) : outputLookup ? "Consulta de salida " + outputSubject : "Llamada a " + toolDisplayName(root.name);
             steps.push({ key: node.key, label: stepLabel, text: activityText(root.content) || (root.kind === "tool-result" ? "Resultado recibido." : outputLookup ? "Esperando la salida solicitada; el estado del trabajo se muestra en Tareas." : "Esperando el resultado de la herramienta."), time: root.time });
           }
         } else if (node.kind === "turn-error" || node.kind === "turn-max-tokens") {
@@ -14343,9 +17207,9 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           steps.push({ key: node.key, label: "Mensaje recibido en CLDESH", text: activityText(data.content), time: data.time });
         }
       }
-      if (partialText && !steps.some((item) => item.text === partialText)) steps.push({ key: "partial", label: "Respuesta en curso", text: partialText });
-      if (publicNotes && !steps.some((item) => item.text === publicNotes)) steps.push({ key: "partial-note", label: "Nota publicada en curso", text: publicNotes });
-      const latest = [...steps].reverse().find((item) => item.label !== "Mensaje recibido en CLDESH" && item.label !== "Error del turno" && item.label !== "Límite de salida alcanzado" && !item.label.startsWith("Llamada a ") && !item.label.startsWith("Consulta de salida "));
+      if (withSteps && partialText && !steps.some((item) => item.text === partialText)) steps.push({ key: "partial", label: "Respuesta en curso", text: partialText });
+      if (withSteps && publicNotes && !steps.some((item) => item.text === publicNotes)) steps.push({ key: "partial-note", label: "Nota publicada en curso", text: publicNotes });
+      const latest = withSteps ? [...steps].reverse().find((item) => item.label !== "Mensaje recibido en CLDESH" && item.label !== "Error del turno" && item.label !== "Límite de salida alcanzado" && !item.label.startsWith("Llamada a ") && !item.label.startsWith("Consulta de salida ")) : undefined;
       const latestInbound = [...nodes].reverse().find((node) => node?.kind === "user" || node?.kind === "steering");
       const externalSource = externalAgentName(latestInbound?.data?.source?.rpcId);
       const modelPart = (selection) => selection && [selection.provider, selection.model].filter((value) => typeof value === "string" && value.trim()).map((value) => value.trim().slice(0, 180)).join(" / ");
@@ -14378,8 +17242,18 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       let selectedDisposers = [];
       let pendingFeed = deps.pending;
       let unsubscribePending;
+      // El panel cerrado no muestra los pasos: armarlos en cada delta de streaming era trabajo perdido.
+      let withSteps = true;
+      let chatTimer = null;
+      let lastChatPublish = 0;
+      const ACTIVITY_CHAT_THROTTLE_MS = 120;
       const read = (source) => source?.getSnapshot?.();
-      const publish = () => {
+      const cancelChatTimer = () => {
+        if (chatTimer !== null && typeof clearTimeout === "function") clearTimeout(chatTimer);
+        chatTimer = null;
+      };
+      const publishNow = () => {
+        cancelChatTimer();
         if (stopped) return;
         let list;
         let listError;
@@ -14397,22 +17271,37 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
               try {
                 session = deps.sessions.binding(next)?.session;
                 chat = deps.uiConversation.binding(next)?.target("chat");
-                if (session?.subscribe) selectedDisposers.push(session.subscribe(publish));
-                if (chat?.subscribe) selectedDisposers.push(chat.subscribe(publish));
+                if (session?.subscribe) selectedDisposers.push(session.subscribe(publishNow));
+                if (chat?.subscribe) selectedDisposers.push(chat.subscribe(publishChat));
               } catch (error) { sessionError = activityError(error); }
             }
           }
           const pending = read(pendingFeed)?.get?.(sessionId);
-          current = activityModel(activityRow(list, sessionId), read(session), read(chat), connection, pending, sessionError);
+          current = activityModel(activityRow(list, sessionId), read(session), read(chat), connection, pending, sessionError, withSteps);
         } catch (error) { current = activityModel(activityRow(list, sessionId), undefined, undefined, connection, undefined, activityError(error)); }
         store.set({ list, current, listError });
       };
-      for (const source of [deps.sessions?.list, deps.connection?.state]) if (source?.subscribe) subscriptions.push(source.subscribe(publish));
-      unsubscribePending = pendingFeed?.subscribe?.(publish);
-      publish();
+      const publishChat = () => {
+        if (stopped) return;
+        if (typeof setTimeout !== "function" || typeof clearTimeout !== "function") { publishNow(); return; }
+        const now = Date.now();
+        const elapsed = lastChatPublish === 0 ? ACTIVITY_CHAT_THROTTLE_MS : now - lastChatPublish;
+        if (elapsed >= ACTIVITY_CHAT_THROTTLE_MS) { lastChatPublish = now; publishNow(); return; }
+        if (chatTimer === null) {
+          chatTimer = setTimeout(() => {
+            chatTimer = null;
+            lastChatPublish = Date.now();
+            publishNow();
+          }, ACTIVITY_CHAT_THROTTLE_MS - elapsed);
+        }
+      };
+      for (const source of [deps.sessions?.list, deps.connection?.state]) if (source?.subscribe) subscriptions.push(source.subscribe(publishNow));
+      unsubscribePending = pendingFeed?.subscribe?.(publishNow);
+      publishNow();
       return { getSnapshot: store.getSnapshot, subscribe: store.subscribe,
-        observePending(source) { if (stopped || source === pendingFeed) return; unsubscribePending?.(); pendingFeed = source; unsubscribePending = source?.subscribe?.(publish); publish(); },
-        dispose() { stopped = true; unsubscribePending?.(); for (const dispose of [...selectedDisposers, ...subscriptions]) dispose?.(); } };
+        observePending(source) { if (stopped || source === pendingFeed) return; unsubscribePending?.(); pendingFeed = source; unsubscribePending = source?.subscribe?.(publishNow); publishNow(); },
+        setDetail(next) { if (stopped || Boolean(next) === withSteps) return; withSteps = Boolean(next); publishNow(); },
+        dispose() { stopped = true; cancelChatTimer(); unsubscribePending?.(); for (const dispose of [...selectedDisposers, ...subscriptions]) dispose?.(); } };
     }
 
     function makeActivityButton(monitor, open) {
@@ -14501,13 +17390,14 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         React.useEffect(() => {
           if (!visible.open || typeof document === "undefined") return;
           const before = document.activeElement;
+          const panelEl = panel.current;
           // Mismo criterio que la ayuda: el foco arranca en el botón de cerrar y el anillo de foco se
           // queda en los controles, no alrededor del diálogo entero.
-          const closeButton = panel.current && panel.current.querySelector ? panel.current.querySelector("[data-dsh-dialog-close]") : null;
-          const start = closeButton || panel.current;
+          const closeButton = panelEl && panelEl.querySelector ? panelEl.querySelector("[data-dsh-dialog-close]") : null;
+          const start = closeButton || panelEl;
           start?.focus?.();
           const escape = (event) => {
-            if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); }
+            if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); return; }
             if (event.key === "Tab") {
               const elements = Array.from(panel.current?.querySelectorAll?.('button, input, summary, [tabindex="0"]') || []).filter((item) => !item.disabled && (!item.getClientRects || item.getClientRects().length > 0));
               if (elements?.length && ((event.shiftKey && (document.activeElement === elements[0] || document.activeElement === panel.current)) || (!event.shiftKey && document.activeElement === elements[elements.length - 1]))) {
@@ -14518,14 +17408,14 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           document.addEventListener("keydown", escape, true);
           return () => {
             document.removeEventListener("keydown", escape, true);
-            if (before && before.isConnected !== false) before?.focus?.();
+            if (before && before.isConnected !== false && dialogCanReturnFocus(document.activeElement, panelEl, document.body)) before?.focus?.();
           };
         }, [visible.open]);
         if (!visible.open) return null;
         const allRows = activitySessions(state.list);
         const rows = query ? activitySessions(state.list, query) : allRows;
         const count = activityRunningCount(state.list);
-        const listStatus = state.listError || state.list?.phase === "error" ? "No se pudo confirmar la lista actual de chats." : !state.list || state.list.phase === "pending" ? "Consultando la lista de chats." : (state.current.kind === "disconnected" ? "Última observación: " : "") + count + (count === 1 ? " chat en curso." : " chats en curso.");
+        const listStatus = state.listError || state.list?.phase === "error" ? "No se pudo confirmar la lista actual de chats." : !state.list || state.list.phase === "pending" ? "Consultando la lista de chats." : (state.current.kind === "disconnected" ? "Última observación: " : "") + (count === 0 ? "Ningún chat en curso." : count + (count === 1 ? " chat en curso." : " chats en curso."));
         const current = state.current;
         const row = allRows.find((entry) => entry.id === current?.id);
         const open = (entry) => {
@@ -14590,6 +17480,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     function installJobChipCount(documentRef = typeof document === "undefined" ? undefined : document) {
       if (!documentRef?.body || typeof MutationObserver !== "function") return () => {};
       let disposed = false;
+      let scheduled = false;
       const mark = () => {
         if (disposed || !documentRef.querySelectorAll) return;
         for (const button of documentRef.querySelectorAll('button[aria-label*="en segundo plano"]')) {
@@ -14599,7 +17490,14 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           if (button.getAttribute("data-claude-job-count") !== match[1]) button.setAttribute("data-claude-job-count", match[1]);
         }
       };
-      const observer = new MutationObserver((records) => { if (!mutationsOutside(records, QUIET_SCOPE)) return; if (typeof queueMicrotask === "function") queueMicrotask(mark); else mark(); });
+      const schedule = () => {
+        if (scheduled || disposed) return;
+        scheduled = true;
+        const run = () => { scheduled = false; mark(); };
+        if (typeof queueMicrotask === "function") queueMicrotask(run);
+        else run();
+      };
+      const observer = new MutationObserver((records) => { if (!mutationsOutside(records, QUIET_SCOPE)) return; schedule(); });
       observer.observe(documentRef.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label"] });
       mark();
       return () => { disposed = true; observer.disconnect(); };
@@ -14615,6 +17513,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     function installPresetLabels(documentRef = typeof document === "undefined" ? undefined : document, names = PRESET_DISPLAY_NAMES) {
       if (!documentRef?.body || typeof MutationObserver !== "function" || typeof documentRef.createTreeWalker !== "function") return () => {};
       let disposed = false;
+      let scheduled = false;
       const touched = new Map();
       const mark = () => {
         if (disposed || !documentRef.querySelectorAll) return;
@@ -14635,10 +17534,102 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           }
         }
       };
-      const observer = new MutationObserver((records) => { if (!mutationsOutside(records, QUIET_SCOPE)) return; if (typeof queueMicrotask === "function") queueMicrotask(mark); else mark(); });
+      const schedule = () => {
+        if (scheduled || disposed) return;
+        scheduled = true;
+        const run = () => { scheduled = false; mark(); };
+        if (typeof queueMicrotask === "function") queueMicrotask(run);
+        else run();
+      };
+      const inPresetScope = (target) => {
+        const el = target && (target.nodeType === 1 ? target : target.parentElement);
+        return !!(el && typeof el.closest === "function" && el.closest(PRESET_LABEL_SCOPES));
+      };
+      const observer = new MutationObserver((records) => {
+        if (!mutationsOutside(records, QUIET_SCOPE)) return;
+        // El texto que corre por el streaming fuera de los selectores de preset no cambia una etiqueta:
+        // no hace falta recorrer con TreeWalker en cada carácter.
+        if (records && typeof records.length === "number" && records.length > 0) {
+          const matters = records.some((record) => record && (record.type !== "characterData" || inPresetScope(record.target)));
+          if (!matters) return;
+        }
+        schedule();
+      });
       observer.observe(documentRef.body, { childList: true, subtree: true, characterData: true });
       mark();
       return () => { disposed = true; observer.disconnect(); };
+    }
+
+    /** Los rótulos se recrean en cada montaje de sesión; si se acumulan los desconectados, el heap crece en cada cambio. */
+    function pruneDisconnectedLabels(labels) {
+      for (const label of labels) if (label && label.isConnected === false) labels.delete(label);
+      return labels.size;
+    }
+
+    /** El host restaura el scroll a media sesión midiendo `getBoundingClientRect` una sola vez. Con las
+     *  filas lejanas estimadas esa medida queda corta; al volver a una sesión dejada a mitad se apaga
+     *  el render diferido el tiempo de la restauración y después se reactiva, cuando cada fila ya
+     *  recordó su alto real. Las salidas desde el fondo no lo necesitan y conservan la ganancia. */
+    function installDeferredRenderGuard(sessions, documentRef = typeof document === "undefined" ? undefined : document, schedule = setTimeout, cancel = clearTimeout) {
+      const sessionList = sessions?.list;
+      const root = documentRef?.documentElement;
+      if (!sessionList?.getSnapshot || !sessionList?.subscribe || !root?.setAttribute || typeof documentRef?.querySelector !== "function") return () => {};
+      const HOLD = "data-cldesh-defer-hold";
+      const midScroll = new Set();
+      let previous;
+      let timer = null;
+      const release = () => {
+        if (timer !== null) { cancel(timer); timer = null; }
+        root.removeAttribute(HOLD);
+      };
+      const update = () => {
+        const next = currentSessionFrom(sessions, sessionList.getSnapshot());
+        if (next === previous) return;
+        // Al avisar la lista, el scroller compartido ya se reinició para la sesión nueva. La marca
+        // de la sesión que sale se conserva de su último evento de scroll.
+        if (timer !== null) { cancel(timer); timer = null; }
+        if (next !== undefined && midScroll.has(next) && root.hasAttribute(HOLD)) {
+          // La marca ya la puso la captura del clic; aquí solo se prorroga hasta después de restaurar.
+          timer = schedule(() => { timer = null; root.removeAttribute(HOLD); }, 600);
+        } else if (next === undefined || !midScroll.has(next)) root.removeAttribute(HOLD);
+        previous = next;
+      };
+      const onScroll = (event) => {
+        const scroller = event?.target;
+        if (previous === undefined || typeof scroller?.hasAttribute !== "function" || !scroller.hasAttribute("data-conversation-scroll")) return;
+        const top = Number(scroller.scrollTop) || 0;
+        const height = Number(scroller.clientHeight) || 0;
+        const full = Number(scroller.scrollHeight) || 0;
+        if (full - height - top <= 2) midScroll.delete(previous);
+        else midScroll.add(previous);
+      };
+      const holdBefore = (event) => {
+        if (event?.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+        const target = event?.target;
+        const element = target && typeof target.closest === "function" ? target : target?.parentElement;
+        const row = element?.closest?.('[data-row-key^="session:"]');
+        const key = row?.getAttribute?.("data-row-key") || "";
+        if (!key.startsWith("session:") || !midScroll.has(key.slice(8))) return;
+        // La lista avisa tarde: cuando el subscritor corre, React ya puede haber montado la sesión
+        // nueva. Esta marca se pone en captura del clic, antes de que el host mida para restaurar.
+        if (timer !== null) cancel(timer);
+        root.setAttribute(HOLD, "");
+        timer = schedule(() => { timer = null; root.removeAttribute(HOLD); }, 600);
+      };
+      update();
+      const unsubscribe = sessionList.subscribe(update);
+      const listening = typeof documentRef.addEventListener === "function";
+      if (listening) {
+        documentRef.addEventListener("scroll", onScroll, true);
+        for (const type of ["pointerdown", "click", "keydown"]) documentRef.addEventListener(type, holdBefore, true);
+      }
+      return () => {
+        unsubscribe?.(); release();
+        if (listening && typeof documentRef.removeEventListener === "function") {
+          documentRef.removeEventListener("scroll", onScroll, true);
+          for (const type of ["pointerdown", "click", "keydown"]) documentRef.removeEventListener(type, holdBefore, true);
+        }
+      };
     }
 
     /** Read source identity from the public per-session Chat snapshot; native renderers stay untouched. */
@@ -14646,11 +17637,14 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       const sessionList = sessions?.list;
       if (!uiConversation || typeof uiConversation.binding !== "function" || !sessionList?.getSnapshot || !documentRef?.body || typeof MutationObserver !== "function") return () => {};
       const ownedLabels = new Set();
+      const pendingRows = new Set();
+      const ROW_SCOPE = "[data-chat-flow-kind][data-chat-flow-key]";
       let disposed = false;
       let activeSessionId;
       let activeChat;
       let unsubscribeChat;
-      let scheduleMark;
+      let markQueued = false;
+      let wholePending = false;
       const syncChat = () => {
         const nextSessionId = currentSessionFrom(sessions, sessionList.getSnapshot());
         if (nextSessionId === activeSessionId) return;
@@ -14660,24 +17654,21 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         if (nextSessionId !== undefined) {
           try {
             activeChat = uiConversation.binding(nextSessionId).target("chat");
-            unsubscribeChat = activeChat?.subscribe?.(scheduleMark);
+            unsubscribeChat = activeChat?.subscribe?.(() => scheduleMark());
           } catch (_) { activeChat = undefined; unsubscribeChat = undefined; }
         }
+        pendingRows.clear();
       };
-      const mark = (root) => {
-        if (disposed || !root || root.nodeType !== 1) return;
-        syncChat();
+      const markRows = (rows) => {
+        if (disposed) return;
         const chatSnapshot = activeChat?.getSnapshot?.();
-        const rows = [];
-        if (root.matches?.("[data-chat-flow-kind][data-chat-flow-key]")) rows.push(root);
-        rows.push(...(root.querySelectorAll?.("[data-chat-flow-kind][data-chat-flow-key]") ?? []));
         for (const row of rows) {
           const kind = row.getAttribute("data-chat-flow-kind");
           if (kind !== "user" && kind !== "steering" && kind !== "assistant-step") continue;
           const key = row.getAttribute("data-chat-flow-key");
           const projectedNode = chatSnapshot?.nodes?.get?.(key);
           // Sin el nodo proyectado todavía no se sabe de dónde vino: mejor sin etiqueta que «sin identificar».
-          if (!projectedNode && kind !== "assistant-step") continue;
+          if (!projectedNode && kind !== "assistant-step") { pendingRows.add(row); continue; }
           const source = projectedNode?.data?.source;
           const attribution = externalAgentName(source?.rpcId);
           const interfaceMessage = !attribution && source?.kind === "user" && typeof source.clientTimeZone === "string" && source.clientTimeZone.trim().length > 0;
@@ -14685,7 +17676,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           const externalName = attribution && [...new Set([attribution.app || attribution.client, attribution.agent].filter(Boolean))].join(" · ");
           const externalModel = attribution?.model ? [attribution.provider, attribution.model].filter(Boolean).join(" / ") : "";
           const labelText = attribution ? `Agente externo · ${externalName || "identidad sin informar"}${attribution.mode === "context" ? " · contexto" : ""}${externalModel ? ` · modelo declarado ${externalModel}` : ""}` : interfaceMessage ? "Tú · web" : kind === "assistant-step" ? "CLDESH" : kind === "user" || kind === "steering" ? "Origen sin identificar" : undefined;
-          if (!labelText) continue;
+          if (!labelText) { pendingRows.delete(row); continue; }
           let label = row.querySelector("[data-dsh-message-origin]");
           if (!label) {
             label = documentRef.createElement("div");
@@ -14695,34 +17686,74 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           }
           label.setAttribute("data-dsh-origin-kind", originKind);
           if (label.textContent !== labelText) label.textContent = labelText;
+          pendingRows.delete(row);
         }
+        pruneDisconnectedLabels(ownedLabels);
       };
-      let markQueued = false;
-      scheduleMark = () => {
-        if (disposed || markQueued) return;
+      const mark = (root) => {
+        if (disposed || !root || root.nodeType !== 1) return;
+        const rows = [];
+        if (root.matches?.(ROW_SCOPE)) rows.push(root);
+        rows.push(...(root.querySelectorAll?.(ROW_SCOPE) ?? []));
+        markRows(rows);
+      };
+      function scheduleMark(whole = false) {
+        if (disposed) return;
+        if (whole) wholePending = true;
+        else if (!wholePending && pendingRows.size === 0) return;
+        if (markQueued) return;
         markQueued = true;
         const defer = typeof queueMicrotask === "function" ? queueMicrotask : (callback) => Promise.resolve().then(callback);
-        defer(() => { markQueued = false; if (!disposed) mark(documentRef.body); });
-      };
+        defer(() => {
+          markQueued = false;
+          if (disposed) return;
+          const whole = wholePending;
+          wholePending = false;
+          const rows = whole ? null : [...pendingRows];
+          pendingRows.clear();
+          if (whole) { syncChat(); mark(documentRef.body); }
+          else for (const row of rows) if (row.isConnected !== false) mark(row);
+        });
+      }
       syncChat();
       mark(documentRef.body);
       const observer = new MutationObserver((records) => {
-        if (records.some(labelRecordMatters)) scheduleMark();
+        let whole = false;
+        const rows = [];
+        for (const record of records) {
+          if (!labelRecordMatters(record)) continue;
+          const target = record.target;
+          const targetEl = target && target.nodeType === 1 ? target : target && target.parentElement;
+          const direct = targetEl?.closest?.(ROW_SCOPE);
+          let found = Boolean(direct);
+          if (direct) rows.push(direct);
+          for (const node of Array.from(record.addedNodes ?? [])) {
+            if (!node || node.nodeType !== 1) continue;
+            if (node.matches?.(ROW_SCOPE)) { rows.push(node); found = true; }
+            for (const row of Array.from(node.querySelectorAll?.(ROW_SCOPE) ?? [])) { rows.push(row); found = true; }
+          }
+          if (!found && targetEl?.closest?.("[data-chat-flow]")) whole = true;
+        }
+        if (whole) scheduleMark(true);
+        else if (rows.length) {
+          for (const row of rows) pendingRows.add(row);
+          scheduleMark();
+        }
       });
       observer.observe(documentRef.body, { subtree: true, childList: true });
-      const unsubscribeSession = sessionList.subscribe?.(() => { syncChat(); scheduleMark(); });
+      const unsubscribeSession = sessionList.subscribe?.(() => { syncChat(); scheduleMark(true); });
       return () => {
         disposed = true;
+        pendingRows.clear();
+        wholePending = false;
         unsubscribeChat?.(); unsubscribeSession?.(); observer.disconnect();
         for (const label of ownedLabels) label.remove?.();
         ownedLabels.clear();
       };
     }
 
-    // «Mostrar en el Explorador» de las tarjetas de archivos: el pedido del host (POST
-    // /api/present.open?…&action=reveal) va a /api/dsh-reveal (lib/reveal.js), que en Windows sí
-    // selecciona el archivo con acentos en la ruta y trae la ventana al frente. Si esa ruta no está
-    // (servidor sin reiniciar), sigue el pedido original.
+    // El reveal del host (`/api/present.open?…&action=reveal`) se desvía a /api/dsh-reveal (lib/reveal.js);
+    // si la ruta no está (servidor sin reiniciar) sigue el original.
     const PRESENT_OPEN = "/api/present.open";
     const DSH_REVEAL = "/api/dsh-reveal";
     function revealRedirectUrl(input, init) {
@@ -14777,7 +17808,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       if (days < 30) return "hace " + days + " días";
       const months = Math.floor(days / 30);
       if (months < 12) return "hace " + months + (months === 1 ? " mes" : " meses");
-      const years = Math.floor(days / 365);
+      const years = Math.max(1, Math.floor(days / 365));
       return "hace " + years + (years === 1 ? " año" : " años");
     }
 
@@ -14813,51 +17844,15 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return null;
     }
 
-    const STORAGE_CSS = `
-[data-dsh-storage-overlay]{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
-[data-dsh-storage]{width:min(760px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;border-radius:var(--cldesh-radius-lg,12px);background:var(--dsw-alias-bg-primary,#fff);color:var(--dsw-alias-label-primary,#1f1f1f);border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25));box-shadow:0 18px 60px rgba(0,0,0,.25);font-size:13px;overflow:hidden}
-[data-dsh-storage] *{box-sizing:border-box}
-[data-dsh-storage-head]{display:flex;align-items:center;gap:8px;padding:14px 16px 6px}
-[data-dsh-storage-head] h2{margin:0;font-size:15px;font-weight:600;flex:1}
-[data-dsh-storage] button{font:inherit;color:inherit;cursor:pointer}
-[data-dsh-storage] button:focus-visible,[data-dsh-storage] select:focus-visible,[data-dsh-storage] input:focus-visible{outline:2px solid var(--cldesh-focus,#b54f2f);outline-offset:2px}
-[data-dsh-storage-close]{all:unset;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--cldesh-radius-sm,6px);cursor:pointer;font-size:16px}
-[data-dsh-storage-close]:hover{background:var(--dsw-alias-bg-secondary,rgba(127,127,127,.12))}
-[data-dsh-storage-summary]{padding:0 16px 8px;color:var(--dsw-alias-label-secondary,#666)}
-[data-dsh-storage-tabs]{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}
-[data-dsh-storage-tabs] button{all:unset;padding:8px 10px;border-bottom:2px solid transparent;cursor:pointer;color:var(--dsw-alias-label-secondary,#666)}
-[data-dsh-storage-tabs] button[aria-selected="true"]{color:var(--dsw-alias-label-primary,#1f1f1f);border-bottom-color:var(--cldesh-focus,#b54f2f)}
-[data-dsh-storage-tabs] button:disabled{opacity:.45;cursor:not-allowed}
-[data-dsh-storage-tools]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px}
-[data-dsh-storage-tools] select{font:inherit;padding:4px 8px;border-radius:var(--cldesh-radius-sm,6px);border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.3));background:transparent;color:inherit}
-[data-dsh-storage-tools] input[type="search"]{font:inherit;padding:5px 10px;border-radius:var(--cldesh-radius-sm,6px);border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.3));background:transparent;color:inherit;flex:1 1 180px;min-width:0}
-[data-dsh-storage-tools] button,[data-dsh-storage-foot] button,[data-dsh-storage-empty] button{padding:5px 10px;border-radius:var(--cldesh-radius-sm,6px);border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.3));background:transparent}
-[data-dsh-storage-tools] button:hover,[data-dsh-storage-foot] button:hover:not(:disabled),[data-dsh-storage-empty] button:hover{background:var(--dsw-alias-bg-secondary,rgba(127,127,127,.12))}
-[data-dsh-storage-list]{flex:1;min-height:120px;overflow:auto;padding:0 8px;margin:0;list-style:none}
-[data-dsh-storage-list] li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:var(--cldesh-radius-md,8px)}
-[data-dsh-storage-list] li:hover{background:var(--dsw-alias-bg-secondary,rgba(127,127,127,.08))}
-[data-dsh-storage-list] label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
-[data-dsh-storage-list] li[data-blocked] label{cursor:default;opacity:.6}
-[data-dsh-storage-name]{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-dsh-storage-meta]{display:block;font-size:11.5px;color:var(--dsw-alias-label-secondary,#666);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-dsh-storage-text]{flex:1;min-width:0}
-[data-dsh-storage-size]{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dsw-alias-label-secondary,#666)}
-[data-dsh-storage-badge]{font-size:11px;padding:1px 6px;border-radius:var(--cldesh-radius-pill,999px);background:var(--dsw-alias-bg-secondary,rgba(127,127,127,.14));white-space:nowrap}
-[data-dsh-storage-empty]{padding:24px 16px;color:var(--dsw-alias-label-secondary,#666);text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
-[data-dsh-storage-foot]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}
-[data-dsh-storage-foot] [data-dsh-storage-picked]{flex:1;min-width:140px;color:var(--dsw-alias-label-secondary,#666)}
-[data-dsh-storage-foot] button[data-primary]{background:var(--dsw-alias-label-primary,#1f1f1f);color:var(--dsw-alias-bg-primary,#fff);border-color:transparent}
-[data-dsh-storage-foot] button[data-danger]{color:var(--dsw-alias-label-danger,#c62828);border-color:currentColor}
-[data-dsh-storage-foot] button[data-danger][data-armed]{background:var(--dsw-alias-label-danger,#c62828);color:#fff}
-[data-dsh-storage-foot] button:disabled{opacity:.45;cursor:default}
-[data-dsh-storage-status]{padding:0 16px 10px;color:var(--dsw-alias-label-secondary,#666);white-space:pre-line}
-[data-dsh-storage-status][data-tone="error"]{color:var(--dsw-alias-label-danger,#c62828)}
-@media (pointer:coarse),(max-width:760px){[data-dsh-storage-close],[data-dsh-storage-tabs] button,[data-dsh-storage-tools] button,[data-dsh-storage-tools] select,[data-dsh-storage-tools] input,[data-dsh-storage-foot] button,[data-dsh-storage-empty] button{min-height:44px;min-width:44px}}
-@media (max-width:560px){[data-dsh-storage-overlay]{padding:0;align-items:stretch}[data-dsh-storage]{max-height:none;height:100%;border-radius:0}}
-`;
-
     function createStorageDialog({ document: doc, fetchImpl, now = () => Date.now() }) {
       let root = null;
+      let tabListEl = null;
+      let panelEl = null;
+      let searchInputEl = null;
+      let searchWrapEl = null;
+      let summaryEl = null;
+      let composing = false;
+      let pendingUpdate = false;
       const view = { tab: "chats", data: null, error: null, picked: new Set(), pickedTrash: new Set(), olderThanDays: 0, sort: "size", query: "", busy: false, status: null, armed: false, armedDelete: false, current: null };
       const el = (tag, attrs, ...kids) => {
         const node = doc.createElement(tag);
@@ -14910,8 +17905,15 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       let previousFocus = null;
       const close = () => {
         if (!root) return;
+        composing = false;
+        pendingUpdate = false;
         root.remove();
         root = null;
+        tabListEl = null;
+        panelEl = null;
+        searchInputEl = null;
+        searchWrapEl = null;
+        summaryEl = null;
         doc.removeEventListener("keydown", onKey, true);
         if (previousFocus && previousFocus.isConnected !== false && typeof previousFocus.focus === "function") {
           try { previousFocus.focus({ preventScroll: true }); } catch (_) { previousFocus.focus(); }
@@ -14923,12 +17925,127 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation?.(); close(); return; }
         if (event.key === "Tab") {
           const dialog = root.firstChild;
-          const items = Array.from(dialog?.querySelectorAll?.('button,input,select,a[href],[tabindex="0"]') || []).filter((item) => !item.disabled);
+          const items = Array.from(dialog?.querySelectorAll?.('button,input,select,a[href],[tabindex="0"]') || []).filter((item) => !item.disabled && (typeof item.tabIndex !== "number" || item.tabIndex >= 0));
           if (!items.length) return;
           const first = items[0], last = items[items.length - 1];
-          if (event.shiftKey && (doc.activeElement === first || doc.activeElement === dialog)) { event.preventDefault(); last.focus(); }
-          else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus(); }
+          const active = doc.activeElement;
+          const outside = dialog && typeof dialog.contains === "function" ? !dialog.contains(active) : false;
+          if (event.shiftKey && (active === first || active === dialog || outside)) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && (active === last || outside)) { event.preventDefault(); first.focus(); }
         }
+      };
+
+      const switchTab = (next, { focusTab = false } = {}) => {
+        composing = false;
+        pendingUpdate = false;
+        view.tab = next;
+        view.armed = false;
+        view.armedDelete = false;
+        render();
+        if (focusTab && tabListEl && tabListEl.querySelector) {
+          const btn = tabListEl.querySelector('[data-key="tab:' + next + '"]');
+          if (btn && btn.focus) btn.focus();
+        }
+      };
+
+      const restoreInputCaret = (input, start, end) => {
+        if (!input || typeof input.setSelectionRange !== "function" || typeof start !== "number") return;
+        try { input.setSelectionRange(start, typeof end === "number" ? end : start); } catch (_) { /* input no seleccionable */ }
+      };
+
+      const focusSearch = () => {
+        if (searchInputEl && typeof searchInputEl.focus === "function") searchInputEl.focus();
+      };
+
+      const syncTabs = () => {
+        if (!tabListEl) return;
+        const data = view.data;
+        const labels = {
+          chats: "Chats",
+          trash: "Papelera" + (data && data.totals.trash ? " (" + data.totals.trash + ")" : ""),
+          home: "Carpeta de CLDESH",
+        };
+        for (const id of ["chats", "trash", "home"]) {
+          const btn = tabListEl.querySelector && tabListEl.querySelector('[data-key="tab:' + id + '"]');
+          if (!btn) continue;
+          const active = view.tab === id;
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+          btn.setAttribute("tabindex", active ? "0" : "-1");
+          btn.tabIndex = active ? 0 : -1;
+          btn.disabled = Boolean(view.busy);
+          btn.textContent = labels[id];
+        }
+      };
+
+      const syncSearchInput = () => {
+        if (!searchInputEl) return;
+        const isChats = view.tab === "chats";
+        searchInputEl.setAttribute("data-key", isChats ? "search" : "search-trash");
+        searchInputEl.setAttribute("placeholder", isChats ? "Buscar por título, carpeta o id…" : "Buscar en la papelera…");
+        searchInputEl.setAttribute("aria-label", isChats ? "Buscar chats" : "Buscar en la papelera");
+        if (searchInputEl.value !== view.query) searchInputEl.value = view.query;
+      };
+
+      const ensureChrome = (dialog) => {
+        if (tabListEl && panelEl && summaryEl) return;
+        dialog.replaceChildren();
+        tabListEl = el("div", { "data-dsh-storage-tabs": "", role: "tablist", "aria-label": "Secciones de espacio", onKeyDown: (e) => {
+          const order = ["chats", "trash", "home"];
+          const current = order.indexOf(view.tab);
+          let next;
+          if (e.key === "ArrowRight") next = order[(current + 1) % order.length];
+          else if (e.key === "ArrowLeft") next = order[(current + order.length - 1) % order.length];
+          else if (e.key === "Home") next = order[0];
+          else if (e.key === "End") next = order[order.length - 1];
+          else return;
+          e.preventDefault();
+          switchTab(next, { focusTab: true });
+        } },
+          ...[["chats", "Chats"], ["trash", "Papelera"], ["home", "Carpeta de CLDESH"]].map(([id, label]) =>
+            el("button", {
+              type: "button",
+              id: "dsh-storage-tab-" + id,
+              role: "tab",
+              "data-key": "tab:" + id,
+              "aria-selected": view.tab === id ? "true" : "false",
+              tabIndex: view.tab === id ? 0 : -1,
+              onClick: () => switchTab(id, { focusTab: true }),
+              text: label,
+            })));
+        summaryEl = el("div", { "data-dsh-storage-summary": "", text: "" });
+        searchInputEl = el("input", {
+          type: "search",
+          "data-key": "search",
+          value: view.query,
+          placeholder: "Buscar por título, carpeta o id…",
+          "aria-label": "Buscar chats",
+          autoComplete: "off",
+          onCompositionStart: () => { composing = true; },
+          onCompositionEnd: (e) => {
+            composing = false;
+            view.query = e.target.value;
+            view.armed = false;
+            view.armedDelete = false;
+            pendingUpdate = false;
+            render();
+          },
+          onInput: (e) => {
+            view.query = e.target.value;
+            view.armed = false;
+            view.armedDelete = false;
+            if (composing || (e && e.isComposing)) { pendingUpdate = true; return; }
+            render();
+          },
+        });
+        searchWrapEl = el("div", { "data-dsh-storage-tools": "" }, searchInputEl);
+        panelEl = el("div", { "data-dsh-storage-panel": "", role: "tabpanel", "aria-labelledby": "dsh-storage-tab-" + view.tab, style: "display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden" });
+        dialog.append(
+          el("div", { "data-dsh-storage-head": "" },
+            el("h2", { id: "dsh-storage-title", text: "Espacio de CLDESH" }),
+            el("button", { type: "button", "data-dsh-storage-close": "", "data-key": "close", "aria-label": "Cerrar", title: "Cerrar (Esc)", onClick: close, text: "×" })),
+          summaryEl,
+          tabListEl,
+          panelEl);
       };
 
       function chatRow(chat, nowMs) {
@@ -14965,7 +18082,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         dialog.append(
           el("div", { "data-dsh-storage-head": "" },
             el("h2", { id: "dsh-storage-title", text: "Espacio de CLDESH" }),
-            el("button", { type: "button", "data-dsh-storage-close": "", "aria-label": "Cerrar", title: "Cerrar (Esc)", onClick: close, text: "×" })),
+            el("button", { type: "button", "data-dsh-storage-close": "", "data-key": "close", "aria-label": "Cerrar", title: "Cerrar (Esc)", onClick: close, text: "×" })),
           el("div", { "data-dsh-storage-summary": "", text: view.error ? "" : !data ? "Midiendo…" :
             "Chats: " + formatBytes(data.totals.chatBytes) + " en " + data.totals.chats + " · Papelera: " + formatBytes(data.totals.trashBytes) + " (" + data.totals.trash + ") · Carpeta de CLDESH: " + formatBytes(homeTotal, homePartial) }),
           el("div", { "data-dsh-storage-tabs": "", role: "tablist", onKeyDown: (e) => {
@@ -15036,7 +18153,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
               trash.length ? el("button", { type: "button", "data-key": "trash-all", disabled: view.busy ? true : null, onClick: () => { const all = trash.every((t) => view.pickedTrash.has(t.id)); for (const t of trash) { if (all) view.pickedTrash.delete(t.id); else view.pickedTrash.add(t.id); } view.armed = false; render(); }, text: trash.every((t) => view.pickedTrash.has(t.id)) ? "Quitar visibles" : "Elegir visibles (" + trash.length + ")" }) : null),
             trashAll.length === 0
               ? el("div", { "data-dsh-storage-empty": "", role: "status" },
-                  el("span", { text: "La papelera está vacía. Los chats movidos desde «Chats» aparecen acá." }),
+                  el("span", { text: "La papelera está vacía. Los chats movidos desde «Chats» aparecen aquí." }),
                   el("button", { type: "button", "data-key": "go-chats", onClick: () => { view.tab = "chats"; render(); }, text: "Ir a Chats" }))
               : trash.length === 0
                 ? el("div", { "data-dsh-storage-empty": "", role: "status" },
@@ -15068,7 +18185,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             el("ul", { "data-dsh-storage-list": "" }, ...dirs.map((d) => el("li", null,
               el("span", { "data-dsh-storage-text": "" }, el("span", { "data-dsh-storage-name": "", text: d.name })),
               el("span", { "data-dsh-storage-size": "", text: formatBytes(d.bytes, d.partial) })))),
-            el("div", { "data-dsh-storage-foot": "" }, el("span", { "data-dsh-storage-picked": "", text: "Solo lectura. «≥» es una medida parcial (carpeta con muchísimos archivos). Desde acá solo se liberan chats." })));
+            el("div", { "data-dsh-storage-foot": "" }, el("span", { "data-dsh-storage-picked": "", text: "Solo lectura. «≥» es una medida parcial (carpeta con muchísimos archivos). Desde aquí solo se liberan chats." })));
         }
         if (view.status) dialog.append(el("div", { "data-dsh-storage-status": "", "data-tone": view.status.tone, role: "status", text: view.status.text }));
       }
@@ -15082,7 +18199,6 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           view.query = "";
           if (!root) {
             previousFocus = doc.activeElement || null;
-            if (!doc.getElementById("dsh-storage-css")) doc.head.append(el("style", { id: "dsh-storage-css", text: STORAGE_CSS }));
             root = el("div", { "data-dsh-storage-overlay": "", onClick: (e) => { if (e.target === root) close(); } },
               el("div", { "data-dsh-storage": "", role: "dialog", "aria-modal": "true", "aria-labelledby": "dsh-storage-title" }));
             doc.body.append(root);
@@ -15132,6 +18248,14 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return !(first && typeof first.hasAttribute === "function" && first.hasAttribute("data-dsh-message-origin"));
     }
     /**
+     * ¿Un nodo cae fuera de `selector`? Permite filtrar un registro individual sin alojar `[record]` ni `Map`.
+     */
+    function nodeOutside(target, selector) {
+      const el = target && target.nodeType === 1 ? target : target && target.parentElement;
+      if (!el || typeof el.closest !== "function") return true;
+      return el.closest(selector) === null;
+    }
+    /**
      * ¿Alguna mutación cae fuera de `selector`? Sin registros legibles (pruebas, navegadores viejos) responde
      * que sí, para no saltear trabajo. Cada destino se mira una sola vez por tanda.
      */
@@ -15151,98 +18275,306 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       }
       return false;
     }
-    /** Notificaciones de escritorio (turnos largos, aprobaciones, preguntas). Devuelve lo que usa /notify. */
-    function installDesktopNotifications(ctx, { svc, prefValue }) {
+    const ATTENTION_PROMPT_SELECTORS = [
+      ["approval", "[data-approval-key]", "data-approval-key"],
+      ["question", "[data-question-key]", "data-question-key"],
+      ["plan", "[data-plan-review-key]", "data-plan-review-key"]
+    ];
+    /** Pedidos que esperan a la persona: `sessionStatus` del host 0.3 y, si no existe, el DOM como respaldo. */
+    function attentionPrompts(list, sessionStatus, doc) {
+      const byId = list && list.byId && typeof list.byId === "object" ? list.byId : {};
+      const prompts = [];
+      let status;
+      try { status = sessionStatus && typeof sessionStatus.getSnapshot === "function" ? sessionStatus.getSnapshot() : undefined; } catch (_) { status = undefined; }
+      if (status && typeof status.forEach === "function") {
+        status.forEach((entry, id) => {
+          const pending = entry && entry.pendingInteraction;
+          if (!pending || typeof pending.kind !== "string") return;
+          const kind = pending.kind === "plan-review" ? "plan" : pending.kind;
+          if (kind !== "approval" && kind !== "question" && kind !== "plan") return;
+          const row = byId[id];
+          const title = row ? String(row.displayTitle || row.title || "") : "";
+          const key = typeof pending.key === "string" && pending.key ? pending.key : String(id) + ":" + kind;
+          prompts.push({ kind, key, sessionId: String(id), title });
+        });
+        return prompts;
+      }
+      if (doc && typeof doc.querySelectorAll === "function") {
+        const currentId = typeof list?.current === "string" ? list.current : "";
+        const row = currentId ? byId[currentId] : undefined;
+        const title = row ? String(row.displayTitle || row.title || "") : "";
+        for (const [kind, selector, attr] of ATTENTION_PROMPT_SELECTORS) {
+          for (const el of Array.from(doc.querySelectorAll(selector) || [])) {
+            const key = el && typeof el.getAttribute === "function" ? el.getAttribute(attr) : null;
+            if (key) prompts.push({ kind, key, sessionId: currentId || undefined, title });
+          }
+        }
+      }
+      return prompts;
+    }
+    /**
+     * Avisos: en la app (contador en la pestaña, tarjetas y panel) y, si la persona los activó, en el
+     * escritorio cuando la ventana no está al frente. Devuelve lo que usan /notify y el panel.
+     */
+    function installNotices(ctx, { svc, prefValue, setPref, openSession, appearance }) {
       const hasDom = hasDocument();
+      let storage;
+      try { storage = localStorage; } catch (_) { /* sin almacenamiento */ }
+      const center = createNoticeCenter({ storage });
       const notifySupported = () => typeof Notification === "function";
       const notifyPermission = () => (notifySupported() ? Notification.permission : "denied");
-      const readAsked = () => {
-        try { return typeof localStorage !== "undefined" && localStorage.getItem(NOTIFY_ASKED_KEY) === "1"; } catch (_) { return false; }
-      };
-      const writeAsked = () => {
-        try { if (typeof localStorage !== "undefined") localStorage.setItem(NOTIFY_ASKED_KEY, "1"); } catch (_) { /* sin almacenamiento */ }
-      };
-      /** Pide permiso una sola vez (debe llamarse desde un gesto del usuario). */
-      const requestNotifyPermission = () => {
-        if (!notifySupported() || Notification.permission !== "default" || readAsked()) return Promise.resolve(notifyPermission());
-        writeAsked();
-        try {
-          const result = Notification.requestPermission();
-          return Promise.resolve(result).then(() => notifyPermission(), () => notifyPermission());
-        } catch (_) {
-          return Promise.resolve(notifyPermission());
-        }
-      };
       const notifyEnabled = () => prefValue("notifications") === true;
-      const tabUnfocused = () => {
+      const requestNotifyPermission = () => {
+        if (!notifySupported() || Notification.permission !== "default") return Promise.resolve(notifyPermission());
+        try { return Promise.resolve(Notification.requestPermission()).then(notifyPermission, notifyPermission); }
+        catch (_) { return Promise.resolve(notifyPermission()); }
+      };
+      /** Activa o apaga los del escritorio. El permiso va primero: guardar tarda segundos y el gesto vence.
+       *  `allowed` se llama en cuanto el navegador acepta, sin esperar a que se guarde el ajuste. */
+      const setDesktop = async (on, allowed = () => {}) => {
+        if (on) {
+          if (!notifySupported()) throw new Error("Este navegador no admite notificaciones de escritorio.");
+          const permission = await requestNotifyPermission();
+          if (permission === "denied") throw new Error("El navegador tiene bloqueadas las notificaciones de CLDESH. Permítelas en los ajustes del sitio, a la izquierda de la dirección.");
+          if (permission !== "granted") throw new Error("Falta el permiso del navegador para mostrar notificaciones.");
+        }
+        allowed();
+        return setPref("notifications", on);
+      };
+      const unfocused = () => {
         if (!hasDom) return false;
         if (document.visibilityState === "hidden") return true;
         return typeof document.hasFocus === "function" ? !document.hasFocus() : false;
       };
+      const open = (sessionId) => {
+        if (!sessionId || typeof openSession !== "function") return;
+        try { Promise.resolve(openSession(sessionId)).catch(() => {}); } catch (_) { /* sin navegación */ }
+      };
+      // Notificaciones del sistema a la vista, por pedido: al resolverse se cierran solas.
+      const shown = new Map();
       const showNotification = (event) => {
-        const text = notificationText(event);
-        if (!text || !notifySupported() || Notification.permission !== "granted") return false;
+        const text = event.type === "test" ? { title: "Así te avisa CLDESH", body: "Al hacer clic se abre el chat que lo pidió." } : notificationText(event);
+        if (!text || notifyPermission() !== "granted") return false;
+        const reason = NOTICE_BY_ID.get(event.type);
+        const needs = Boolean(reason && reason.needs);
         try {
-          const n = new Notification(text.title, { body: text.body, tag: "claude-ui:" + event.type });
+          const tag = "claude-ui:" + event.type + ":" + (event.sessionId || "") + ":" + (event.key || "");
+          const n = new Notification(text.title, { body: text.body, tag, icon: tabIcon(false), requireInteraction: needs, silent: center.getSnapshot().prefs.sound });
           n.onclick = () => {
+            open(event.sessionId);
             try { if (typeof window !== "undefined" && typeof window.focus === "function") window.focus(); n.close(); } catch (_) { /* ignora */ }
           };
+          if (needs) shown.set(event.type + ":" + event.key, n);
           return true;
         } catch (_) {
           return false;
         }
       };
-      const PROMPT_SELECTORS = [
-        ["approval", "[data-approval-key]", "data-approval-key"],
-        ["question", "[data-question-key]", "data-question-key"],
-        ["plan", "[data-plan-review-key]", "data-plan-review-key"]
-      ];
-      // Los pedidos de aprobación y las preguntas se buscan en el DOM solo si podrían avisar (notificaciones
-      // prendidas y pestaña sin foco): antes eran tres recorridos del documento cada 1,5 s, siempre.
-      const collectAttention = (withPrompts = true) => {
-        let sessions = [];
-        const svcSessions = svc("sessions");
-        try {
-          const list = svcSessions && svcSessions.list ? svcSessions.list.getSnapshot() : undefined;
-          sessions = attentionSessions(list);
-        } catch (_) { /* sin lista */ }
-        if (!withPrompts) return { sessions, prompts: null };
-        const prompts = [];
-        if (hasDom && typeof document.querySelectorAll === "function") {
-          for (const [kind, selector, attr] of PROMPT_SELECTORS) {
-            const nodes = Array.from(document.querySelectorAll(selector) || []);
-            for (const el of nodes) {
-              const key = el && typeof el.getAttribute === "function" ? el.getAttribute(attr) : null;
-              if (key) prompts.push({ kind, key });
-            }
-          }
-        }
-        return { sessions, prompts };
+      // En 0.3 es un servicio aparte: leerlo como propiedad de `uiSession` da error y los pedidos de otros chats
+      // no se veían nunca.
+      const sessionStatus = () => {
+        try { return svc("uiSession.sessionStatus") ?? svc("uiSession")?.sessionStatus; } catch (_) { return undefined; }
       };
-      const attention = createAttentionTracker({ minTurnMs: NOTIFY_MIN_TURN_MS });
-      const notifyTick = () => {
-        const events = attention.update(collectAttention(notifyEnabled() && tabUnfocused()), Date.now());
-        if (!events.length || !notifyEnabled() || !tabUnfocused()) return events;
-        for (const event of events) showNotification(event);
-        return events;
+      const attention = createAttentionTracker({ minTurnMs: NOTIFY_MIN_TURN_MS, settleMs: NOTICE_SETTLE_MS });
+      let connection;
+      let lostNotified = false;
+      const deliver = (event, away, currentId) => {
+        if (!center.wants(event.type)) return;
+        // Lo que la persona ya tiene a la vista no se avisa; lo que leyó en el escritorio no se repite en una tarjeta.
+        if (!away && (!event.sessionId || event.sessionId === currentId)) return;
+        const sent = away && notifyEnabled() && showNotification(event);
+        center.add(event, { card: !sent });
+        if (away && !sent && notifySupported() && notifyPermission() !== "denied") center.offerDesktop();
+        if (center.getSnapshot().prefs.sound) playNoticeSound(Boolean(NOTICE_BY_ID.get(event.type).needs));
+      };
+      const tick = () => {
+        const away = unfocused();
+        const link = connection ? connection.getSnapshot() : undefined;
+        if (link && (link.kind === "reconnecting" || link.kind === "restarting")) {
+          // Sin conexión los chats parecen detenidos: no se los mira hasta que vuelva.
+          if (link.kind === "reconnecting" && !lostNotified && Date.now() - link.since >= NOTICE_LOST_MS) {
+            lostNotified = true;
+            deliver({ type: "connection" }, away);
+          }
+          return;
+        }
+        lostNotified = false;
+        let list;
+        try { list = svc("sessions")?.list?.getSnapshot(); } catch (_) { /* sin lista */ }
+        const status = sessionStatus();
+        const statuses = status && typeof status.getSnapshot === "function" ? status.getSnapshot() : undefined;
+        const sessions = attentionSessions(list).map((session) => ({ ...session, failed: Boolean(statuses?.get?.(session.id)?.completionFailed) }));
+        // Sin `sessionStatus` los pedidos salen del DOM, y solo se recorre si hay a quién avisar.
+        const prompts = statuses || (away && notifyEnabled()) ? attentionPrompts(list, status, hasDom ? document : undefined) : null;
+        const currentId = currentSessionFrom(svc("sessions"), list);
+        for (const event of attention.update({ sessions, prompts }, Date.now())) deliver(event, away, currentId);
+        center.sync((prompts || []).filter((p) => away || p.sessionId !== currentId));
+        const alive = new Set((prompts || []).map((p) => p.kind + ":" + p.key));
+        for (const [id, n] of shown) if (!alive.has(id)) { shown.delete(id); try { n.close(); } catch (_) { /* ya cerrada */ } }
+      };
+      const safeTick = () => {
+        try { tick(); } catch (error) { console.warn("[" + PKG + "] avisos:", error); }
       };
       ctx.effect(() => {
         if (typeof setInterval !== "function") return () => {};
+        // Chrome frena los temporizadores de una ventana tapada (hasta uno por minuto): un pedido entra además
+        // por la suscripción, que llega con el mensaje del servidor.
+        let source;
+        let off = () => {};
         const timer = setInterval(() => {
-          try { notifyTick(); } catch (error) { console.warn("[" + PKG + "] notificaciones:", error); }
+          const status = sessionStatus();
+          if (status !== source && typeof status?.subscribe === "function") {
+            off();
+            source = status;
+            off = status.subscribe(safeTick);
+          }
+          safeTick();
         }, NOTIFY_POLL_MS);
-        return () => { if (typeof clearInterval === "function") clearInterval(timer); };
-      }, "claude-ui: notifications poll");
-      // Primer clic del usuario tras activar las notificaciones: pide el permiso una sola vez.
-      ctx.effect(() => {
-        if (!hasDom || typeof document.addEventListener !== "function") return () => {};
-        const onClick = () => {
-          if (notifyEnabled() && notifySupported() && Notification.permission === "default" && !readAsked()) requestNotifyPermission();
+        return () => { clearInterval(timer); if (typeof off === "function") off(); };
+      }, "claude-ui: avisos");
+      if (hasDom) ctx.effect(() => installTabBadge(center, appearance), "claude-ui: avisos en la pestaña");
+      ctx.slots.inject("shell.overlay", () => ctx.slots.register({ name: "shell.overlay", id: "claude-ui-notice-cards", order: 56 }, makeNoticeCards(center, { open, setDesktop, hold: () => unfocused() || (hasDom && document.querySelector('[aria-modal="true"]') !== null) })));
+      ctx.slots.inject("shell.overlay", () => ctx.slots.register({ name: "shell.overlay", id: "claude-ui-notices", order: 54 }, makeNoticePanel(center, { open, setDesktop, notifyEnabled, notifyPermission, test: () => showNotification({ type: "test" }) })));
+      ctx.slots.inject("sidebar.footer.action", () => ctx.slots.register({ name: "sidebar.footer.action", id: "cldesh-notices-action", order: 45 }, makeNoticeAction(center)));
+      return { center, notifyEnabled, setDesktop, watchConnection: (watch) => { connection = watch; } };
+    }
+
+    /** Ícono de la pestaña y de la ventana: el que se eligió en Ajustes y, si alguien espera respuesta, un punto ámbar. */
+    function tabIcon(waiting, state) {
+      const { look, custom } = state || { look: DEFAULT_LOOK, custom: null };
+      const dot = waiting ? "<circle cx='25' cy='7' r='6' fill='#F2B84B' stroke='#171716' stroke-width='2'/>" : "";
+      const svg = look.icon === LOOK.custom && custom
+        ? "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><image width='32' height='32' href='" + custom + "'/></svg>"
+        : lookIconSvg(look.icon, look.iconAccent);
+      return "data:image/svg+xml," + encodeURIComponent(svg.replace("</svg>", dot + "</svg>"));
+    }
+
+    /** El ícono de la pestaña, con el punto mientras alguien espera. La cuenta del título la pone installTitleSync. */
+    function installTabBadge(center, appearance) {
+      const links = Array.from(document.head?.querySelectorAll?.("link[rel~='icon']") ?? [], (el) => [el, el.getAttribute("href")]);
+      let last;
+      const paint = () => {
+        const href = tabIcon(center.getSnapshot().waiting.length > 0, appearance?.getSnapshot().saved);
+        if (href === last) return;
+        last = href;
+        for (const [el] of links) el.setAttribute("href", href);
+      };
+      const off = center.subscribe(paint);
+      const offLook = appearance?.subscribe(paint);
+      paint();
+      return () => {
+        off();
+        offLook?.();
+        for (const [el, href] of links) el.setAttribute("href", href);
+      };
+    }
+
+    const NOTICE_BELL = "M8 2.2a3.8 3.8 0 0 0-3.8 3.8c0 3.6-1.5 4.7-1.5 4.7h10.6s-1.5-1.1-1.5-4.7A3.8 3.8 0 0 0 8 2.2M6.7 13.1a1.5 1.5 0 0 0 2.6 0";
+    function makeNoticeAction(center) {
+      return function NoticeAction({ wide }) {
+        const { waiting, open } = useStore(center);
+        const count = waiting.length;
+        const label = count ? "Avisos: " + (count === 1 ? "1 chat te espera" : count + " chats te esperan") : "Avisos";
+        return h("div", { "data-dsh-notice-action": wide ? "wide" : "compact" },
+          h("button", { type: "button", title: label, "aria-label": label, "aria-haspopup": "dialog", "aria-expanded": open ? "true" : "false", onClick: center.open },
+            h("svg", { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, h("path", { d: NOTICE_BELL })),
+            wide ? h("span", null, "Avisos") : null,
+            count ? h("span", { "data-dsh-notice-count": "", "aria-hidden": "true" }, count > 9 ? "9+" : count) : null));
+      };
+    }
+
+    function NoticeCard({ card, center, open, hold }) {
+      const ref = React.useRef(null);
+      const text = notificationText(card);
+      const leaves = !card.promptId;
+      React.useEffect(() => {
+        if (!leaves) return undefined;
+        // El tiempo corre solo mientras se puede leer: ventana al frente, sin un diálogo encima ni el puntero o el foco en ella.
+        let seconds = 0;
+        const timer = setInterval(() => {
+          const el = ref.current;
+          if (hold() || (el && (el.matches(":hover") || el.contains(document.activeElement)))) return;
+          if (++seconds >= NOTICE_CARD_SECONDS) center.dismiss(card.id);
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [leaves]);
+      return h("div", { ref, "data-dsh-notice": card.promptId ? "needs" : card.type },
+        h("div", { "data-dsh-notice-text": "" }, h("strong", null, text.title), h("span", null, text.body)),
+        card.sessionId ? h("button", { type: "button", "data-dsh-notice-open": "", onClick: () => { center.dismiss(card.id); open(card.sessionId); } }, "Abrir chat") : null,
+        h("button", { type: "button", "data-dsh-notice-close": "", "aria-label": "Cerrar aviso: " + text.title, title: "Cerrar", onClick: (event) => {
+          const other = Array.from(event.currentTarget.closest("[data-dsh-notices]").querySelectorAll("[data-dsh-notice-close]")).find((button) => button !== event.currentTarget);
+          center.dismiss(card.id);
+          if (other) other.focus(); else document.querySelector("[data-composer-input]")?.focus();
+        } }, "×"));
+    }
+
+    function makeNoticeCards(center, { open, setDesktop, hold }) {
+      return function NoticeCards() {
+        const { cards, offer, open: panelOpen } = useStore(center);
+        const [error, setError] = React.useState("");
+        const accept = () => setDesktop(true, center.answerOffer).catch((failure) => setError(failure.message));
+        // La región existe siempre: un lector de pantalla solo anuncia lo que entra en una que ya estaba.
+        return h("div", { "data-dsh-notices": "", role: "region", "aria-label": "Avisos", "aria-live": "polite" },
+          panelOpen ? null : cards.map((card) => h(NoticeCard, { key: card.id, card, center, open, hold })),
+          offer && !panelOpen ? h("div", { "data-dsh-notice": "offer" },
+            h("div", { "data-dsh-notice-text": "" }, h("strong", null, "¿Te aviso en el escritorio?"), h("span", null, error || "Pasó algo mientras no mirabas CLDESH. Puedo avisarte cuando te necesite o termine.")),
+            h("div", { "data-dsh-notice-choices": "" },
+              h("button", { type: "button", "data-dsh-notice-open": "", onClick: accept }, "Avisarme"),
+              h("button", { type: "button", "data-dsh-notice-later": "", onClick: center.answerOffer }, "No, gracias"))) : null);
+      };
+    }
+
+    function NoticeSwitch({ label, hint, checked, disabled, onChange }) {
+      return h("label", { "data-dsh-notice-switch": "" },
+        h("span", null, label, hint ? h("small", null, hint) : null),
+        h("input", { type: "checkbox", role: "switch", checked, disabled, onChange: (event) => onChange(event.target.checked) }));
+    }
+
+    function makeNoticePanel(center, { open, setDesktop, notifyEnabled, notifyPermission, test }) {
+      return function NoticePanel() {
+        const state = useStore(center);
+        const panelRef = React.useRef(null);
+        // Guardar el ajuste tarda unos segundos: el interruptor responde en el acto y vuelve atrás si falla.
+        const [draft, setDraft] = React.useState(null);
+        const [message, setMessage] = React.useState(null);
+        useModalPanel(panelRef, state.open, center.close);
+        if (!state.open) return null;
+        const desktop = draft === null ? notifyEnabled() && notifyPermission() === "granted" : draft;
+        const toggleDesktop = (on) => {
+          setDraft(on);
+          setMessage(null);
+          setDesktop(on).then(
+            (saved) => { if (saved === false) setMessage({ text: "Vale hasta que recargues: el ajuste no se pudo guardar." }); },
+            (error) => { setDraft(null); setMessage({ error: true, text: error.message }); });
         };
-        document.addEventListener("click", onClick, true);
-        return () => document.removeEventListener("click", onClick, true);
-      }, "claude-ui: notifications permission click");
-      return { notifySupported, notifyPermission, requestNotifyPermission, notifyEnabled };
+        const go = (sessionId) => { center.close(); open(sessionId); };
+        const row = (item) => {
+          const reason = NOTICE_BY_ID.get(item.type);
+          const detail = [item.title, item.type === "turn-done" ? "tardó " + formatDuration(item.durationMs) : "", relativeTime(item.at)].filter(Boolean).join(" · ");
+          return h("li", { key: item.id }, h(item.sessionId ? "button" : "div", { ...(item.sessionId ? { type: "button", onClick: () => go(item.sessionId) } : {}), "data-dsh-notice-row": reason.needs ? "needs" : item.type },
+            h("strong", null, reason.label), h("span", null, detail)));
+        };
+        const reasons = (needs) => NOTICE_REASONS.filter((reason) => Boolean(reason.needs) === needs).map((reason) => h(NoticeSwitch, {
+          key: reason.id, label: reason.label, hint: reason.hint, checked: !state.prefs.off.includes(reason.id), onChange: (on) => center.setReason(reason.id, on)
+        }));
+        return h("div", { "data-cldesh-ui-help": "", onClick: center.close },
+          h("div", { "data-cldesh-ui-help-panel": "", "data-dsh-notice-panel": "", role: "dialog", "aria-modal": "true", "aria-labelledby": "cldesh-avisos-titulo", tabIndex: -1, ref: panelRef, onClick: (event) => event.stopPropagation() },
+            h("div", { "data-cldesh-ui-help-head": "" },
+              h("h2", { id: "cldesh-avisos-titulo" }, h(SidebarMark, { size: 18 }), "Avisos"),
+              h("button", { type: "button", "data-dsh-dialog-close": "", "aria-label": "Cerrar avisos", title: "Cerrar (Esc)", onClick: center.close }, "×")),
+            h("h3", null, "Te esperan"),
+            state.waiting.length ? h("ul", { "data-dsh-notice-list": "" }, state.waiting.map(row)) : h("p", null, "Ningún otro chat necesita tu respuesta."),
+            h("div", { "data-dsh-notice-heading": "" }, h("h3", null, "Últimos avisos"),
+              state.recent.length ? h("button", { type: "button", "data-dsh-notice-later": "", onClick: center.clearRecent }, "Vaciar") : null),
+            state.recent.length ? h("ul", { "data-dsh-notice-list": "" }, state.recent.map(row)) : h("p", null, "Aquí quedan los turnos largos que terminen o fallen hasta que recargues la página."),
+            h("h3", null, "Cómo avisar"),
+            h(NoticeSwitch, { label: "En el escritorio", hint: "cuando CLDESH no está al frente", checked: desktop, onChange: toggleDesktop }),
+            h(NoticeSwitch, { label: "Con sonido", hint: "sube si te necesita, baja si solo informa", checked: state.prefs.sound, onChange: (on) => { center.setSound(on); if (on) playNoticeSound(true); } }),
+            message ? h("p", { role: message.error ? "alert" : "status", "data-dsh-notice-message": message.error ? "error" : "" }, message.text) : null,
+            desktop ? h("button", { type: "button", "data-dsh-notice-later": "", onClick: () => { if (!test()) setMessage({ error: true, text: "El navegador no mostró la notificación. Revisa que el sistema no esté en modo concentración." }); } }, "Enviar un aviso de prueba") : null,
+            h("h3", null, "Avísame si el agente me necesita"), reasons(true),
+            h("h3", null, "Avísame también si"), reasons(false)));
+      };
     }
 
     /** Recientes del menú "/" (por navegador; si no hay almacenamiento, solo en memoria). */
@@ -15367,7 +18699,11 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         const row = closestOf(event.target, SLASH_ROW);
         if (row !== hovered) { hovered = row; schedule(); }
       };
-      const onGeometry = () => { scrollDirty = true; schedule(); };
+      const onGeometry = () => {
+        // Sin menú candidato ni globo visible, el scroll no tiene nada que recolocar.
+        if (!cachedMenu && tip.hidden) return;
+        scrollDirty = true; schedule();
+      };
       const observer = new MutationObserver((records) => { if (mutationsOutside(records, TYPING_SCOPE)) schedule(); });
       observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-activedescendant", "aria-selected", "class"] });
       document.addEventListener("mouseover", onOver, true);
@@ -15383,13 +18719,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
     }
 
-    // 2c. Descripciones de skills en español.
-    // El host arma cada fila del menú «/» con la `description` cruda del SKILL.md
-    // (node_modules/@deepseek-ai/dsh-client-ui-skill/lib/client.js:429) y no ofrece forma de cambiarla.
-    // La fuente de «/» es un objeto vivo de `inputTriggers` (su `registerSource` hace push en
-    // `live.sources`), así que se envuelve `candidates` de la fuente `skill` y se cambia SOLO el texto de
-    // la descripción: nombre, orden y calificación quedan como los pone el host. Si no hay traducción, la
-    // fila sale tal cual.
+    // Descripciones de skills en español: el host no deja cambiarlas, así que se envuelve `candidates` de la
+    // fuente `skill` de `inputTriggers` (objeto vivo en `live.sources`) y solo cambia la descripción.
     const SKILL_SOURCE_NAME = "skill";
     const SKILL_DESCRIPTION_KEY = "description.";
     const SKILL_DESCRIPTIONS_MARK = Symbol.for("cldesh.skillDescriptions");
@@ -15506,16 +18837,20 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     function sessionRowContextItemsFor(info) {
       const ctx = info && typeof info === "object" ? info : {};
       const session = ctx.session && typeof ctx.session === "object" ? ctx.session : {};
+      if (session.archived === true) {
+        // Una sesión archivada no se abre: se desarchiva primero (si no, «Abrir» solo mostraba un error).
+        return [{ id: "session-unarchive", label: "Desarchivar" }, { id: "session-copy-id", label: "Copiar id de sesión", dividerBefore: true }];
+      }
       const items = [{ id: "session-open", label: "Abrir" }];
-      if (session.blank === true || session.archived === true) {
+      if (session.blank === true) {
         items.push({ id: "session-copy-id", label: "Copiar id de sesión", dividerBefore: true });
         return items;
       }
-      if (!session.blank && !session.archived) {
+      if (!session.blank) {
         items.push({ id: "session-pin", label: session.pinned ? "Quitar fijado" : "Fijar", dividerBefore: true });
         items.push({ id: "session-rename", label: "Renombrar" });
         items.push({ id: "session-fork", label: "Duplicar" });
-        if (!session.archived) items.push({ id: "session-archive", label: "Archivar" });
+        items.push({ id: "session-archive", label: "Archivar" });
         items.push({ id: "session-export", label: "Exportar registro", dividerBefore: true });
         items.push({ id: "session-copy-id", label: "Copiar id de sesión" });
         items.push({ id: "session-trash", label: "Mover a papelera", danger: true, dividerBefore: true });
@@ -15554,9 +18889,15 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       try {
         archived = row.getAttribute("aria-description") != null && String(row.getAttribute("aria-description") || "").trim() !== "";
         if (typeof row.className === "string" && /archived/i.test(row.className)) archived = true;
-        if (row.hasAttribute && row.hasAttribute("aria-hidden")) blank = String(row.getAttribute("aria-hidden")) === "true";
       } catch (_) { /* la fila quedó igual */ }
       return { id, title: title || id, pinned, archived, blank, row };
+    }
+
+    /** `blank` sale del modelo de sesiones por id: el DOM del host no marca los borradores. */
+    function sessionRowWithModel(row, info) {
+      if (!row) return row;
+      if (!info || typeof info !== "object") return row;
+      return Object.assign({}, row, { blank: info.blank === true });
     }
 
     /** Acciones del menú contextual según el objetivo: selección, código, imagen o mensaje. */
@@ -15708,17 +19049,21 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     }
 
     /** El título de la pestaña lleva el sufijo del producto; al desmontar vuelve el original. */
-    function installTitleSync() {
+    function installTitleSync(center) {
       if (!hasDocument() || typeof MutationObserver !== "function") return () => {};
+      // Cuántos chats esperan a la persona van delante: «(2) Mi chat · CLDESH».
+      let prefix = "";
       let original = titleBeforeLoad !== undefined && document.title === computeTitle(titleBeforeLoad) ? titleBeforeLoad : document.title;
       const sync = () => {
         const current = document.title;
-        const next = computeTitle(current);
-        if (next !== current) {
-          original = current;
-          document.title = next;
-        }
+        const bare = prefix && current.startsWith(prefix) ? current.slice(prefix.length) : current;
+        const named = computeTitle(bare);
+        const count = center ? center.getSnapshot().waiting.length : 0;
+        prefix = count ? "(" + count + ") " : "";
+        if (named !== bare) original = bare;
+        if (prefix + named !== current) document.title = prefix + named;
       };
+      const off = center ? center.subscribe(sync) : undefined;
       const observer = new MutationObserver(sync);
       // Solo el <title>: observar todo <head> con subtree disparaba esta pasada con cada inyección
       // de estilos del host; el título es el único nodo que manda.
@@ -15728,7 +19073,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       sync();
       return () => {
         observer.disconnect();
-        if (document.title === computeTitle(original)) document.title = original;
+        if (off) off();
+        if (document.title === prefix + computeTitle(original)) document.title = original;
       };
     }
 
@@ -15739,17 +19085,11 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       if (!hasDocument() || typeof MutationObserver !== "function" || !document.body || typeof document.querySelectorAll !== "function") return () => {};
       let scheduled = false;
       let disposed = false;
-      const sync = () => {
-        scheduled = false;
-        if (disposed) return;
-        // Salida rápida: sin ningún diálogo abierto no hay fila de Ajustes que marcar ni botón que traducir.
-        if (document.querySelectorAll('[role="dialog"]').length === 0) return;
-        for (const row of document.querySelectorAll('[role="dialog"] nav button')) {
-          const icon = SETTINGS_NAV_ICONS[String(row.textContent || "").trim()];
-          if (icon) { if (row.getAttribute("data-dsh-settings-icon") !== icon) row.setAttribute("data-dsh-settings-icon", icon); }
-          else if (row.hasAttribute("data-dsh-settings-icon")) row.removeAttribute("data-dsh-settings-icon");
-        }
-        for (const btn of document.querySelectorAll('button[class*="Sh0Q9G_trigger"]')) {
+      const settingsOpen = () => (typeof document.querySelector === "function"
+        ? document.querySelector('[data-shortcut-modal="settings"]') !== null
+        : document.querySelectorAll('[data-shortcut-modal="settings"]').length > 0);
+      const syncTrigger = () => {
+        for (const btn of document.querySelectorAll('[data-composer-card] button[class*="_trigger"]')) {
           const t = btn.getAttribute("title");
           if (t === "Current sandbox and approval settings do not match a preset.") {
             btn.setAttribute("title", "El aislamiento y la aprobación actuales no coinciden con un modo predefinido.");
@@ -15758,7 +19098,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           } else if (t === "Full file access without approval prompts.") {
             btn.setAttribute("title", "Acceso total a archivos sin pedir aprobación.");
           }
-          const lbl = typeof btn.querySelector === "function" ? btn.querySelector('[class*="Sh0Q9G_triggerLabel"]') : null;
+          const lbl = typeof btn.querySelector === "function" ? btn.querySelector('[class*="_triggerLabel"]') : null;
           if (lbl && lbl.textContent === "Custom") {
             lbl.textContent = "Personalizado";
             if (btn.getAttribute("aria-label") === "Modo de acceso, actual: Custom") {
@@ -15767,12 +19107,48 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           }
         }
       };
+      const sync = () => {
+        scheduled = false;
+        if (disposed) return;
+        syncTrigger();
+        // Salida rápida en O(1): sin el diálogo de Ajustes abierto no hay fila que marcar.
+        if (!settingsOpen()) return;
+        for (const row of document.querySelectorAll('[role="dialog"] nav button')) {
+          const icon = SETTINGS_NAV_ICONS[String(row.textContent || "").trim()];
+          if (icon) { if (row.getAttribute("data-dsh-settings-icon") !== icon) row.setAttribute("data-dsh-settings-icon", icon); }
+          else if (row.hasAttribute("data-dsh-settings-icon")) row.removeAttribute("data-dsh-settings-icon");
+        }
+      };
       const schedule = () => {
         if (scheduled || disposed) return;
         scheduled = true;
         queueMicrotask(sync);
       };
-      const observer = new MutationObserver((records) => { if (mutationsOutside(records, TYPING_SCOPE)) schedule(); });
+      // Solo importan las mutaciones que tocan Ajustes (o el botón del modo de acceso): el texto que
+      // corre por el streaming y los demás cambios del DOM no pueden marcar una fila.
+      const recordTouchesSettings = (record) => {
+        if (!record) return true;
+        const target = record.target;
+        const el = target && (target.nodeType === 1 ? target : target.parentElement);
+        if (el && typeof el.closest === "function" && el.closest('[data-shortcut-modal="settings"], [data-composer-card] button[class*="_trigger"]')) return true;
+        const added = record.addedNodes;
+        if (added && typeof added.length === "number") {
+          for (const node of added) {
+            if (!node || node.nodeType !== 1) continue;
+            if (typeof node.matches === "function" && node.matches('[data-shortcut-modal="settings"], [data-composer-card] button[class*="_trigger"]')) return true;
+            if (typeof node.querySelector === "function" && node.querySelector('[data-shortcut-modal="settings"], [data-composer-card] button[class*="_trigger"]')) return true;
+          }
+        }
+        return false;
+      };
+      const observer = new MutationObserver((records) => {
+        if (!mutationsOutside(records, TYPING_SCOPE)) return;
+        if (records && typeof records.length === "number" && records.length > 0) {
+          const matters = records.some(recordTouchesSettings);
+          if (!matters) return;
+        }
+        schedule();
+      });
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
       sync();
       return () => {
@@ -15782,10 +19158,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
     }
 
-    // Marcas de estructura (ver STRUCTURE_PARENTS): a lo sumo una pasada cada ~30 ms, y solo ante altas y
-    // bajas de nodos o ante los dos atributos que leen (la columna central que marca dsh-better-sidebar y el
-    // chat actual del árbol); la pasada cambia un atributo únicamente si su valor es otro. Temporizador y no
-    // requestAnimationFrame: ese se pausa con la ventana tapada aunque la página diga estar visible.
+    // Marcas de estructura (STRUCTURE_PARENTS): como mucho una pasada cada ~30 ms y solo escribe si cambia.
+    // Temporizador y no requestAnimationFrame: ese se pausa con la ventana tapada.
     function installStructureMarks() {
       if (!hasDocument() || typeof MutationObserver !== "function" || !document.body || typeof document.querySelectorAll !== "function") return () => {};
       const nextFrame = (fn) => setTimeout(fn, 32);
@@ -15802,7 +19176,9 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         applied = next;
       };
       const observer = new MutationObserver((records) => {
-        if (!frame && !disposed && records.some(structureRecordMatters) && mutationsOutside(records, TYPING_SCOPE)) frame = nextFrame(sync);
+        if (frame || disposed) return;
+        const disclosure = records.some(disclosureRecordMatters);
+        if (disclosure || (records.some(structureRecordMatters) && mutationsOutside(records, TYPING_SCOPE))) frame = nextFrame(sync);
       });
       observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-dsh-center-col", "aria-current"] });
       sync();
@@ -15820,7 +19196,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       tagContextRows(document.body);
       const observer = new MutationObserver((records) => {
         for (const record of records) {
-          if (!record.addedNodes || !record.addedNodes.length || !mutationsOutside([record], COMPOSER_SCOPE)) continue;
+          if (!record.addedNodes || !record.addedNodes.length || !nodeOutside(record.target, COMPOSER_SCOPE)) continue;
           for (const added of record.addedNodes) if (added.nodeType === 1) tagContextRows(added);
         }
       });
@@ -15834,6 +19210,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       if (!hasDocument() || !document.body || typeof MutationObserver !== "function") return () => {};
       let edited = false;
       let observer = null;
+      let scheduled = false;
+      let disposed = false;
       // Con la primera edición el vigía ya no hace falta: se desconecta en vez de seguir mirando todo el DOM.
       const onInput = (event) => {
         if (edited || !closestOf(event.target, "[data-composer-input]")) return;
@@ -15841,20 +19219,31 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         if (observer) observer.disconnect();
       };
       const checkRestoredMenu = (records) => {
-        if (edited || (records && !mutationsOutside(records, CHAT_FLOW_SCOPE))) return;
+        if (edited || disposed || (records && !mutationsOutside(records, CHAT_FLOW_SCOPE))) return;
+        let controller;
+        try {
+          controller = getController();
+          const menu = controller?.menu?.getSnapshot?.();
+          if (!menu || menu.open !== true || menu.hit?.trigger !== "/") return;
+        } catch (_) { return; /* el host todavía hidrata el composer */ }
         const input = document.querySelector("[data-composer-input]");
         if (!input || !String(input.textContent || "").trim().startsWith("/")) return;
-        try {
-          const controller = getController();
-          const menu = controller?.menu?.getSnapshot();
-          if (menu?.open === true && menu.hit?.trigger === "/") controller.dismiss?.();
-        } catch (_) { /* el host todavía hidrata el composer */ }
+        try { controller.dismiss?.(); } catch (_) { /* el host todavía hidrata el composer */ }
+      };
+      const scheduleCheck = (records) => {
+        if (edited || disposed) return;
+        if (records && !mutationsOutside(records, CHAT_FLOW_SCOPE)) return;
+        if (scheduled) return;
+        scheduled = true;
+        const run = () => { scheduled = false; if (!edited && !disposed) checkRestoredMenu(); };
+        if (typeof queueMicrotask === "function") queueMicrotask(run);
+        else run();
       };
       document.addEventListener("input", onInput, true);
-      observer = new MutationObserver(checkRestoredMenu);
+      observer = new MutationObserver(scheduleCheck);
       observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-expanded", "data-open"] });
       const timer = setTimeout(() => checkRestoredMenu(), 300);
-      return () => { clearTimeout(timer); observer.disconnect(); document.removeEventListener("input", onInput, true); };
+      return () => { disposed = true; clearTimeout(timer); observer.disconnect(); document.removeEventListener("input", onInput, true); };
     }
 
     /** El cuadro de texto (Lexical): leer, vaciar, reemplazar, rellenar y enviar sin pisar un borrador. */
@@ -16011,12 +19400,12 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         if (!hasDom || typeof getSelection !== "function") return null;
         const selection = getSelection();
         if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
-        const text = quoteText(selection.toString());
-        if (!text) return null;
         const range = selection.getRangeAt(0);
         const node = range.commonAncestorContainer;
         const el = node && node.nodeType === 1 ? node : node && node.parentElement;
         if (!el || !closestOf(el, "[data-conversation-scroll]") || closestOf(el, "[data-composer-card],input,textarea,[contenteditable='true'],[data-dsh-quote-bar],[data-dsh-quote-pop]")) return null;
+        const text = quoteText(selection.toString());
+        if (!text) return null;
         const rect = range.getBoundingClientRect();
         if (!rect || (rect.width === 0 && rect.height === 0)) return null;
         return { text, rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } };
@@ -16156,6 +19545,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           else if (id === "session-pin" && actions.togglePinSession) actions.togglePinSession(actions.sessionId || "", actions.sessionPinned === true);
           else if (id === "session-fork" && actions.forkSession) actions.forkSession(actions.sessionId || "");
           else if (id === "session-archive" && actions.archiveSession) actions.archiveSession(actions.sessionId || "");
+          else if (id === "session-unarchive" && actions.unarchiveSession) actions.unarchiveSession(actions.sessionId || "");
           else if (id === "session-copy-id" && actions.copyText) actions.copyText(actions.sessionId || "");
           else if (id === "session-export" && actions.exportSession) actions.exportSession(actions.sessionId || "");
           else if (id === "session-trash" && actions.trashSession) actions.trashSession(actions.sessionId || "", actions.sessionTitle || "");
@@ -16185,12 +19575,16 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         // Fila de sesión del host: clic derecho sobre la fila (el botón "…" queda intacto).
         const sessionRow = sessionRowFromContextTarget(event.target);
         if (sessionRow) {
-          const list = sessionRowContextItemsFor({ session: sessionRow });
+          let known = sessionRow;
+          if (typeof actions.sessionOf === "function") {
+            try { known = sessionRowWithModel(sessionRow, actions.sessionOf(sessionRow.id)); } catch (_) { known = sessionRow; }
+          }
+          const list = sessionRowContextItemsFor({ session: known });
           if (list.length === 0) return;
-          actions.sessionId = sessionRow.id;
-          actions.sessionTitle = sessionRow.title;
-          actions.sessionPinned = sessionRow.pinned;
-          open(event, list, sessionRow.row || el);
+          actions.sessionId = known.id;
+          actions.sessionTitle = known.title;
+          actions.sessionPinned = known.pinned;
+          open(event, list, known.row || el);
           return;
         }
         const chat = el.closest("[data-chat-flow]");
@@ -16256,7 +19650,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
 
     /** Acciones del menú contextual con lo que `apply()` tiene a mano (composer, visor, chat). */
     function buildContextMenuActions(deps) {
-      const { flash, focusComposer, insertComposerText, writeLexical, openSideChat, openShotViewer, runCommand, openRecentSession, currentSessionId, requestRename, requestArchive, requestPin, requestFork, requestExport, requestTrash } = deps || {};
+      const { flash, focusComposer, insertComposerText, writeLexical, openSideChat, openShotViewer, runCommand, openRecentSession, currentSessionId, requestRename, requestArchive, requestUnarchive, requestPin, requestFork, requestExport, requestTrash } = deps || {};
       const notify = (text, tone) => { if (typeof flash === "function") flash(text, tone); };
       const notifyError = (text) => notify(text, "error");
       return {
@@ -16319,7 +19713,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             openRecentSession({ id: sessionId }).catch((error) => notifyError("No se pudo abrir la sesión: " + (error && error.message ? error.message : String(error))));
             return;
           }
-          notifyError("No se puede abrir la sesión desde acá");
+          notifyError("No se puede abrir la sesión desde aquí");
         },
         renameSession: (sessionId, title) => {
           if (!sessionId) return;
@@ -16339,18 +19733,20 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
               .catch((error) => notifyError("No se pudo renombrar: " + (error && error.message ? error.message : String(error))));
             return;
           }
-          notifyError("No se puede renombrar desde acá");
+          notifyError("No se puede renombrar desde aquí");
         },
         togglePinSession: (sessionId, pinned) => {
           if (!sessionId) return;
-          if (typeof requestPin === "function") { requestPin(sessionId, pinned === true); return; }
-          if (typeof runCommand === "function") {
-            runCommand(sessionId, pinned === true ? "/unpin " + sessionId : "/pin " + sessionId)
-              .then(() => notify(pinned === true ? "Fijado quitado" : "Chat fijado"))
-              .catch((error) => notifyError("No se pudo cambiar el fijado: " + (error && error.message ? error.message : String(error))));
-            return;
-          }
-          notifyError("No se puede fijar desde acá");
+          const wantPinned = pinned === true;
+          const done = () => notify(wantPinned ? "Fijado quitado" : "Chat fijado");
+          const failed = (error) => notifyError("No se pudo cambiar el fijado: " + (error && error.message ? error.message : String(error)));
+          if (typeof requestPin !== "function") { failed(new Error("el host no ofrece fijar sesiones desde esta interfaz")); return; }
+          try {
+            const result = requestPin(sessionId, wantPinned);
+            if (result && typeof result.then === "function") { result.then(done, failed); return; }
+            if (result === false) { failed(new Error("el host rechazó la acción")); return; }
+            done();
+          } catch (error) { failed(error); }
         },
         forkSession: (sessionId) => {
           if (!sessionId) return;
@@ -16361,18 +19757,31 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
               .catch((error) => notifyError("No se pudo duplicar: " + (error && error.message ? error.message : String(error))));
             return;
           }
-          notifyError("No se puede duplicar desde acá");
+          notifyError("No se puede duplicar desde aquí");
         },
         archiveSession: (sessionId) => {
           if (!sessionId) return;
-          if (typeof requestArchive === "function") { requestArchive(sessionId); return; }
-          if (typeof runCommand === "function") {
-            runCommand(sessionId, "/archive " + sessionId)
+          if (typeof requestArchive === "function") {
+            Promise.resolve().then(() => requestArchive(sessionId))
+              .then(() => notify("Chat archivado"), (error) => notifyError("No se pudo archivar: " + (error && error.message ? error.message : String(error))));
+            return;
+          }
+          if (typeof runCommand === "function" && typeof currentSessionId === "function" && currentSessionId() !== sessionId) {
+            runCommand(currentSessionId(), "/archive " + sessionId)
               .then(() => notify("Chat archivado"))
               .catch((error) => notifyError("No se pudo archivar: " + (error && error.message ? error.message : String(error))));
             return;
           }
-          notifyError("No se puede archivar desde acá");
+          notifyError("No se puede archivar desde aquí");
+        },
+        unarchiveSession: (sessionId) => {
+          if (!sessionId) return;
+          if (typeof requestUnarchive === "function") {
+            Promise.resolve().then(() => requestUnarchive(sessionId))
+              .then(() => notify("Chat desarchivado"), (error) => notifyError("No se pudo desarchivar: " + (error && error.message ? error.message : String(error))));
+            return;
+          }
+          notifyError("No se puede desarchivar desde aquí");
         },
         exportSession: (sessionId) => {
           if (!sessionId) return;
@@ -16383,7 +19792,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
               .catch((error) => notifyError("No se pudo exportar el registro: " + (error && error.message ? error.message : String(error))));
             return;
           }
-          notifyError("No se puede exportar desde acá");
+          notifyError("No se puede exportar desde aquí");
         },
         // Papelera de id suelto: el dock de dsh-session-tools escucha `cldesh:trash-one` en window y abre
         // su modal reversible. Si ese dock no está montado, nadie escucha el evento y no pasa nada: el
@@ -16407,7 +19816,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             runCommand(sessionId, "/papelera " + sessionId).catch((error) => notifyError("No se pudo mover a la papelera: " + (error && error.message ? error.message : String(error))));
             return;
           }
-          notifyError("No se puede mover a la papelera desde acá. Usa /papelera " + sessionId + " o /espacio para elegir el chat.");
+          notifyError("No se puede mover a la papelera desde aquí. Usa /papelera " + sessionId + " o /espacio para elegir el chat.");
         },
         // Borrado directo de id suelto: el dock de dsh-session-tools escucha `cldesh:delete-one` y abre
         // su modal con confirmación escrita. Sin dock montado, el camino es /espacio (pestaña Chats).
@@ -16422,7 +19831,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             }
           } catch (_) { dispatched = false; }
           if (!dispatched) {
-            notifyError("No se puede eliminar desde acá. Usa /espacio, pestaña Chats, para elegir el chat.");
+            notifyError("No se puede eliminar desde aquí. Usa /espacio, pestaña Chats, para elegir el chat.");
           }
         },
       };
@@ -16434,28 +19843,91 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
      */
     function installChatImages(getSessionId, onMark) {
       if (!hasDocument() || typeof MutationObserver !== "function" || !document.body) return () => {};
-      // Repintado incremental y con tope: una sesión larga no puede pagar un escaneo de todas
-      // las imágenes en cada tanda de mutaciones (eso congelaba la pestaña, sobre todo con la
-      // sesión «ping», de más de 1.200 mensajes). Cada pasada toca solo los flujos nuevos y las
-      // ráfagas de transmisión se fusionan en una sola pasada cada 60 ms.
-      const paintFlow = (flow) => {
-        if (!flow) return;
-        const imgs = flow.querySelectorAll("img");
-        for (const img of Array.from(imgs)) {
-          const raw = img.getAttribute("data-local-src") || img.getAttribute("src") || "";
+      const currentSession = () => typeof getSessionId === "function" ? getSessionId() : "";
+      const isRetrySrc = (src, url) => typeof src === "string" && src.startsWith(url + "&_dsh_retry=");
+      /** Ruta original de una URL de medios propia (`/api/dsh-widgets/media?...&path=...`), o null. */
+      const mediaPathOf = (src) => {
+        if (typeof src !== "string" || !src.startsWith("/api/dsh-widgets/media?")) return null;
+        const match = /[?&]path=([^&]*)/u.exec(src);
+        if (!match) return null;
+        try { return decodeURIComponent(match[1]); } catch (_) { return null; }
+      };
+      /** Aviso de imagen rota que sigue a esta imagen (o al botón/enlace que la contiene). */
+      const ownNotice = (img) => {
+        const anchor = img.closest && img.closest("button, a") ? img.closest("button, a") : img;
+        const next = anchor && anchor.nextElementSibling;
+        return next && typeof next.getAttribute === "function" && next.getAttribute("data-dsh-img-error") === "true" ? next : null;
+      };
+      const clearImageError = (img) => {
+        const notice = ownNotice(img);
+        if (notice && notice.parentElement) notice.remove();
+        img.removeAttribute("data-dsh-img-broken");
+      };
+      /** Imagen local suelta del markdown: enfocable, para abrir el visor sin mouse. */
+      const syncKeyboardImage = (img) => {
+        const raw = img.getAttribute("data-local-src");
+        const eligible = !!raw
+          && img.getAttribute("data-dsh-img-broken") !== "true"
+          && !["16", "20", "24"].includes(img.getAttribute("width"))
+          && !!closestOf(img, '[data-chat-flow] [class*="_markdown"]')
+          && !closestOf(img, "button, a, [data-dsh-inspect-zoom], [data-dsh-inspect-preview]");
+        if (!eligible) {
+          if (img.getAttribute("data-dsh-img-key") !== null) for (const name of ["data-dsh-img-key", "tabindex", "role", "aria-label"]) img.removeAttribute(name);
+          return;
+        }
+        const name = (img.getAttribute("alt") || "").trim() || String(raw).split(/[\\/]/u).filter(Boolean).pop() || "";
+        img.setAttribute("data-dsh-img-key", "");
+        img.setAttribute("tabindex", "0");
+        img.setAttribute("role", "button");
+        img.setAttribute("aria-label", name ? "Ampliar imagen «" + name + "»" : "Ampliar imagen");
+      };
+      let retrySeq = 0;
+      // Incremental y con tope: escanear todas las imágenes en cada mutación congela sesiones de +1.200 mensajes.
+      // Solo flujos nuevos, una pasada cada 60 ms.
+      const paintImages = (images) => {
+        const paragraphs = new Set();
+        for (const img of Array.from(images)) {
+          if (!img || img.tagName !== "IMG") continue;
+          const stored = img.getAttribute("data-local-src");
+          const currentSrc = img.getAttribute("src") || "";
+          let raw = stored || currentSrc;
+          // React puede reutilizar el nodo de una imagen rota para otra imagen: si el src entrante no
+          // es el de la ruta guardada ni un reintento, se actualiza la ruta y se limpia el aviso viejo.
+          if (stored && currentSrc) {
+            const storedUrl = mediaUrlFor(currentSession(), stored);
+            const sameImage = currentSrc === stored || currentSrc === storedUrl || isRetrySrc(currentSrc, storedUrl) || mediaPathOf(currentSrc) === stored;
+            if (!sameImage) {
+              clearImageError(img);
+              if (isLocalImagePath(currentSrc)) {
+                img.setAttribute("data-local-src", currentSrc);
+                raw = currentSrc;
+              } else {
+                img.removeAttribute("data-local-src");
+                raw = currentSrc;
+              }
+            }
+          }
           if (isLocalImagePath(raw)) {
             if (!img.getAttribute("data-local-src")) img.setAttribute("data-local-src", raw);
-            const url = mediaUrlFor(typeof getSessionId === "function" ? getSessionId() : "", raw);
-            if (img.getAttribute("src") !== url) img.setAttribute("src", url);
+            if (img.getAttribute("data-dsh-img-broken") !== "true") {
+              const stale = ownNotice(img);
+              if (stale) stale.remove();
+              const url = mediaUrlFor(currentSession(), raw);
+              const src = img.getAttribute("src") || "";
+              if (src !== url && !isRetrySrc(src, url)) img.setAttribute("src", url);
+            }
           }
-        }
-        const paragraphs = new Map();
-        for (const img of Array.from(imgs)) {
+          syncKeyboardImage(img);
           const p = img.closest ? img.closest("p") : null;
-          if (!p || !flow.contains(p)) continue;
-          paragraphs.set(p, (paragraphs.get(p) || 0) + 1);
+          if (p) paragraphs.add(p);
         }
-        for (const [p, count] of paragraphs) if (count >= 2) p.setAttribute("data-dsh-img-pair", "");
+        for (const p of paragraphs) {
+          const count = typeof p.querySelectorAll === "function" ? p.querySelectorAll("img").length : 0;
+          if (count >= 2) p.setAttribute("data-dsh-img-pair", "");
+        }
+      };
+      const paintFlow = (flow) => {
+        if (flow) paintImages(flow.querySelectorAll("img"));
       };
       const paintAll = () => {
         for (const flow of Array.from(document.querySelectorAll("[data-chat-flow]"))) paintFlow(flow);
@@ -16464,12 +19936,17 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       let timer = null;
       let full = true;
       const pending = new Set();
+      const pendingImages = new Set();
       const flush = () => {
         timer = null;
         if (disposed) return;
         if (full) paintAll();
-        else for (const flow of Array.from(pending)) paintFlow(flow);
+        else {
+          for (const flow of Array.from(pending)) paintFlow(flow);
+          paintImages(pendingImages);
+        }
         pending.clear();
+        pendingImages.clear();
         full = false;
       };
       const schedulePaint = (flows) => {
@@ -16478,32 +19955,74 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         else if (!full) for (const flow of flows) pending.add(flow);
         if (timer === null) timer = setTimeout(flush, 60);
       };
-      // Flujos tocados por una tanda: nodos agregados (mensajes nuevos) y destinos dentro de un flujo.
-      const affectedFlows = (records) => {
-        const flows = new Set();
-        for (const record of records) {
-          const added = record ? record.addedNodes : null;
-          if (added) for (const node of Array.from(added)) {
-            if (!node || node.nodeType !== 1) continue;
-            if (typeof node.matches === "function" && node.matches("[data-chat-flow]")) flows.add(node);
-            if (typeof node.querySelectorAll === "function") for (const found of Array.from(node.querySelectorAll("[data-chat-flow]"))) flows.add(found);
-          }
-          const target = record && record.target;
-          const el = target && target.nodeType === 1 ? target : target && target.parentElement;
-          if (el && typeof el.closest === "function") {
-            const flow = el.closest("[data-chat-flow]");
-            if (flow) flows.add(flow);
-          }
-        }
-        return flows;
+      const scheduleImages = (images) => {
+        if (disposed || full || images.length === 0) return;
+        for (const img of images) pendingImages.add(img);
+        if (timer === null) timer = setTimeout(flush, 60);
+      };
+      /** Muestra un aviso legible con «Reintentar» en vez de dejar el ícono roto sin explicación. */
+      const showImageError = (img) => {
+        if (img.getAttribute("data-dsh-img-broken") === "true") return;
+        const anchor = img.closest && img.closest("button, a") ? img.closest("button, a") : img;
+        // Una imagen desprendida a mitad de carga no se marca: si vuelve al árbol debe seguir funcionando.
+        if (!anchor || !anchor.parentElement) return;
+        img.setAttribute("data-dsh-img-broken", "true");
+        syncKeyboardImage(img);
+        if (ownNotice(img)) return;
+        const raw = img.getAttribute("data-local-src") || "";
+        const name = String(raw).split(/[\\/]/u).filter(Boolean).pop() || "";
+        const notice = document.createElement("span");
+        notice.setAttribute("data-dsh-img-error", "true");
+        const text = document.createElement("span");
+        text.setAttribute("data-dsh-img-error-text", "");
+        text.textContent = name ? "No se pudo mostrar «" + name + "»." : "No se pudo mostrar la imagen.";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.setAttribute("data-dsh-img-retry", "");
+        retry.setAttribute("aria-label", name ? "Reintentar mostrar «" + name + "»" : "Reintentar mostrar la imagen");
+        retry.textContent = "Reintentar";
+        retry.onclick = (clickEvent) => {
+          if (clickEvent && typeof clickEvent.preventDefault === "function") clickEvent.preventDefault();
+          if (clickEvent && typeof clickEvent.stopPropagation === "function") clickEvent.stopPropagation();
+          const original = img.getAttribute("data-local-src");
+          if (!img.parentElement || !original) return;
+          clearImageError(img);
+          syncKeyboardImage(img);
+          retrySeq += 1;
+          img.setAttribute("src", mediaUrlFor(currentSession(), original) + "&_dsh_retry=" + retrySeq);
+        };
+        notice.appendChild(text);
+        notice.appendChild(retry);
+        anchor.parentElement.insertBefore(notice, anchor.nextSibling);
       };
       const onImageError = (event) => {
-        const img = event.target;
+        const img = event && event.target;
         if (!img || img.tagName !== "IMG" || !img.getAttribute("data-local-src")) return;
-        // La API devolvió 404: no reescribir en bucle, se conserva la ruta original visible como rota.
-        img.removeAttribute("data-local-src");
+        // Se conserva la ruta original para poder reintentar; el estado en el propio nodo evita un bucle.
+        showImageError(img);
+      };
+      const onImageLoad = (event) => {
+        const img = event && event.target;
+        if (!img || img.tagName !== "IMG") return;
+        if (img.getAttribute("data-dsh-img-broken") === "true" || (img.getAttribute("data-local-src") && ownNotice(img))) clearImageError(img);
+        syncKeyboardImage(img);
       };
       document.addEventListener("error", onImageError, true);
+      document.addEventListener("load", onImageLoad, true);
+      const openFromImage = (img, returnFocus) => {
+        const src = img.currentSrc || img.getAttribute("src") || "";
+        if (!src) return false;
+        return openShotViewer(src, undefined, typeof onMark === "function" ? onMark : undefined, { width: img.naturalWidth || undefined, height: img.naturalHeight || undefined, alt: img.getAttribute("alt") || undefined, returnFocus });
+      };
+      const onKeyDown = (event) => {
+        if (!event || (event.key !== "Enter" && event.key !== " ") || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        const img = event.target;
+        if (!img || img.tagName !== "IMG" || img.getAttribute("data-dsh-img-key") === null) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) openFromImage(img, img);
+      };
+      document.addEventListener("keydown", onKeyDown, true);
       const onClick = (event) => {
         // Solo el clic simple abre el visor propio; con modificadores manda el destino
         // habitual (pestaña nueva, descarga), sin apilar dos visores.
@@ -16512,33 +20031,171 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         const img = closestOf(event.target, "img");
         if (!img || !closestOf(img, "[data-chat-flow]")) return;
         if (closestOf(img, "[data-dsh-inspect-zoom], [data-dsh-inspect-preview]")) return;
-        const src = img.currentSrc || img.getAttribute("src") || "";
-        if (!src) return;
         // El visor propio ya está abierto: el clic no debe seguir hasta el <button> del
         // host o del paquete de imágenes, que abriría su visor debajo de este (se veían
         // dos imágenes y había que cerrarlas de a una con la X).
-        if (!openShotViewer(src, undefined, typeof onMark === "function" ? onMark : undefined, { width: img.naturalWidth || undefined, height: img.naturalHeight || undefined, alt: img.getAttribute("alt") || undefined })) return;
+        if (!openFromImage(img)) return;
         if (typeof event.preventDefault === "function") event.preventDefault();
         if (typeof event.stopPropagation === "function") event.stopPropagation();
       };
       document.addEventListener("click", onClick, true);
-      // Solo repinta ante cambios dentro del chat (las propias reescrituras no reentran: el src ya quedó).
-      // Nunca es síncrono: el costo queda proporcional al contenido nuevo, no al transcript entero.
+      // Solo se procesan imágenes agregadas o cambiadas; el texto del streaming no repinta las viejas.
+      const ownAttribute = (record) => {
+        if (!record || record.type !== "attributes") return false;
+        if (record.attributeName === "data-local-src" || record.attributeName === "data-dsh-img-pair") return true;
+        if (record.attributeName !== "src" || record.target?.tagName !== "IMG") return false;
+        const raw = record.target.getAttribute("data-local-src");
+        if (!raw) return false;
+        const url = mediaUrlFor(currentSession(), raw);
+        const current = record.target.getAttribute("src") || "";
+        return current === url || isRetrySrc(current, url);
+      };
       const observer = new MutationObserver((records) => {
-        if (disposed || !records || records.length === 0) { schedulePaint(null); return; }
-        const flows = affectedFlows(records);
-        if (flows.size > 0) schedulePaint(flows);
-        else if (!mutationsOutside(records, "[data-chat-flow]")) schedulePaint(null);
+        if (disposed) return;
+        if (!records || records.length === 0) { schedulePaint(null); return; }
+        const relevant = records.filter((record) => !ownAttribute(record));
+        if (relevant.length === 0) return;
+        const flows = new Set();
+        const images = new Set();
+        let whole = false;
+        for (const record of relevant) {
+          if (record.type === "attributes") {
+            const target = record.target;
+            // Fuera del chat una ruta relativa es del host (p. ej. los íconos de Conectores, `plugins/…`).
+            if (target?.tagName === "IMG") { if (target.closest?.("[data-chat-flow]")) images.add(target); }
+            else {
+              const flow = target?.closest?.("[data-chat-flow]");
+              if (flow) flows.add(flow);
+              else whole = true;
+            }
+            continue;
+          }
+          const targetEl = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+          const inFlow = Boolean(targetEl?.closest?.("[data-chat-flow]"));
+          for (const node of Array.from(record.addedNodes ?? [])) {
+            if (!node || node.nodeType !== 1) continue;
+            if (node.matches?.("[data-chat-flow]")) { flows.add(node); continue; }
+            if (!inFlow) {
+              for (const flow of Array.from(node.querySelectorAll?.("[data-chat-flow]") ?? [])) flows.add(flow);
+              continue;
+            }
+            if (node.tagName === "IMG" && node.closest?.("[data-chat-flow]")) images.add(node);
+            for (const img of Array.from(node.querySelectorAll?.("img") ?? [])) if (img.closest?.("[data-chat-flow]")) images.add(img);
+          }
+        }
+        if (whole) schedulePaint(null);
+        else {
+          if (flows.size > 0) schedulePaint(flows);
+          scheduleImages(images);
+        }
       });
       observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "data-local-src", "data-dsh-img-pair"] });
       paintAll();
+      full = false;
       return () => {
         disposed = true;
         if (timer !== null) clearTimeout(timer);
         observer.disconnect();
         document.removeEventListener("error", onImageError, true);
+        document.removeEventListener("load", onImageLoad, true);
         document.removeEventListener("click", onClick, true);
+        document.removeEventListener("keydown", onKeyDown, true);
       };
+    }
+
+    /**
+     * Las filas read_image del host nacen plegadas y la foto está dentro del cuerpo. Desplegamos una
+     * sola vez la lectura que ocurre en vivo (la fila pasó por «running» antes de «ok»), no la historia
+     * que llega ya terminada al cargar o cambiar de chat. La clave estable de la llamada evita reabrirla
+     * si la persona la cierra y React remonta la fila.
+     */
+    function installReadImageReveal(getSessionId) {
+      if (!hasDocument() || typeof MutationObserver !== "function" || !document.body) return () => {};
+      const live = new Set();
+      const decided = new Set();
+      const liveNodes = new WeakSet();
+      const decidedNodes = new WeakSet();
+      const isRow = (node) => Boolean(node && node.nodeType === 1 && typeof node.matches === "function" && node.matches('[data-tool="read_image"]'));
+      const rowKey = (row) => {
+        let session = "";
+        try { session = typeof getSessionId === "function" ? String(getSessionId() || "") : ""; } catch (_) { session = ""; }
+        let node = row;
+        while (node) {
+          if (typeof node.getAttribute === "function") {
+            const key = node.getAttribute("data-chat-flow-key") || node.getAttribute("data-chat-node-key") || node.getAttribute("data-chat-anchor-key");
+            if (key) return session + "\u0000" + key;
+          }
+          node = node.parentElement;
+        }
+        return null;
+      };
+      const rowsIn = (root) => {
+        if (!root || root.nodeType !== 1) return [];
+        if (isRow(root)) return [root];
+        return Array.from(root.querySelectorAll ? root.querySelectorAll('[data-tool="read_image"]') : []);
+      };
+      const noteLive = (row) => {
+        if (!isRow(row)) return;
+        const key = rowKey(row);
+        if (key) live.add(key);
+        else liveNodes.add(row);
+      };
+      const isDecided = (row, key) => (key ? decided.has(key) : decidedNodes.has(row));
+      const markDecided = (row, key) => { if (key) decided.add(key); else decidedNodes.add(row); };
+      const isLive = (row, key) => (key ? live.has(key) : liveNodes.has(row));
+      const reveal = (row) => {
+        if (!isRow(row) || row.getAttribute("data-state") !== "ok") return 0;
+        const key = rowKey(row);
+        if (isDecided(row, key)) return 0;
+        if (!isLive(row, key)) { markDecided(row, key); return 0; }
+        const header = row.querySelector ? row.querySelector('[data-disclosure-row][aria-expanded="false"]') : null;
+        if (!header || typeof header.click !== "function") return 0;
+        markDecided(row, key);
+        header.click();
+        return 1;
+      };
+      const scan = (root) => {
+        let count = 0;
+        for (const row of rowsIn(root)) count += reveal(row);
+        return count;
+      };
+      for (const row of rowsIn(document.body)) {
+        const state = row.getAttribute("data-state");
+        if (state === "running" || state === "preparing") noteLive(row);
+        else if (state === "ok") markDecided(row, rowKey(row));
+      }
+      let disposed = false;
+      const observer = new MutationObserver((records) => {
+        if (disposed) return;
+        const added = [];
+        const changedRows = [];
+        for (const record of records || []) {
+          if (record.type === "attributes" && record.attributeName === "data-state") {
+            const row = isRow(record.target) ? record.target : record.target && typeof record.target.closest === "function" ? record.target.closest('[data-tool="read_image"]') : null;
+            if (!row) continue;
+            if (record.oldValue === "running" || record.oldValue === "preparing") noteLive(row);
+            changedRows.push(row);
+          } else {
+            for (const node of Array.from(record.addedNodes || [])) {
+              if (!node || node.nodeType !== 1) continue;
+              if (!node.matches?.("[data-chat-flow]") && !node.closest?.("[data-chat-flow]") && !node.querySelector?.("[data-chat-flow]")) continue;
+              added.push(node);
+            }
+          }
+        }
+        // Primero se anotan las lecturas que estaban en curso; si el lote trae el alta y el cambio a
+        // «ok» juntos, la fila recién agregada ya se reconoce como lectura viva y no como historia.
+        for (const node of added) {
+          for (const row of rowsIn(node)) {
+            const state = row.getAttribute("data-state");
+            if (state === "running" || state === "preparing") noteLive(row);
+          }
+        }
+        for (const row of changedRows) scan(row);
+        for (const node of added) scan(node);
+      });
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["data-state"] });
+      return () => { disposed = true; observer.disconnect(); };
     }
 
     // `archivo:línea` en el código de las respuestas: abre el archivo en el panel, en esa línea.
@@ -16606,25 +20263,63 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
     }
 
-    // Mensajes con cita y grupos de pasos: se recalculan poco después de cada cambio del chat.
+    // Mensajes con cita, grupos de pasos y enlaces a archivos: se repintan solo los flujos que cambiaron.
     function installChatDecorations(runActions) {
       if (!hasDocument() || typeof MutationObserver !== "function" || !document.body) return () => {};
       const originals = new WeakMap();
       const runState = new Map();
       let frame = null;
+      let disposed = false;
+      let observer = null;
+      let wholeDocument = false;
+      const dirtyFlows = new Set();
+      const collect = (records) => {
+        if (!records || records.length === 0) return false;
+        let changed = false;
+        for (const record of records) {
+          if (!record) continue;
+          const target = record.target;
+          const targetEl = target && target.nodeType === 1 ? target : target && target.parentElement;
+          if (targetEl?.closest?.(COMPOSER_SCOPE)) continue;
+          let found = false;
+          for (const node of Array.from(record.addedNodes ?? [])) {
+            if (!node || node.nodeType !== 1) continue;
+            if (node.matches?.(CHAT_FLOW_SCOPE)) { dirtyFlows.add(node); found = true; }
+            for (const flow of Array.from(node.querySelectorAll?.(CHAT_FLOW_SCOPE) ?? [])) { dirtyFlows.add(flow); found = true; }
+          }
+          const flow = targetEl?.closest?.(CHAT_FLOW_SCOPE);
+          if (flow) { dirtyFlows.add(flow); found = true; }
+          if (!found) wholeDocument = true;
+          changed = true;
+        }
+        return changed;
+      };
+      const schedule = (all = false) => {
+        if (disposed) return;
+        if (all) wholeDocument = true;
+        if (frame === null) frame = setTimeout(paint, 50);
+      };
       const paint = () => {
         frame = null;
-        decorateQuotedMessages(document.body, originals);
-        tagToolRuns(document.body, runState, (key, shut) => { runState.set(key, !shut); schedule(); }, runActions);
-        tagFileLines(document.body);
+        if (disposed) return;
+        if (typeof observer?.takeRecords === "function") collect(observer.takeRecords());
+        const roots = wholeDocument ? [document.body] : [...dirtyFlows].filter((flow) => flow && flow.isConnected !== false);
+        dirtyFlows.clear();
+        wholeDocument = false;
+        for (const root of roots) {
+          decorateQuotedMessages(root, originals);
+          tagToolRuns(root, runState, (key, shut) => { runState.set(key, !shut); schedule(true); }, runActions);
+          tagFileLines(root);
+        }
+        // La cabecera de un grupo y sus atributos son nuestros: no hace falta otra pasada por ellos.
+        if (typeof observer?.takeRecords === "function") observer.takeRecords();
       };
       // Temporizador y no requestAnimationFrame: con la pestaña oculta no habría cuadros y el chat quedaría a medias.
-      const schedule = () => { if (frame === null) frame = setTimeout(paint, 50); };
       paint();
-      // Lo que escribe `paint` provoca una vuelta más que ya no cambia nada.
-      const observer = new MutationObserver((records) => { if (mutationsOutside(records, COMPOSER_SCOPE)) schedule(); });
+      observer = new MutationObserver((records) => { if (!disposed && mutationsOutside(records, COMPOSER_SCOPE) && collect(records)) schedule(); });
       observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-state", LIVE_FOLDED_ATTR, "aria-expanded"] });
       return () => {
+        disposed = true;
         observer.disconnect();
         if (frame !== null) clearTimeout(frame);
         undecorateQuotedMessages(document.body, originals);
@@ -16824,41 +20519,42 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
                 if (!parsed || !session) return result;
                 const skillNotice = skillInvocationNotice(line, (name) => skillPaletteRows().some((row) => row[0] === "/" + name));
                 if (skillNotice && typeof flash === "function") flash(skillNotice);
-                if (parsed.bare) {
+                const typed = resolveTypedSlash(parsed, (name) => {
+                  const contribution = this.live && this.live.contributions ? this.live.contributions.get(name) : undefined;
+                  if (contribution && contribution.available(session)) return { contribution };
+                  const desc = this.directory && typeof this.directory.resolve === "function" ? this.directory.resolve(session.sessionId, name) : undefined;
+                  return desc === undefined ? undefined : { desc };
+                });
+                if (!typed || typed.joined) {
+                  // Una skill con ese nombre exacto gana a la lectura con guion: su texto se envía tal cual.
                   if (await knownByOtherSource(this, session, parsed.name, signal)) return result;
-                  throw new Error(unknownCommandMessage(parsed.name));
+                  if (!typed) throw new Error(unknownCommandMessage(parsed.name));
                 }
                 if (envelope && envelope.attachments > 0) return result;
-                const contribution = this.live && this.live.contributions ? this.live.contributions.get(parsed.name) : undefined;
-                if (contribution && contribution.available(session)) {
+                const { contribution, desc } = typed.target;
+                if (contribution) {
                   const ui = contribution.ui;
                   clearComposer();
                   if (ui.kind === "action") {
-                    ui.run(Object.assign({}, session, { args: parsed.args }));
+                    ui.run(Object.assign({}, session, { args: typed.args }));
                     return "handled";
                   }
-                  if (ui.kind === "popupSelect" && typeof ui.options === "function" && typeof ui.onSelect === "function") {
+                  if (!typed.bare && ui.kind === "popupSelect" && typeof ui.options === "function" && typeof ui.onSelect === "function") {
                     const opts = await ui.options(session, signal);
-                    const pick = matchOptionArg(opts, parsed.args);
+                    const pick = matchOptionArg(opts, typed.args);
                     if (pick) {
                       Promise.resolve(ui.onSelect(pick, session)).catch((error) => { if (typeof flash === "function") flash(error && error.message ? error.message : String(error), "error"); });
                       return "handled";
                     }
-                    if (typeof flash === "function") flash("/" + parsed.name + ": opción «" + parsed.args + "» no encontrada", "error");
+                    if (typeof flash === "function") flash("/" + typed.name + ": opción «" + typed.args + "» no encontrada", "error");
                   }
-                  this.invoke(parsed.name, ui, session, { via: "enter", token: "/" + parsed.name });
+                  this.invoke(typed.name, ui, session, { via: "enter", token: "/" + typed.name });
                   return "handled";
                 }
-                const desc = this.directory && typeof this.directory.resolve === "function" ? this.directory.resolve(session.sessionId, parsed.name) : undefined;
-                if (desc !== undefined && desc.input === undefined && typeof this.runDetached === "function") {
-                  clearComposer();
-                  this.runDetached(desc, session, "/" + parsed.name + (parsed.args ? " " + parsed.args : ""));
-                  return "handled";
-                }
-                if (desc === undefined && !(await knownByOtherSource(this, session, parsed.name, signal))) {
-                  throw new Error(unknownCommandMessage(parsed.name));
-                }
-                return result;
+                if (typeof this.runDetached !== "function") return result;
+                clearComposer();
+                this.runDetached(desc, session, "/" + typed.name + (typed.args ? " " + typed.args : ""));
+                return "handled";
               }
               : async function (session, line, signal, envelope) {
                 const skillNotice = skillInvocationNotice(line, (name) => skillPaletteRows().some((row) => row[0] === "/" + name));
@@ -16885,18 +20581,16 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       const locale = scope.locale;
       if (!SPANISH_LANGUAGE || !ES_DICTIONARIES) return;
       if (typeof locale.addLanguage !== "function" || typeof locale.register !== "function") return;
-      // better-sidebar (que carga antes) busca el almacén `betterLocale` con ctx.get cada vez que cambia
-      // el idioma, y ctx.get solo lo ve cuando este plugin ya está activo. Por eso su diccionario se
-      // registra después: ese registro avisa a los suscriptores y better-sidebar lo encuentra. Si ya hay
-      // un almacén (el plugin de huanlin), no se pisa.
+      // better-sidebar solo ve `betterLocale` cuando este plugin ya está activo: el diccionario se registra
+      // después para que el aviso a suscriptores lo encuentre. Un almacén ajeno (huanlin) no se pisa.
       let late = null;
       if (ES_DICTIONARIES.betterSidebar && typeof scope.provide === "function" && svc("betterLocale") === undefined) {
         scope.provide("betterLocale", createBetterLocaleBridge(ES_DICTIONARIES, locale));
         late = "betterSidebar";
       }
       // Los módulos que better-sidebar carga aparte (editor y vista previa de archivos, mermaid, terminal)
-      // traen su propio `t()` que solo elige chino o inglés; el parche pnpm `dsh-better-sidebar@0.19.1`
-      // les hace consultar primero este traductor (mismo diccionario que el resto de la barra).
+      // traen su propio `t()` que solo elige chino o inglés; el parche pnpm de better-sidebar les hace
+      // consultar primero este traductor (mismo diccionario que el resto de la barra).
       if (ES_DICTIONARIES.betterSidebar) {
         const sidebarBridge = createBetterLocaleBridge(ES_DICTIONARIES, locale);
         const translate = (key) => sidebarBridge.getOverride(sidebarBridge.active, "betterSidebar", key);
@@ -16907,11 +20601,60 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           };
         }, "claude-ui: idioma de los módulos de la barra");
       }
-      scope.effect(() => locale.addLanguage({
-        id: SPANISH_LANGUAGE.id,
-        label: SPANISH_LANGUAGE.label,
-        fallback: SPANISH_LANGUAGE.fallback
-      }), "claude-ui: idioma español");
+      // Host 0.3 ya trae `es` (y ja, fr, de, ru, pt) en el servicio de locale: declararlo otra vez lanza
+      // «locale "es" is already registered» y abortaría el registro de todos nuestros diccionarios.
+      // Alcanza con seguir cuando el idioma ya está; cualquier otro error se propaga como antes.
+      scope.effect(() => {
+        try {
+          return locale.addLanguage({
+            id: SPANISH_LANGUAGE.id,
+            label: SPANISH_LANGUAGE.label,
+            fallback: SPANISH_LANGUAGE.fallback
+          });
+        } catch (error) {
+          if (String(error && error.message) === `locale "${SPANISH_LANGUAGE.id}" is already registered`) return () => {};
+          throw error;
+        }
+      }, "claude-ui: idioma español");
+      // En 0.3 cada plugin publica todos sus idiomas juntos, incluso si se monta
+      // después de nosotros. Reservar "es" antes de esa publicación aborta el plugin.
+      if (typeof locale.dicts?.has === "function" && typeof locale.subscribe === "function") {
+        scope.effect(() => {
+          const active = new Map();
+          const names = Object.keys(ES_DICTIONARIES);
+          let syncing = false;
+          function sync() {
+            if (syncing) return;
+            syncing = true;
+            try {
+              for (const ns of names) {
+                const map = locale.dicts.get(ns);
+                const es = map?.get("es");
+                const previous = active.get(ns);
+                if (previous && previous.es === es && (!previous.added || map.size > 1)) continue;
+                if (previous) {
+                  active.delete(ns);
+                  previous.undo();
+                }
+                if (es && es !== ES_DICTIONARIES[ns]) {
+                  active.set(ns, { es, undo: overlayOwnedSpanish(locale, ns, ES_DICTIONARIES[ns]) });
+                } else if (!map?.has("es") && map?.size) {
+                  // Complementos sin español propio. Retirarlo al desmontar el dueño.
+                  const undo = locale.register(ns, "es", ES_DICTIONARIES[ns]);
+                  active.set(ns, { es: ES_DICTIONARIES[ns], undo, added: true });
+                }
+              }
+            } finally { syncing = false; }
+          }
+          sync();
+          const unsubscribe = locale.subscribe(sync);
+          return () => {
+            unsubscribe();
+            for (const entry of active.values()) entry.undo();
+          };
+        }, "claude-ui: traducciones de los complementos activos");
+        return;
+      }
       for (const ns of Object.keys(ES_DICTIONARIES)) {
         if (ns === late) continue;
         scope.effect(() => {
@@ -16927,14 +20670,23 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       if (late !== null) {
         const fiber = scope.fiber;
         Promise.resolve(fiber && typeof fiber.await === "function" ? fiber.await() : undefined)
-          .then(() => scope.effect(() => locale.register(late, "es", ES_DICTIONARIES[late]), "claude-ui: diccionario es " + late))
+          .then(() => scope.effect(() => {
+            try { return locale.register(late, "es", ES_DICTIONARIES[late]); }
+            catch (error) {
+              // better-sidebar 0.35.1 registra su propio español: se conserva el suyo y encima van nuestras
+              // claves, igual que en el resto de los espacios de nombres.
+              if (String(error && error.message) === `locale namespace "${late}" already has locale "es"`) return overlayOwnedSpanish(locale, late, ES_DICTIONARIES[late]);
+              throw error;
+            }
+          }, "claude-ui: diccionario es " + late))
           .catch(() => {});
       }
     }
 
     /** Aviso de conexión y reinicio, vigía de versión de la interfaz y vigía del historial (solo con DOM y fetch). */
     function installConnectionWatchers(ctx, svc) {
-      if (!hasDocument() || typeof fetch !== "function") return;
+      const hasDom = hasDocument();
+      if (!hasDom || typeof fetch !== "function") return;
       const reloadPage = () => { try { window.location.reload(); } catch (_) { /* nada */ } };
       const connectionWatch = createConnectionWatch({ connection: svc("connection"), fetchStatus: (signal) => fetchRestartStatus(undefined, signal), reload: reloadPage });
       ctx.effect(() => () => connectionWatch.dispose(), "claude-ui: aviso de conexión");
@@ -16978,7 +20730,10 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         flag: (detail) => connectionWatch.flagHistory(detail),
       });
       ctx.effect(() => {
-        const id = setInterval(() => { try { historyGuard.check(); } catch (_) { /* nunca rompe la página */ } }, 3000);
+        const id = setInterval(() => {
+          if (hasDom && document.visibilityState === "hidden") return;
+          try { historyGuard.check(); } catch (_) { /* nunca rompe la página */ }
+        }, 3000);
         return () => clearInterval(id);
       }, "claude-ui: vigilante del historial");
       ctx.slots.inject("shell.overlay", () => ctx.slots.register({
@@ -16986,6 +20741,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         id: "claude-ui-connection",
         order: 40
       }, makeConnectionBanner(connectionWatch)));
+      return connectionWatch;
     }
 
     function createQuotesController({ svc, currentSessionId, flash, composerInput, insertComposerText, focusComposer, runCommand, findSendButton, resendMark }) {
@@ -17164,12 +20920,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       return { quotesStore, quoteBar, removeQuote, updateQuoteNote, clearQuotes, closeQuoteBar, writeLexical, replyWithQuote, openSideChat, sendQuotes, flushQuotes, dispatchSend };
     }
 
-    // Chat lateral: agente y modelo del hilo
-    // El panel «Chat lateral» (paquete dsh-better-sidebar) hereda el agente del chat padre y no deja
-    // cambiarlo, y su botón de modelo abre una lista plana sin búsqueda. Esta pieza inyecta una fila
-    // propia encima del campo de escritura con los dos controles: el agente (preset) del hilo y el
-    // modelo con búsqueda, favoritos, recientes y esfuerzo. El cambio de agente va por una ruta del
-    // perfil (`/api/dsh-claude-ui/sidechat/agent`): la remota del host se niega en sesiones hijas.
+    // Chat lateral (dsh-better-sidebar): fila propia para elegir agente y modelo del hilo. El agente cambia por
+    // `/api/dsh-claude-ui/sidechat/agent` porque la ruta remota del host se niega en sesiones hijas.
     const SIDECHAT_AGENT_PATH = "/api/dsh-claude-ui/sidechat/agent";
     const SIDECHAT_AGENT_METHOD = "dsh-claude-ui/sidechat/agent";
     const SIDECHAT_COMPOSER = '[class*="sidechatComposer"]';
@@ -17317,7 +21069,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
     /** Filas del menú de agente. `locked` explica por qué no se puede cambiar en un hilo abierto. */
     function buildSidechatAgentItems({ presets, current, locked, busy } = {}) {
       const items = [];
-      if (locked === true) items.push({ kind: "note", text: "Este hilo ya empezó: abrí un hilo nuevo para usar otro agente." });
+      if (locked === true) items.push({ kind: "note", text: "Este hilo ya empezó: abre un hilo nuevo para usar otro agente." });
       if (busy === true) items.push({ kind: "note", text: "Aplicando el cambio…" });
       const rows = Array.isArray(presets) ? presets : [];
       if (rows.length === 0) {
@@ -17462,6 +21214,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       let onPick = null;
       let list = null;
       let input = null;
+      let asDialog = false;
 
       const close = (restore) => {
         if (el.hidden) return;
@@ -17470,6 +21223,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         list = null;
         input = null;
         onPick = null;
+        asDialog = false;
         if (restore !== false && origin && typeof origin.focus === "function") {
           try { origin.focus({ preventScroll: true }); } catch (_) { try { origin.focus(); } catch (_) { /* sin foco */ } }
         }
@@ -17520,8 +21274,12 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           }
           const btn = doc.createElement("button");
           btn.type = "button";
-          btn.setAttribute("role", item.checked === true ? "menuitemradio" : "menuitem");
-          if (item.checked === true) btn.setAttribute("aria-checked", "true");
+          if (asDialog) {
+            btn.setAttribute("aria-pressed", item.checked === true ? "true" : "false");
+          } else {
+            btn.setAttribute("role", item.checked === true ? "menuitemradio" : "menuitem");
+            if (item.checked === true) btn.setAttribute("aria-checked", "true");
+          }
           if (item.disabled === true) btn.disabled = true;
           if (typeof item.title === "string" && item.title !== "") btn.title = item.title;
           const mark = doc.createElement("span");
@@ -17543,16 +21301,20 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           list.appendChild(btn);
         }
       };
-      const open = ({ anchor, items, search, onQuery }) => {
+      const open = ({ anchor, items, search, onQuery, ariaLabel }) => {
         close(false);
         origin = anchor || null;
+        asDialog = search === true;
+        el.setAttribute("role", asDialog ? "dialog" : "menu");
+        if (asDialog) el.setAttribute("aria-label", ariaLabel || "Elegir modelo");
+        else el.removeAttribute("aria-label");
         el.textContent = "";
         if (search === true) {
           input = doc.createElement("input");
           input.type = "search";
           input.setAttribute("data-cldesh-sidechat-search", "");
           input.setAttribute("aria-label", "Buscar modelo");
-          input.placeholder = search === true ? "Buscar modelo o proveedor" : "";
+          input.placeholder = "Buscar modelo o proveedor";
           input.oninput = () => { if (onQuery) onQuery(input.value); };
           el.appendChild(input);
         }
@@ -17571,10 +21333,18 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       const onKey = (event) => {
         if (el.hidden) return;
         if (event.key === "Escape") { event.preventDefault(); close(true); return; }
-        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        if (event.key === "Tab") { close(true); return; }
         const rows = Array.from(list ? list.querySelectorAll('button:not(:disabled)') : []);
         if (rows.length === 0) return;
         const active = doc.activeElement;
+        if (event.key === "Home" || event.key === "End") {
+          if (input && (active === input || input.value !== "")) return;
+          event.preventDefault();
+          const target = event.key === "Home" ? rows[0] : rows[rows.length - 1];
+          try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+          return;
+        }
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
         const at = rows.indexOf(active);
         const next = event.key === "ArrowDown" ? (at + 1) % rows.length : (at <= 0 ? rows.length - 1 : at - 1);
         event.preventDefault();
@@ -17639,6 +21409,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
       const agentChip = chip("data-cldesh-sidechat-agent", "Agente");
       const modelChip = chip("data-cldesh-sidechat-model", "Modelo");
+      modelChip.setAttribute("aria-haspopup", "dialog");
       agentChip.title = "Agente (preset) de este hilo";
       modelChip.title = "Modelo de este hilo";
       bar.appendChild(agentChip);
@@ -17657,7 +21428,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         const agentText = agentId ? sidechatPresetLabel(state.agent.presets, agentId) : "";
         const locked = Boolean(state.agent && state.agent.locked === true);
         agentChip.firstElementChild.textContent = agentText === "" ? "Agente" : "Agente · " + agentText + (locked ? " · fijo" : "");
-        if (state.agentError !== "") agentChip.title = state.agentError;
+        agentChip.title = state.agentError !== "" ? state.agentError : "Agente (preset) de este hilo";
         const info = state.info;
         if (info && info.provider && info.model) {
           const hit = sidechatCatalogIndex(state.catalog).get(sidechatModelKey(info.provider, info.model));
@@ -17675,6 +21446,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         const childId = state.childId || tracker.current();
         if (!childId) { render(); return; }
         state.childId = childId;
+        attach();
         const [infoResult, agentResult, catalogResult] = await Promise.all([
           sidechatCall("sidechat.info", { childId }).catch((error) => ({ error })),
           sidechatAgentCall({ childId }).catch((error) => ({ error })),
@@ -17703,7 +21475,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
 
       const applyModel = async (provider, model, reasoningEffort) => {
         const childId = state.childId || tracker.current();
-        if (!childId) { flash("Abrí el chat lateral para elegir el modelo"); return; }
+        if (!childId) { flash("Abre el chat lateral para elegir el modelo"); return; }
         try {
           await sidechatCall("sidechat.model", {
             childId, provider, model,
@@ -17719,7 +21491,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
 
       const applyPreset = async (agentPreset) => {
         const childId = state.childId || tracker.current();
-        if (!childId) { flash("Abrí el chat lateral para elegir el agente"); return; }
+        if (!childId) { flash("Abre el chat lateral para elegir el agente"); return; }
         state.busy = true;
         try {
           const value = await sidechatAgentCall({ childId, agentPreset });
@@ -17796,6 +21568,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           anchor: modelChip,
           items: build(""),
           search: true,
+          ariaLabel: "Elegir modelo",
           onQuery: (query) => handle.render(build(query)),
         });
       };
@@ -17803,9 +21576,16 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       agentChip.onclick = () => openAgentMenu();
       modelChip.onclick = () => openModelMenu();
 
+      let lastComposer = null;
       const attach = () => {
+        // Con la pestaña oculta o el panel sin composer no hay nada que recolocar.
+        if (doc.visibilityState === "hidden") return;
+        // Sin un hilo lateral abierto no hay fila propia que recolocar: no se recorre el documento cada 700 ms.
+        if (!state.childId && !bar.isConnected) return;
+        if (lastComposer && lastComposer.isConnected && bar.parentElement === lastComposer) return;
         const composer = doc.querySelector(SIDECHAT_COMPOSER);
-        if (!composer) return;
+        if (!composer) { lastComposer = null; return; }
+        lastComposer = composer;
         if (composer.getAttribute("data-cldesh-sidechat") !== "1") composer.setAttribute("data-cldesh-sidechat", "1");
         const pill = composer.querySelector(SIDECHAT_MODEL_PILL);
         if (pill) pill.setAttribute("data-cldesh-sidechat-native", "1");
@@ -17838,6 +21618,53 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       attach();
       refresh();
       return detachAll;
+    }
+
+    /** Pide de a una las páginas anteriores del chat a la vista (tope HISTORY_PAGES) y para al completarlo. */
+    function installHistoryFolding(scope) {
+      const sessions = scope.sessions;
+      if (!sessions || !sessions.list || typeof sessions.binding !== "function" || typeof setInterval !== "function") return;
+      const pages = new Map();
+      let timer = null;
+      let disposed = false;
+      const hasDom = hasDocument();
+      const stop = () => { if (timer !== null) { clearInterval(timer); timer = null; } };
+      const tick = () => {
+        if (disposed) return;
+        if (hasDom && document.visibilityState === "hidden") return;
+        let list;
+        try { list = listWithCurrent(sessions, sessions.list.getSnapshot()); } catch (_) { return; }
+        const id = list && list.current;
+        if (!id) return;
+        let binding;
+        try { binding = sessions.binding(id); } catch (_) { binding = undefined; }
+        const loaded = pages.get(id) || 0;
+        const step = historyFillStep(list, binding, loaded, HISTORY_PAGES);
+        if (!step) {
+          const session = binding && binding.session;
+          // Con la historia completa o el tope alcanzado no hace falta seguir sondeando: el
+          // listado de sesiones reanuda el trabajo si la persona cambia de chat.
+          if ((session && session.openState === "open" && session.hasMore !== true) || loaded >= HISTORY_PAGES) stop();
+          return;
+        }
+        pages.set(step.id, loaded + 1);
+        Promise.resolve(step.session.loadOlder()).catch(() => { /* la próxima vuelta reintenta hasta el tope */ });
+      };
+      const start = () => { if (timer === null && !disposed) timer = setInterval(tick, 1200); };
+      const restart = () => { stop(); start(); tick(); };
+      start();
+      const unsubscribe = typeof sessions.list.subscribe === "function" ? sessions.list.subscribe(restart) : undefined;
+      const onVisibility = () => {
+        if (hasDom && document.visibilityState === "hidden") stop();
+        else { start(); tick(); }
+      };
+      if (hasDom && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", onVisibility);
+      if (typeof scope.effect === "function") scope.effect(() => () => {
+        disposed = true;
+        stop();
+        if (typeof unsubscribe === "function") unsubscribe();
+        if (hasDom && typeof document.removeEventListener === "function") document.removeEventListener("visibilitychange", onVisibility);
+      }, "claude-ui: historia para plegar");
     }
 
     function apply(ctx) {
@@ -17879,35 +21706,15 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       optional(["uiConversation", "sessions"], "atribución visible de mensajes", (scope) => {
         scope.effect(() => installExternalMessageLabels(scope.uiConversation, scope.sessions), `${PKG}: atribución de mensajes`);
       });
+      optional(["sessions"], "restauración del scroll con filas diferidas", (scope) => {
+        scope.effect(() => installDeferredRenderGuard(scope.sessions), `${PKG}: restauración de sesión`);
+      });
 
       const helpStore = makeStore({ open: false });
       const newsStore = makeStore({ open: false });
       const agentAccessStore = makeStore({ open: false });
       let activityOverlay;
-      let agentAccessGeneration = 0;
-      const closeAgentAccess = () => { agentAccessGeneration += 1; agentAccessStore.set({ open: false }); };
-      const openAgentAccess = async (sessionId) => {
-        const generation = ++agentAccessGeneration;
-        agentAccessStore.set({ open: true, loading: true });
-        try {
-          const sessions = svc("sessions");
-          const list = listWithCurrent(sessions, sessions?.list?.getSnapshot?.());
-          const openedSessionId = sessionId || list?.current;
-          let rootId;
-          let cwd;
-          if (openedSessionId) {
-            const resolved = resolveActivityRoot(list, openedSessionId, (id) => sessions?.binding?.(id)?.session?.getSnapshot?.());
-            if (!resolved.rootId) throw new Error(resolved.error);
-            rootId = resolved.rootId;
-            cwd = typeof resolved.root?.cwd === "string" ? resolved.root.cwd : undefined;
-          }
-          const packet = await fetchAgentAccess(fetch);
-          if (generation !== agentAccessGeneration) return;
-          agentAccessStore.set({ open: true, packet: Object.assign({}, packet, rootId ? { sessionId: rootId, mainSessionId: rootId } : {}, openedSessionId && openedSessionId !== rootId ? { openedSessionId } : {}, cwd ? { cwd } : {}) });
-        } catch (error) {
-          if (generation === agentAccessGeneration) agentAccessStore.set({ open: true, error: error.message });
-        }
-      };
+      const { openAgentAccess, closeAgentAccess } = createAgentAccessController(agentAccessStore, svc);
       // Avisos breves («modo: plan», «No pude abrir…»): un aviso flotante propio (makeFlashToast). Antes iban al
       // final de la línea de estado, que en 0.2.x queda casi toda oculta y se corta a lo ancho.
       const flashStore = makeStore({ text: "" });
@@ -17983,8 +21790,9 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
           return undefined;
         }
       };
-      if (hasDom) ctx.effect(() => installJobChipCount(), `${PKG}: chip de tareas compacto`);
-      if (hasDom) ctx.effect(() => installPresetLabels(), `${PKG}: nombre visible del preset`);
+      // Desactivados por costo: estos dos observers recorrían todo el documento en cada cambio para el
+      // número del botón de trabajos en segundo plano y para cambiar «multi-agent» por «Multiagente».
+      // Las funciones installJobChipCount/installPresetLabels siguen en este archivo.
       const liveSession = (sessionId) => {
         const sessions = svc("sessions");
         if (!sessions || typeof sessions.binding !== "function" || sessionId === undefined) return undefined;
@@ -18039,8 +21847,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         return session ? selectionOf(projectionOf(session, "modelSelection")) : undefined;
       };
 
-      // Notificaciones de escritorio.
-      const { notifySupported, notifyPermission, requestNotifyPermission, notifyEnabled } = installDesktopNotifications(ctx, { svc, prefValue });
+      const appearance = installAppearance(ctx);
+      const notices = installNotices(ctx, { svc, prefValue, setPref, appearance, openSession: (id) => openSessionById(id, svc("sessions"), svc("uiWorkspace")) });
 
       const findStopButton = () => {
         if (!hasDom) return null;
@@ -18123,13 +21931,16 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         optional(["uiSession"], "esperas del chat", (pendingScope) => monitor.observePending(pendingScope.uiSession.pendingInteractions));
         const overlay = makeStore({ open: false });
         activityOverlay = overlay;
-        const open = () => overlay.set({ open: true });
-        const close = () => overlay.set({ open: false });
+        // Solo el panel abierto necesita pasos y última salida; botón y barra leen kind/label/detail.
+        monitor.setDetail(false);
+        const open = () => { monitor.setDetail(true); overlay.set({ open: true }); };
+        const close = () => { overlay.set({ open: false }); monitor.setDetail(false); };
         const Button = makeActivityButton(monitor, open);
         const FooterButton = (props) => props?.wide === true ? null : h(Button, props);
         scope.slots.inject("sidebar.footer.action", () => scope.slots.register({ name: "sidebar.footer.action", id: "claude-ui-activity", order: -30 }, FooterButton));
         scope.slots.inject("conversation.session.header.utilities", () => scope.slots.register({ name: "conversation.session.header.utilities", id: "claude-ui-activity", order: -30 }, Button));
-        scope.slots.inject("sidebar.footer.action", () => scope.slots.register({ name: "sidebar.footer.action", id: "claude-ui-session-tree", order: -25 }, makeSidebarSessionTree(monitor, scope.sessions, openRecentSession, () => svc("connection"))));
+        // El árbol de sesiones y subagentes del sidebar ya lo dibuja el host 0.3 (`data-dsh-workspace-branches`):
+        // el propio quedaba oculto por CSS y se seguía renderizando entero. Desactivado.
         scope.slots.inject("conversation.input.dock", () => scope.slots.register({ name: "conversation.input.dock", id: "claude-ui-activity", order: -3 }, makeActivityBar(monitor, open)));
         scope.slots.inject("shell.overlay", () => scope.slots.register({ name: "shell.overlay", id: "claude-ui-activity", order: 54 }, makeActivityOverlay(monitor, overlay, close, openRecentSession, scope.sessions)));
       });
@@ -18163,12 +21974,15 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         scope.effect(() => installSkillDescriptions(svc, (sid) => preferCommandHighlight(sid)), "claude-ui: descripciones de skills en español");
       });
 
+      installSearchSources(ctx.slots); // Tarjetas de fuentes de web_search.
+      installOwnToolRows(ctx.slots);
+      ctx.effect(() => installQuestionCards(), "claude-ui: tarjeta de /restart");
       // 3. Marca + título.
       ctx.slots.inject("sidebar.brand.mark", () => ctx.slots.register({ name: "sidebar.brand.mark", priority: -50 }, SidebarMark));
       ctx.slots.inject("sidebar.brand.name", () => ctx.slots.register({ name: "sidebar.brand.name", priority: -50 }, SidebarName));
       ctx.slots.inject("conversation.hero.brand.mark", () => ctx.slots.register({ name: "conversation.hero.brand.mark", priority: -50 }, HeroMark));
 
-      ctx.effect(() => installTitleSync(), "claude-ui: document title");
+      ctx.effect(() => installTitleSync(notices.center), "claude-ui: document title");
 
       ctx.effect(() => installSettingsNavMarks(), "claude-ui: settings nav icons");
 
@@ -18187,14 +22001,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         order: 100
       }, StatusLine));
 
-      // 5. Panel de tareas sobre el composer.
-      // Reemplaza al del host (que se vacía en cada turno nuevo); el CSS oculta el original solo cuando
-      // este está montado, así que si este panel falla vuelve a verse el del host.
-      ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
-        name: "conversation.input.dock",
-        id: "claude-ui-tasks",
-        order: -1
-      }, TaskDock));
+      // TaskDock/GoalDock no se registran: DSH 0.3 ya trae `todo-panel` y barra `goal` en este dock.
       // Tarjeta de fin de turno (herramienta turn_summary). Debajo de las tareas, pegada al composer.
       // `fillComposer` se declara más abajo; solo se llama al hacer clic, cuando apply ya terminó.
       ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
@@ -18202,36 +22009,13 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         id: "claude-ui-turn-summary",
         order: 5
       }, makeTurnSummaryCard({ fill: (text, actions) => fillComposer(text, actions), send: (text, actions) => sendComposer(text, actions) })));
-      // Pliegue de cada turno terminado con lo que hizo («Leyó 3 archivos, ejecutó 2 comandos»). Con prioridad
-      // baja le gana al del host, que sigue registrado y vuelve si este paquete se apaga.
-      ctx.slots.inject("conversation.chat.node", () => ctx.slots.register({
-        name: "conversation.chat.node",
-        key: "turn-process",
-        priority: -50
-      }, TurnProcessView));
-      ctx.slots.inject("conversation.chat.node", () => ctx.slots.register({
-        name: "conversation.chat.node", key: "turn-error", priority: -50
-      }, TurnErrorNotice));
+      // El pliegue del turno (`turn-process`) y el error de turno (`turn-error`) los dibuja el host 0.3:
+      // estos dos reemplazos con prioridad -50 se desactivan para no tapar los componentes nuevos.
       ctx.effect(() => installContextRowTags(), "claude-ui: filas de contexto");
-      optional(["sessions"], "historia para plegar", (scope) => {
-        const sessions = scope.sessions;
-        if (!sessions || !sessions.list || typeof sessions.binding !== "function" || typeof setInterval !== "function") return;
-        const pages = new Map();
-        const tick = () => {
-          if (hasDom && document.visibilityState === "hidden") return;
-          let list;
-          try { list = listWithCurrent(sessions, sessions.list.getSnapshot()); } catch (_) { return; }
-          const id = list && list.current;
-          const step = historyFillStep(list, id ? sessions.binding(id) : undefined, pages.get(id), HISTORY_PAGES);
-          if (!step) return;
-          pages.set(step.id, (pages.get(step.id) || 0) + 1);
-          Promise.resolve(step.session.loadOlder()).catch(() => { /* la próxima vuelta reintenta hasta el tope */ });
-        };
-        const timer = setInterval(tick, 1200);
-        if (typeof scope.effect === "function") scope.effect(() => () => clearInterval(timer), "claude-ui: historia para plegar");
-      });
-      // Ayuda bajo los turnos fallidos. `turnTail` es una cadena (se dibuja UNA entrada por turno): el
-      // selector cede si el turno produjo archivos, para no tapar la lista de entregables del host.
+      // Cargar ocho páginas anteriores en cada chat largo agrandaba el DOM y el heap aunque la vista
+      // nunca pliegue (verbose); el host ya pliega sin ellas cuando corresponde.
+      // Ayuda bajo los turnos fallidos. En 0.3 `turnTail` es una lista: la lista de entregables del host
+      // y esta ayuda se dibujan juntas, así que un fallo con archivos producidos no pierde la salida.
       const fireWindowEvent = (name, detail) => {
         try { if (hasDom && typeof window.dispatchEvent === "function") window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (_) { /* sin panel: no pasa nada */ }
       };
@@ -18272,7 +22056,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         name: "conversation.input.dock",
         id: "claude-ui-hero-start",
         order: 50
-      }, makeHeroStart({ sessions: svc("sessions"), openSession: (id) => openActivitySession({ id }, svc("sessions"), svc("uiWorkspace")), fill: (text) => fillComposer(text), replaceDraft: (text) => { if (insertComposerText(text)) focusComposer(); }, focusComposer: () => focusComposer(), retrySessions: () => { try { svc("sessions")?.refresh?.(); } catch (_) {} }, getBindings, openNews })));
+      }, makeHeroStart({ sessions: svc("sessions"), openSession: (id) => openActivitySession({ id }, svc("sessions"), svc("uiWorkspace")), fill: (text) => fillComposer(text), replaceDraft: (text) => { if (!insertComposerText(text)) return false; focusComposer(); return true; }, focusComposer: () => focusComposer(), retrySessions: () => { try { svc("sessions")?.refresh?.(); } catch (_) {} }, getBindings, openNews })));
 
       // 6. Overlay de ayuda y paleta de comandos.
       const registeredClientSpecs = new Map();
@@ -18318,10 +22102,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         if (Array.isArray(hostCommandRows) && hostCommandRows.some((row) => bare(row) === key)) return true;
         return HELP_COMMANDS.some((row) => bare(row) === key);
       };
-      // Refresco perezoso del catálogo del host: fire-and-forget, nunca bloquea la apertura.
-      // En 0.2.x el plugin no inyecta `remote`: el catálogo se lee del directorio de `commandUi`, el
-      // mismo que usa el «/» del cuadro de texto. Al llegar las filas se redibujan la paleta y la ayuda;
-      // si no se pudo leer, la paleta lo dice en vez de quedarse callada.
+      // Fire-and-forget, nunca bloquea la apertura. En 0.2.x no se inyecta `remote`: el catálogo sale de
+      // `commandUi`, como el «/».
       let hostCommandsGeneration = 0;
       const setCatalogStatus = (status) => {
         try { if (typeof paletteController !== "undefined") paletteController.setCatalogStatus(status); } catch (_) { /* paleta aún no creada */ }
@@ -18427,7 +22209,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       }, makeChapterMenu(chapterStore, closeChapters, jumpToChapter)));
 
       // Aviso de conexión / reinicio. Sin DOM o sin fetch (pruebas, SSR) no se crea: no deja temporizadores.
-      installConnectionWatchers(ctx, svc);
+      notices.watchConnection(installConnectionWatchers(ctx, svc));
 
       ctx.slots.inject("shell.overlay", () => ctx.slots.register({
         name: "shell.overlay",
@@ -18530,10 +22312,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
         canOpenPalette: (target) => {
           if (closestOf(target, "[data-composer-input],[data-composer-card]") !== null) return true;
           if (!hasDom || typeof document.querySelector !== "function") return true;
-          // Sin cuadro de texto a la vista (panel Rotación, barra lateral desplegada, portada de otro
-          // plugin) la paleta se abre igual: buscar un comando y pegar su línea en el chat sigue
-          // sirviendo. Antes se devolvía false, el evento no se consumía y el navegador abría su
-          // diálogo de imprimir. Los comandos que necesitan sesión ya se avisan al ejecutarlos.
+          // La paleta se abre aun sin cuadro de texto: si el evento no se consume, el navegador abre su
+          // diálogo de imprimir.
           return true;
         },
         isRunning,
@@ -18635,7 +22415,29 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
 
       // Imágenes locales del chat (medios por `/api/dsh-widgets/media`) y menú contextual propio.
       ctx.effect(() => installChatImages(currentSessionId, shotNoteFromDeps({ writeLexical, insertComposerText, focusComposer, flash })), "claude-ui: imágenes del chat");
-      ctx.effect(() => installContextMenu(buildContextMenuActions({ flash, focusComposer, insertComposerText, writeLexical, openSideChat, openShotViewer, runCommand, openRecentSession, currentSessionId })), "claude-ui: menú contextual");
+      ctx.effect(() => installReadImageReveal(currentSessionId), "claude-ui: mostrar la imagen de read_image");
+      ctx.effect(() => installContextMenu(buildContextMenuActions({
+        flash, focusComposer, insertComposerText, writeLexical, openSideChat, openShotViewer, runCommand, openRecentSession, currentSessionId,
+        requestPin: (sessionId, pinned) => {
+          const ui = svc("uiWorkspace");
+          const method = pinned === true ? "unpinSession" : "pinSession";
+          if (!ui || typeof ui[method] !== "function") throw new Error("el host no ofrece fijar sesiones desde esta interfaz");
+          return ui[method](sessionId);
+        },
+        requestArchive: (sessionId) => {
+          const ui = svc("uiWorkspace");
+          if (!ui || typeof ui.archiveSession !== "function") throw new Error("el host no ofrece archivar sesiones desde esta interfaz");
+          return ui.archiveSession(sessionId);
+        },
+        requestUnarchive: (sessionId) => {
+          const ui = svc("uiWorkspace");
+          if (!ui || typeof ui.unarchiveSession !== "function") throw new Error("el host no ofrece desarchivar sesiones desde esta interfaz");
+          return ui.unarchiveSession(sessionId);
+        },
+        sessionOf: (id) => {
+          try { return svc("sessions")?.list?.getSnapshot?.()?.byId?.[id]; } catch (_) { return undefined; }
+        },
+      })), "claude-ui: menú contextual");
 
       // Al enviar, las citas pasan al principio del mensaje. Va en captura para llegar antes que el editor.
       // Devuelve "ready" (nada que preparar), "moved" (reordenó el borrador: hay que reenviar el envío)
@@ -18679,10 +22481,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       const triggerMenuOpen = (sessionId) => {
         try { return svc("inputTriggers")?.live?.controllers?.get(sessionId)?.menu?.getSnapshot()?.open === true; } catch (_) { return false; }
       };
-      // Reordenar el borrador dentro del Enter no alcanza: el host decide enviar con el estado que ya
-      // tenía confirmado y no manda nada (verificado en navegador: hacía falta un segundo Enter). Se toma
-      // el evento para que no lo procese a medias y se reenvía UNA vez, cuando el editor ya confirmó el
-      // cambio. El envío de reenvío va marcado para no volver a normalizar ni a reenviar.
+      // El host envía con el estado ya confirmado, así que reordenar dentro del Enter no alcanza: se toma el
+      // evento y se reenvía UNA vez (marcado, para no renormalizar) cuando el editor confirmó el cambio.
       const resendGoalSend = (through) => {
         if (goalResendPending) return;
         const sid = currentSessionId();
@@ -18780,7 +22580,10 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
 
       ctx.effect(() => installNarrowDrawerClose(), "claude-ui: cerrar la barra lateral angosta con un toque afuera");
 
-      ctx.effect(() => installChatDecorations(runActions), "claude-ui: citas y pasos agrupados");
+      // Desactivada la decoración vieja de las filas del chat (citas, grupos de pasos, enlaces a archivos):
+      // DSH 0.3 ya dibuja sus propias filas de herramientas. Su MutationObserver sobre todo el body y el
+      // repintado por flujo eran el mayor costo con muchas llamadas. installChatDecorations sigue en el archivo.
+      void runActions;
 
       // El motivo de bloqueo del objetivo llega del host en inglés y sin clave de locale.
       ctx.effect(() => installGoalReasonText(), "claude-ui: motivo del objetivo en español");
@@ -18985,27 +22788,22 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       optional(["commandUi"], "/notify", (scope) => {
         registerCommand(scope, {
           name: "notify",
-          description: () => "Notificaciones de escritorio al terminar turnos largos o pedir permiso (on/off)",
+          description: () => "Avisos: cuándo te llama CLDESH y por qué motivos",
           available: () => true,
           ui: {
             kind: "popupSelect",
             options: async () => {
-              const on = notifyEnabled();
+              const on = notices.notifyEnabled();
               return [
-                { id: "on", label: "Activadas · on", detail: "turnos de más de 20 s, aprobaciones y preguntas", ...(on ? { active: true } : {}) },
-                { id: "off", label: "Desactivadas · off", ...(on ? {} : { active: true }) }
+                { id: "on", label: "Activadas · on", detail: "te avisa en el escritorio si no estás mirando CLDESH", ...(on ? { active: true } : {}) },
+                { id: "off", label: "Desactivadas · off", detail: "solo dentro de la app", ...(on ? {} : { active: true }) },
+                { id: "panel", label: "Elegir motivos y sonido", detail: "y ver los últimos avisos" }
               ];
             },
             onSelect: async (option) => {
-              if (option.id === "on") {
-                if (!notifySupported()) throw new Error("Este navegador no admite notificaciones");
-                if (notifyPermission() === "denied") throw new Error("Las notificaciones están bloqueadas en el navegador");
-                const saved = await setPref("notifications", true);
-                await requestNotifyPermission();
-                flash(prefNotice("notificaciones: on", saved));
-              } else {
-                flash(prefNotice("notificaciones: off", await setPref("notifications", false)));
-              }
+              if (option.id === "panel") { notices.center.open(); return; }
+              const on = option.id === "on";
+              flash(prefNotice("notificaciones: " + (on ? "on" : "off"), await notices.setDesktop(on)));
             }
           }
         });
@@ -19179,7 +22977,10 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
             run: async () => {
               try {
                 const remote = svc("remote");
-                const settings = remote && remote.settings ? remote.settings : undefined;
+                let settings = svc("remote.settings");
+                if (settings === undefined && remote) {
+                  try { settings = remote.settings; } catch (_) { settings = undefined; }
+                }
                 const open = settings && typeof settings.openSettingsDocument === "function"
                   ? settings.openSettingsDocument.bind(settings)
                   : undefined;
@@ -19257,12 +23058,18 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
     }
 
+    let refreshLocaleScheduled = false;
     /** Hace que los componentes vuelvan a traducir: registrar y quitar un espacio vacío publica de nuevo. */
     function refreshLocale(locale) {
-      try {
-        const off = locale.register("claude-ui-refresco", "es", {});
-        if (typeof off === "function") off();
-      } catch (_) { /* sin refresco: el texto nuevo aparece en el próximo cambio de idioma */ }
+      if (refreshLocaleScheduled) return;
+      refreshLocaleScheduled = true;
+      Promise.resolve().then(() => {
+        refreshLocaleScheduled = false;
+        try {
+          const off = locale.register("claude-ui-refresco", "es", {});
+          if (typeof off === "function") off();
+        } catch (_) { /* sin refresco: el texto nuevo aparece en el próximo cambio de idioma */ }
+      });
     }
 
     // dsh-thinking-levels pide los ajustes del adaptador de modelos con el id fijo `llm-pi-ai`; en este perfil
@@ -19295,10 +23102,195 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       };
     }
 
+    const SEARCH_SOURCES_SHOWN = 3;
+
+    /** Fuentes de un `web_search` terminado; ante error o forma inesperada, ninguna. Son datos ajenos. */
+    function searchSourcesOf(toolName, block) {
+      if (toolName !== "web_search" || !block || !("kind" in block) || block.isError || block.parentCallId !== undefined) return [];
+      const list = block.meta && block.meta.sources;
+      if (!Array.isArray(list)) return [];
+      const sources = [];
+      for (const item of list) {
+        if (!item || typeof item.url !== "string") return [];
+        if ([item.title, item.snippet].some((value) => value !== undefined && typeof value !== "string")) return [];
+        let url;
+        try { url = new URL(item.url); } catch (_) { continue; }
+        if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+        const title = (item.title || "").trim();
+        sources.push({ url: url.href, domain: url.hostname, title: (title || url.hostname).slice(0, 200), snippet: (item.snippet || "").trim().slice(0, 400) });
+      }
+      return sources;
+    }
+
+    function SearchSources({ sources }) {
+      const [all, setAll] = React.useState(false);
+      const h = React.createElement;
+      const hidden = sources.length - SEARCH_SOURCES_SHOWN;
+      return h("div", { "data-dsh-sources": "" },
+        h("ul", { "aria-label": "Fuentes de la búsqueda" }, (all ? sources : sources.slice(0, SEARCH_SOURCES_SHOWN)).map((source, index) =>
+          h("li", { key: index },
+            h("a", { href: source.url, target: "_blank", rel: "noopener noreferrer" }, source.title),
+            h("span", { "data-dsh-source-domain": "" }, source.domain),
+            source.snippet ? h("p", null, source.snippet) : null))),
+        hidden > 0 ? h("button", { type: "button", "aria-expanded": all, onClick: () => setAll((value) => !value) },
+          all ? "Ver menos" : hidden === 1 ? "Ver 1 fuente más" : "Ver " + hidden + " fuentes más") : null);
+    }
+
+    /**
+     * Toma la celda `web_search` del slot público `tool.call.toolview` con más prioridad y dibuja
+     * adentro la fila del host tal cual, seguida de las tarjetas (visibles con la fila plegada).
+     */
+    function installSearchSources(slots) {
+      if (!slots || typeof slots.entries !== "function") return;
+      const SearchRow = (props) => {
+        const host = slots.entries("tool.call.toolview")
+          .filter((entry) => entry.options.key === "web_search" && entry.component !== SearchRow)
+          .sort((a, b) => (a.options.priority || 0) - (b.options.priority || 0))[0];
+        const sources = searchSourcesOf(props.toolName, props.block);
+        return React.createElement("div", { "data-dsh-search": "" },
+          host ? React.createElement(host.component, props) : "Búsqueda web",
+          sources.length > 0 ? React.createElement(SearchSources, { sources }) : null);
+      };
+      slots.inject("tool.call.toolview", () => slots.register({ name: "tool.call.toolview", key: "web_search", priority: -50, locale: "conversation" }, SearchRow));
+    }
+
+    // Herramientas propias que el host no conoce: sin esto la fila dice «Llamada a herramienta» y el nombre
+    // técnico. Cada una lleva el rótulo y los argumentos que dicen sobre qué actuó (el primero que venga).
+    const OWN_TOOL_ROWS = {
+      multi_edit: ["Editar", ["file_path", "path"]],
+      notebook_edit: ["Editar cuaderno", ["path"]],
+      mark_chapter: ["Capítulo", ["title"]],
+      turn_summary: ["Cerrar con un resumen", []],
+      report_findings: ["Informar hallazgos", (args) => countLabel(args.findings, "hallazgo", "hallazgos")],
+      hand_off_to_session: ["Pasar la tarea a otro chat", ["title"]],
+      start_session: ["Abrir otro chat", ["title"]],
+      send_session_message: ["Escribir a otro chat", ["message"]],
+      list_sessions: ["Ver los chats", []],
+      search_sessions: ["Buscar en los chats", ["query"]],
+      read_widget_context: ["Leer el visual", ["title"]],
+      working_directory: ["Cambiar de carpeta", ["path"]],
+      tool_search: ["Buscar herramientas", ["query"]],
+      report_tool_gap: ["Anotar una carencia", ["summary"]],
+      list_tool_gaps: ["Revisar las carencias", ["query", "tool"]],
+      enter_plan_mode: ["Pasar a modo plan", []],
+      enter_worktree: ["Crear una copia de trabajo", ["name", "branch"]],
+      exit_worktree: ["Cerrar la copia de trabajo", []],
+      select_subagent_model: ["Elegir modelo de subagente", (args) => [args.provider, args.model].filter((part) => typeof part === "string" && part).join(" / ")],
+      monitor_output: ["Seguir la salida", ["job_id", "target_id"]],
+      task_board: ["Tablero de tareas", ["title"]],
+      cross_review: ["Pedir una revisión cruzada", ["reviewer_route"]],
+      delete_subagents: ["Borrar subagentes", (args) => countLabel(args.items, "subagente", "subagentes")],
+      desktop_windows: ["Ver las ventanas", ["title", "query"]],
+      desktop_ui_tree: ["Leer una ventana", ["title"]],
+      desktop_screenshot: ["Capturar una ventana", ["title"]],
+      desktop_clipboard: ["Usar el portapapeles", []],
+      desktop_window_control: ["Controlar una ventana", ["title"]],
+      desktop_input: ["Usar el teclado y el mouse", []],
+      drive_list: ["Ver una carpeta de Drive", ["path"]],
+      drive_search: ["Buscar en Drive", ["pattern", "content"]],
+      drive_read: ["Leer de Drive", ["path"]],
+      drive_info: ["Ver datos de Drive", ["path"]],
+      drive_write: ["Escribir en Drive", ["path"]],
+      drive_copy: ["Copiar en Drive", ["source"]],
+      drive_mkdir: ["Crear una carpeta en Drive", ["path"]],
+      word: ["Editar documento", ["path", "file"]],
+      excel: ["Editar planilla", ["path", "file"]],
+      powerpoint: ["Editar diapositivas", ["path", "file"]],
+      bsk_session: [(args) => toolRowLabel("bsk_session", args), ["url"]],
+      bsk_page: [(args) => toolRowLabel("bsk_page", args), ["url", "text"]],
+      bsk_interact: [(args) => toolRowLabel("bsk_interact", args), []],
+      bsk_tabs: [(args) => toolRowLabel("bsk_tabs", args), ["url"]],
+      bsk_assist: [(args) => toolRowLabel("bsk_assist", args), []],
+    };
+    // Herramientas de agentes que ya tienen fila en el host, pero que «Actividad» nombra en una frase.
+    const HOST_TOOL_NAMES = { wait_agent: "Esperar al subagente", list_agents: "Ver los subagentes", interrupt_agent: "Interrumpir al subagente", todo_write: "Actualizar la lista de tareas" };
+
+    /** «Rótulo» de una herramienta propia o de agentes; las demás conservan su nombre. */
+    function toolDisplayName(name) {
+      const own = Object.hasOwn(OWN_TOOL_ROWS, name) ? OWN_TOOL_ROWS[name][0] : Object.hasOwn(HOST_TOOL_NAMES, name) ? HOST_TOOL_NAMES[name] : "";
+      const label = typeof own === "function" ? own({}) : own;
+      return label ? "«" + label + "»" : name;
+    }
+    const PATH_ARGUMENT = /^(?:file_path|path|file|source)$/u;
+    // Motivos que el host escribe en inglés cuando el turno se detiene antes de tiempo.
+    const HOST_STOP_REASONS = [
+      [/^(?:Error: )?tool call aborted before dispatch\.?$/u, "No llegó a ejecutarse: el turno se detuvo."],
+      [/^(?:Error: )?\S+ was aborted before the user answered\.?$/u, "El turno se detuvo antes de tu respuesta."],
+    ];
+    function spanishStopReason(content) {
+      if (!Array.isArray(content) || content.length !== 1 || typeof content[0]?.text !== "string") return content;
+      const text = content[0].text.trim();
+      const known = HOST_STOP_REASONS.find(([pattern]) => pattern.test(text));
+      return known ? [Object.assign({}, content[0], { text: known[1] })] : content;
+    }
+
+    function countLabel(list, one, many) {
+      return Array.isArray(list) && list.length > 0 ? list.length + " " + (list.length === 1 ? one : many) : "";
+    }
+
+    /** Argumentos ya completos de una llamada; mientras se escriben el JSON está a medias y se espera. */
+    function ownToolArgs(block) {
+      if (!block || typeof block !== "object") return {};
+      const raw = "kind" in block ? block.call && block.call.argsRaw : block.phase === "start" ? block.argsRaw : "";
+      return parseRowArgs(raw) || {};
+    }
+
+    /** Rótulo y detalle de la fila de una herramienta propia; `null` si no es una de ellas. */
+    function ownToolRow(name, block) {
+      const row = Object.hasOwn(OWN_TOOL_ROWS, name) ? OWN_TOOL_ROWS[name] : null;
+      if (!row) return null;
+      const args = ownToolArgs(block);
+      const title = typeof row[0] === "function" ? row[0](args) : row[0];
+      if (typeof row[1] === "function") return { title, detail: row[1](args) };
+      const key = row[1].find((item) => typeof args[item] === "string" && args[item].trim());
+      if (!key) return { title, detail: "" };
+      return { title, detail: oneLine(PATH_ARGUMENT.test(key) ? pathBase(args[key]) : args[key], 120) };
+    }
+
+    /**
+     * Registra las filas de OWN_TOOL_ROWS en el slot público `tool.call.toolview`. Se dibujan con la fila de
+     * documentos del host (`document_render`): toma el título de `t` y el resumen del argumento `input`, así
+     * que alcanza con pasarle los nuestros y conserva estado, detalle desplegable y teclado.
+     */
+    function installOwnToolRows(slots) {
+      if (!slots || typeof slots.entries !== "function") return;
+      const hostRow = () => {
+        const entry = slots.entries("tool.call.toolview").find((item) => item.options.key === "document_render");
+        return entry ? entry.component : null;
+      };
+      const OwnToolRow = (props) => {
+        const Row = hostRow();
+        const { title, detail } = ownToolRow(props.toolName, props.block);
+        if (!Row) return React.createElement("div", { "data-dsh-own-row": "" }, [title, detail].filter(Boolean).join(" · "));
+        const args = props.block && props.block.args;
+        const block = Object.assign(Object.create(Object.getPrototypeOf(props.block)), props.block, {
+          ...(props.block.isError ? { content: spanishStopReason(props.block.content) } : {}),
+          args: {
+            text: (key) => key === "input" ? detail : key === "format" ? "" : args ? args.text(key) : "",
+            complete: (key) => key === "input" ? detail !== "" : key === "format" ? false : Boolean(args && args.complete(key)),
+          },
+        });
+        const t = (key, values) => key === "tool.title.generic" ? title : props.t(key, values);
+        return React.createElement(Row, Object.assign({ useContextMenu: () => ({ getTriggerProps: () => undefined }) }, props, { block, t }));
+      };
+      // Prioridad 40: si el host o un paquete ya dibuja esa herramienta, gana el suyo.
+      for (const key of Object.keys(OWN_TOOL_ROWS)) {
+        slots.inject("tool.call.toolview", () => slots.register({ name: "tool.call.toolview", id: "cldesh-ui/" + key, key, priority: 40, locale: "conversation" }, OwnToolRow));
+      }
+    }
+
     const inject = ["slots", "theme"];
     exports.apply = apply;
     exports.inject = inject;
     exports.__test = {
+      searchSourcesOf,
+      SearchSources,
+      installSearchSources,
+      installOwnToolRows,
+      installQuestionCards,
+      ownToolRow,
+      spanishStopReason,
+      OWN_TOOL_ROWS,
       overlayOwnedSpanish,
       installConfigFormAliases,
       installSidechatControls,
@@ -19329,6 +23321,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       STRUCTURE_PARENTS,
       structureMarks,
       SLASH_OPTION,
+      POPUP_SELECTOR,
       SLASH_ROW,
       fetchAgentAccess,
       agentAccessInstructions,
@@ -19339,6 +23332,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       createDuplicateIdMemory,
       installDuplicateToolCallShim,
       externalAgentName,
+      pruneDisconnectedLabels,
+      installDeferredRenderGuard,
       installExternalMessageLabels,
       installJobChipCount,
       installPresetLabels,
@@ -19390,8 +23385,17 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       TaskDock,
       TaskGlyph,
       taskStatusLabel,
+      GoalBar,
+      GoalDock,
+      createGoalActivationSource,
+      injectGoalDock,
+      goalText,
+      goalErrorText,
+      goalRoundsExhausted,
+      goalPhaseLabel,
       heroRecentSessions,
       makeHeroStart,
+      replacePendingSuggestion,
       classifyTurnError,
       selectTurnErrorHelp,
       makeTurnErrorHelp,
@@ -19402,6 +23406,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       makeHelpOverlay,
       NEWS_SECTIONS,
       makeNewsOverlay,
+      dialogCanReturnFocus,
       scrollBehavior,
       historyRecovery,
       createHistoryGuard,
@@ -19436,6 +23441,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       goalReasonText,
       decorateGoalReasons,
       installGoalReasonText,
+      installRestoredMenuGuard,
       decorateReasoningLabels,
       toolRowLabel,
       toolDetailLabel,
@@ -19451,6 +23457,8 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       syncRunExtra,
       collectShots,
       installChatImages,
+      installReadImageReveal,
+      installChatDecorations,
       openShotViewer,
       shotMarkText,
       closeShotViewer,
@@ -19495,10 +23503,12 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       normalizeGoalEditor,
       matchOptionArg,
       unknownCommandMessage,
+      resolveTypedSlash,
       visibleSegments,
       toggleSegment,
       recentSessions,
       attentionSessions,
+      attentionPrompts,
       relativeTime,
       createKeydownHandler,
       makeStatusLine,
@@ -19530,6 +23540,20 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       costOf,
       fastAvailability,
       createAttentionTracker,
+      createNoticeCenter,
+      installNotices,
+      createAppearance,
+      installRandomLoaders,
+      RANDOM_WAITING,
+      desktopNotice,
+      lookIconSvg,
+      tabIcon,
+      makeAppearanceSection,
+      installTitleSync,
+      makeNoticePanel,
+      makeNoticeCards,
+      NOTICE_REASONS,
+      tabIcon,
       notificationText,
       formatDuration,
       HELP_COMMANDS,
@@ -19550,6 +23574,7 @@ div[data-sidebar-collapsed] [data-dsh-padre~="sidebar-footer"]{grid-template-col
       buildContextMenuActions,
       contextMenuItemsFor,
       sessionRowContextItemsFor,
+      sessionRowWithModel,
       sessionRowFromContextTarget,
       isNativeContextTarget,
       quoteComposerText,

@@ -65,6 +65,20 @@ export function isSubagentHeader(header) {
   return Boolean(header.parentSession);
 }
 
+/** Lee el descriptor sólo de sesiones subagentes y reutiliza el resultado mientras no cambie su log. */
+function ownDescriptor(session) {
+  const revision = Number.isSafeInteger(session?.seq) ? session.seq : undefined;
+  const cached = descriptorCache.get(session);
+  if (cached && (revision === undefined || cached.revision === revision)) return cached.descriptor;
+  const events = typeof session?.ownEvents === 'function'
+    ? session.ownEvents()
+    : session?.snapshotEvents?.(session.inheritedEventCount ?? 0);
+  const descriptor = events ? foldSubagentDescriptor(events) : undefined;
+  if (revision !== undefined) descriptorCache.set(session, { revision, descriptor });
+  else if (descriptor) descriptorCache.set(session, { descriptor });
+  return descriptor;
+}
+
 /** The durable child descriptor is the authority for continuable tool filters. */
 export function readOnlyScopeReason(agent, toolName, ctx) {
   if (!isSubagentHeader(agent?.session?.header)) return undefined;
@@ -75,15 +89,8 @@ export function readOnlyScopeReason(agent, toolName, ctx) {
   let session = agent.session;
   while (session && !seen.has(session.header?.id ?? session)) {
     seen.add(session.header?.id ?? session);
-    let descriptor = descriptorCache.get(session);
-    if (!descriptor) {
-      const events = typeof session.ownEvents === 'function'
-        ? session.ownEvents()
-        : session.snapshotEvents?.(session.inheritedEventCount ?? 0);
-      descriptor = events ? foldSubagentDescriptor(events) : undefined;
-      // A missing descriptor may be appended before the child's first step.
-      if (descriptor) descriptorCache.set(session, descriptor);
-    }
+    // Sólo un subagente puede tener descriptor. Recorrer el log de un chat raíz no lo encuentra nunca.
+    const descriptor = isSubagentHeader(session.header) ? ownDescriptor(session) : undefined;
     const filter = descriptor?.mode === 'continuable' ? descriptor.toolFilter : undefined;
     if (deniedByReadOnlyFilter(filter, toolName)) return READ_ONLY_SCOPE_DENIAL;
     // One-shot descriptors intentionally omit toolFilter. The host still keeps
@@ -196,6 +203,8 @@ export const TAINTED_BROWSER_SESSIONS_MAX = 1000;
 export const ACCEPT_EDITS_SESSIONS_MAX = 200;
 export const NESTED_MODES_MAX = 200;
 export const NESTED_REFUSALS_MAX = 200;
+export const LINEAGE_ROOTS_MAX = 1000;
+export const FILE_OWNERS_ROOTS_MAX = 200;
 /** @param {any} ctx @param {{defaultNestedMode?: string, maxNestedDepth?: number, nestedApprovalTimeoutMs?: number, askUserFn?: (request: any) => Promise<any>, dshPort?: number}} [options] */
 export function createSubagentControlPlane(ctx, {
   defaultNestedMode = 'ask',
@@ -217,6 +226,10 @@ export function createSubagentControlPlane(ctx, {
   const fileOwnersByRoot = new Map();
   const decisionLog = [];
   const subagentLabels = new Map();
+  // Linaje recordado (sesión → raíz). En 0.3 un hijo se desecha al terminar su turno y su sesión sale
+  // de `sessions`; subir solo por sesiones vivas dejaba a un nieto con el padre directo como "raíz" y
+  // le perdía el modo /nested-subagents, acceptEdits, alcance y dueño de archivos de la raíz real.
+  const lineageRoots = new Map();
   const pendingRootNotesByRootId = new Map();
   const rootNotesHistoryByRootId = new Map();
   // Track browser sessions/tabs that are on the DSH Web UI origin so subsequent
@@ -311,6 +324,10 @@ export function createSubagentControlPlane(ctx, {
     subagentLabels.delete(`pending:${sessionId}`);
     acceptEditsSessions.delete(sessionId);
     nestedSubagentModes.delete(sessionId);
+    // Un subagente desechado sigue siendo el eslabón entre sus descendientes y la raíz: solo se olvida la raíz.
+    if (lineageRoots.get(sessionId) === sessionId) lineageRoots.delete(sessionId);
+    fileOwnersByRoot.delete(sessionId);
+    releaseFileOwnershipForAgent(sessionId);
     // Las notas de permisos de esa raíz: se leen desde `/agents` y una vez cerrado el chat ya no hay
     // agente al que pertenezcan (su tope de raíces las soltaba mucho después).
     pendingRootNotesByRootId.delete(sessionId);
@@ -339,14 +356,27 @@ export function createSubagentControlPlane(ctx, {
     return keys;
   }
 
-  function markBrowserSessionDshTainted(rootId, sessionArg, tabIdArg, tainted = true) {
-    const keys = browserSessionKeys(rootId || 'global', sessionArg, tabIdArg);
+  function markBrowserSessionDshTainted(rootId, sessionArg, tabIdArg, tainted = true, { clearGlobal = false } = {}) {
+    const scopeRoot = rootId || 'global';
+    const sKey = typeof sessionArg === 'string' && sessionArg.trim() ? sessionArg.trim() : 'current';
+    const keys = [`${scopeRoot}::${sKey}`];
+    if (tabIdArg !== undefined && tabIdArg !== null) keys.push(`${scopeRoot}::${sKey}::tab:${tabIdArg}`);
+    if (tainted || clearGlobal) {
+      keys.push(`global::${sKey}`);
+      if (tabIdArg !== undefined && tabIdArg !== null) keys.push(`global::${sKey}::tab:${tabIdArg}`);
+    }
     for (const k of keys) {
       if (tainted) taintedBrowserSessions.add(k);
       else taintedBrowserSessions.delete(k);
     }
     if (typeof sessionArg === 'string' && sessionArg.trim()) {
-      for (const curKey of [`${rootId || 'global'}::current`, 'global::current']) {
+      const currentKeys = [`${scopeRoot}::current`];
+      // Solo marca `global::current` cuando no hay un tab concreto (evita contaminar otras tabs/chats).
+      if (tabIdArg === undefined || tabIdArg === null) {
+        if (tainted) currentKeys.push('global::current');
+      }
+      if (!tainted && clearGlobal) currentKeys.push('global::current');
+      for (const curKey of currentKeys) {
         if (tainted) taintedBrowserSessions.add(curKey);
         else taintedBrowserSessions.delete(curKey);
       }
@@ -359,11 +389,11 @@ export function createSubagentControlPlane(ctx, {
     return browserSessionKeys(rootId || 'global', sessionArg, tabIdArg).some((k) => taintedBrowserSessions.has(k));
   }
 
-  /** @param {string} sessionArg @param {string} url @param {{rootId?: string, tabId?: string}} [options] */
-  function recordBrowserSessionUrl(sessionArg, url, { rootId = 'global', tabId } = {}) {
+  /** @param {string} sessionArg @param {string} url @param {{rootId?: string, tabId?: string, clearGlobal?: boolean}} [options] */
+  function recordBrowserSessionUrl(sessionArg, url, { rootId = 'global', tabId, clearGlobal = false } = {}) {
     const port = resolveDshListeningPort(ctx, configuredDshPort);
     const isSelf = isDshSelfOriginUrl(String(url ?? ''), port);
-    markBrowserSessionDshTainted(rootId, sessionArg, tabId, isSelf);
+    markBrowserSessionDshTainted(rootId, sessionArg, tabId, isSelf, { clearGlobal });
     return isSelf;
   }
 
@@ -372,7 +402,8 @@ export function createSubagentControlPlane(ctx, {
       const desc = exec.arguments?.description;
       if (typeof desc === 'string' && desc.trim()) {
         const val = result?.value;
-        const childId = val?.subagentId ?? val?.runId ?? val?.jobId;
+        const activationName = val?.kind === 'activation' && typeof val?.name === 'string' && val.name ? val.name : undefined;
+        const childId = val?.subagentId ?? val?.runId ?? val?.jobId ?? activationName;
         if (childId) setSubagentLabel(childId, desc);
         if (Array.isArray(result?.content)) {
           for (const block of result.content) {
@@ -390,20 +421,25 @@ export function createSubagentControlPlane(ctx, {
       }
     }
     if (!exec || !isBrowserToolName(exec.name)) return;
+    if ((exec.name === 'show_pane' && exec?.arguments?.pane !== 'browser') || exec.name === 'sidebar_open') return;
     const agent = exec.agent;
     const rootId = resolveRootSessionId(agent) ?? agent?.id ?? 'global';
     const args = exec.arguments ?? {};
     const val = result?.value;
     const sessionKey = val?.sessionId ?? val?.session ?? args.session ?? 'current';
     const tabId = val?.tabId ?? args.tabId;
+    const port = resolveDshListeningPort(ctx, configuredDshPort);
 
     const urls = [];
+    let tabSelfForCurrent = false;
     if (typeof val?.finalUrl === 'string') urls.push(val.finalUrl);
     if (typeof val?.url === 'string') urls.push(val.url);
     if (Array.isArray(val?.tabs)) {
       for (const tab of val.tabs) {
         if (tab && typeof tab.url === 'string') {
-          recordBrowserSessionUrl(sessionKey, tab.url, { rootId, tabId: tab.tabId });
+          const isSelfTab = isDshSelfOriginUrl(tab.url, port);
+          markBrowserSessionDshTainted(rootId, sessionKey, tab.tabId, isSelfTab);
+          if (isSelfTab && (tabId === undefined || tab.tabId === tabId)) tabSelfForCurrent = true;
           if (tab.active) urls.push(tab.url);
         }
       }
@@ -416,9 +452,16 @@ export function createSubagentControlPlane(ctx, {
         }
       }
     }
-    for (const u of urls) {
-      recordBrowserSessionUrl(sessionKey, u, { rootId, tabId });
+    if (urls.length > 0 || tabSelfForCurrent) {
+      const anySelf = tabSelfForCurrent || urls.some((u) => isDshSelfOriginUrl(String(u ?? ''), port));
+      markBrowserSessionDshTainted(rootId, sessionKey, tabId, anySelf);
     }
+  }
+
+  // Un chat raíz bifurcado lleva parentSession e isSeeded sin origin 'subagent': es una raíz propia,
+  // no un hijo del chat original. Sus subagentes sí cuelgan de él.
+  function isRootForkHeader(header) {
+    return header?.isSeeded === true && !isSubagentHeader(header);
   }
 
   function resolveRootSessionId(agent) {
@@ -426,14 +469,30 @@ export function createSubagentControlPlane(ctx, {
     let id = agent?.id;
     const sessions = ctx?.get?.('sessions') ?? agent?.ctx?.get?.('sessions');
     const seen = new Set();
+    if (isRootForkHeader(current?.header)) return id ?? current?.header?.id;
     while (current?.header?.parentSession && !seen.has(current.header.parentSession)) {
       seen.add(current.header.parentSession);
       id = current.header.parentSession;
+      // La raíz recordada manda aunque la sesión del padre ya no esté viva.
+      const knownRoot = lineageRoots.get(id);
+      if (knownRoot !== undefined) return knownRoot;
       const next = sessions?.get?.(id);
       if (!next) break;
+      if (isRootForkHeader(next.header)) return id;
       current = next;
     }
     return id;
+  }
+
+  /** Anota de quién cuelga una sesión hija para poder resolver su raíz aunque el padre se deseche. */
+  function rememberLineage(sessionId, parentSessionId, header) {
+    if (typeof sessionId !== 'string' || !sessionId) return;
+    const parent = typeof parentSessionId === 'string' && parentSessionId ? parentSessionId : undefined;
+    const root = header?.isSeeded === true && !isSubagentHeader(header)
+      ? sessionId
+      : parent === undefined ? sessionId : (lineageRoots.get(parent) ?? parent);
+    lineageRoots.set(sessionId, root);
+    capTracked(lineageRoots, NESTED_MODES_MAX);
   }
 
   function resolveRootAgent(agent) {
@@ -562,7 +621,7 @@ export function createSubagentControlPlane(ctx, {
 
       const family = browserToolFamily(exec.name);
       if (family === 'session' && action === 'stop') {
-        markBrowserSessionDshTainted(rootId, sessionKey, tabId, false);
+        markBrowserSessionDshTainted(rootId, sessionKey, tabId, false, { clearGlobal: true });
       } else {
         const candidateUrls = extractBrowserCandidateUrls(exec);
         const offendingUrl = candidateUrls.find((u) => isDshSelfOriginUrl(u, dshPort));
@@ -592,7 +651,7 @@ export function createSubagentControlPlane(ctx, {
           || exec.name === 'page.navigate'
         );
         if (isStartingOrNavigatingToSafeUrl) {
-          markBrowserSessionDshTainted(rootId, sessionKey, tabId, false);
+          markBrowserSessionDshTainted(rootId, sessionKey, tabId, false, { clearGlobal: true });
         } else if (exec.name !== 'sidebar_open' && exec.name !== 'show_pane' && isBrowserSessionDshTainted(rootId, sessionKey, tabId)) {
           logDecision({
             agentId,
@@ -615,7 +674,10 @@ export function createSubagentControlPlane(ctx, {
     if (FILE_MUTATION_TOOLS.has(exec?.name)) {
       const targetPath = resolveExecFilePath(ctx, exec);
       if (targetPath !== undefined) {
+        const agentPreset = agent?.session?.header?.agentPreset;
         const inPlan = subagentPlanModes.has(agentId)
+          || agentPreset === 'plan'
+          || agentPreset === 'explore'
           || /you are a planner|do not edit anything|you are in plan mode/i.test(String(agent?.options?.persona ?? ''));
         if (inPlan) {
           const reason = 'regla: subagente en modo plan no puede editar archivos (E27)';
@@ -623,12 +685,8 @@ export function createSubagentControlPlane(ctx, {
           return { kind: 'deny', reason };
         }
 
-        // 2. E18: Subagent file scope enforcement.
-        // La raíz permitida es el workspace con el que se abrió la sesión (`header.cwd`), que es
-        // inmutable; antes se prefería el cwd vigente del proyector y un `working_directory cd ..`
-        // desplazaba el límite de E18 fuera del workspace raíz. `sessionCwd` queda sólo de respaldo
-        // para llamadas y arneses sin cabecera. La ruta del archivo sí se sigue resolviendo contra el
-        // cwd vigente (E17 y `resolveMutationPath`).
+        // E18, alcance de archivos: la raíz es `header.cwd` (inmutable) para que `working_directory cd ..` no la
+        // mueva; `sessionCwd` es respaldo sin cabecera. La ruta del archivo se resuelve contra el cwd vigente.
         const scope = subagentScopes.get(agentId);
         const headerCwd = agent?.session?.header?.cwd;
         const cwd = scope?.cwd
@@ -904,6 +962,7 @@ export function createSubagentControlPlane(ctx, {
     getNestedSubagentsMode,
     setNestedSubagentsMode,
     resolveRootSessionId,
+    rememberLineage,
     resolveRootAgent,
     setSubagentScope,
     setSubagentPlanMode,

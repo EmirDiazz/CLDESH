@@ -6,6 +6,8 @@ window.__ModuleLoader__.load({
     Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
     const react = require("react");
+    let reactDom = null;
+    try { reactDom = require("react-dom"); } catch { reactDom = null; }
     const jsx = require("react/jsx-runtime");
     const primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 
@@ -37,21 +39,36 @@ window.__ModuleLoader__.load({
     function notifyDock() {
       for (const listener of [...dockListeners]) listener();
     }
+    /** Dos entradas del dock con los mismos valores no merecen otro aviso (ni otro render). */
+    function sameDockEntry(a, b) {
+      if (a === b) return true;
+      if (!a || !b) return false;
+      const keys = Object.keys(b);
+      if (keys.length !== Object.keys(a).length) return false;
+      for (const key of keys) if (!Object.is(a[key], b[key])) return false;
+      return true;
+    }
     function publishDockEntry(key, entry) {
       if (!key) return;
       if (entry === null) {
+        if (!dockEntries.has(key) && !dockEnrichments.has(key)) return;
         dockEntries.delete(key);
         dockEnrichments.delete(key);
-      } else if (!dismissedDockKeys.has(key)) {
-        dockEntries.set(key, entry);
+        notifyDock();
+        return;
       }
+      if (dismissedDockKeys.has(key)) return;
+      if (sameDockEntry(dockEntries.get(key), entry)) return;
+      dockEntries.set(key, entry);
       notifyDock();
     }
     function publishDockBaseEntry(key, base) {
       if (!key) return;
       if (dismissedDockKeys.has(key)) return;
       const existing = dockEntries.get(key) || {};
-      dockEntries.set(key, Object.assign({}, existing, base, dockEnrichments.get(key) || {}));
+      const merged = Object.assign({}, existing, base, dockEnrichments.get(key) || {});
+      if (dockEntries.has(key) && sameDockEntry(existing, merged)) return;
+      dockEntries.set(key, merged);
       notifyDock();
     }
     function subscribeDock(listener) {
@@ -64,12 +81,8 @@ window.__ModuleLoader__.load({
       if (st === "falló") return "failed";
       return "completed";
     }
-    // A subagent delete is a SERVER action, and `result.ok` alone proves nothing:
-    // the host answers `{ok:true, value:{deletedIds:[…]}}`, and only the ids in
-    // THAT list may leave the list. Until then nothing is hidden and
-    // `dsh:subagents-deleted` is NOT dispatched. A failure, or an ambiguous
-    // confirmation such as a noop with `deletedIds: []`, keeps the row in
-    // place, says why, and leaves the button available to retry.
+    // Delete is a server action: only ids in `value.deletedIds` leave the list (and fire `dsh:subagents-deleted`).
+    // A failure or `deletedIds: []` keeps the row, says why and allows a retry.
     const DELETE_PATH = "/api/dsh-subagent-routing/subagents/delete";
     const DELETE_METHOD = "dsh-subagent-routing/subagents/delete";
     const pendingDeleteKeys = new Set();
@@ -136,8 +149,8 @@ window.__ModuleLoader__.load({
      *
      * Wire contract (unchanged): `{type:'client-request', rpcId, method,
      * payload}` out, `{type:'server-response', result:{ok:true,value}}` back.
-     * Anything else, non-2xx status, unparseable body, `result.ok !== true`,
-     * network failure, is a failure. Confirming WHICH ids were deleted is the
+     * Anything else — non-2xx status, unparseable body, `result.ok !== true`,
+     * network failure — is a failure. Confirming WHICH ids were deleted is the
      * caller's job (`confirmedDeletedIds`), because `ok` alone proves nothing.
      *
      * @param payload - filter sent to `/api/dsh-subagent-routing/subagents/delete`.
@@ -198,6 +211,7 @@ window.__ModuleLoader__.load({
           setState((previous) => (previous.pending === next.pending && previous.error === next.error ? previous : next));
         };
         read();
+        if (!key) return undefined;
         return subscribeDock(read);
       }, [key]);
       return state;
@@ -346,18 +360,18 @@ window.__ModuleLoader__.load({
       notifyDock();
     }
 
+    // CSS
     const CSS = [
-      // misma animación de marca que dsh-cldesh-ui: si cambia una, cambian todas
-      "@keyframes cldesh-ui-mark{0%{opacity:.55;transform:rotate(0) scale(.94)}50%{opacity:1;transform:rotate(180deg) scale(1)}100%{opacity:.55;transform:rotate(360deg) scale(.94)}}",
-      ".cldesh-ui-spinner{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1em;height:1em;font-size:var(--cldesh-spinner-size,13px);line-height:1;color:var(--cldesh-accent-text,#B54F2F);font-style:normal}",
-      ".cldesh-ui-spinner::before{content:\"✻\";display:block;line-height:1;transform-origin:50% 50%;animation:cldesh-ui-mark 2.4s linear infinite}",
-      "@media (prefers-reduced-motion:reduce){.cldesh-ui-spinner::before{animation:none;opacity:1;transform:none}}",
+      // La marca y su animación las publica dsh-cldesh-ui (lib/logo.js); sin él queda un punto.
+      ".cldesh-ui-spinner{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1em;height:1em;font-size:var(--cldesh-spinner-size,15px);line-height:1;color:var(--cldesh-accent-text,#1F6B42);font-style:normal}",
+      ".cldesh-ui-spinner::before{content:\"\";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards}",
+      "@media (prefers-reduced-motion:reduce){.cldesh-ui-spinner::before{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}",
       // 11 px: la marca ocupa el lugar del punto que latía en la etiqueta de estado y en la fila del panel.
       "[data-dsh-sm-spin]{--cldesh-spinner-size:11px}",
       // Un solo par de tokens para foco y texto de acento: el borde del host (l4) no llegaba a 3:1 como anillo
-      // y el terracota #D97757 como texto de 11 px daba 3,1:1 sobre blanco.
-      ".dsh-sm_card,.dsh-sm_dock{--dsh-sm-focus:var(--cldesh-focus,#B54F2F);--dsh-sm-accent-text:var(--cldesh-accent-text,#B54F2F)}",
-      "body[data-ds-dark-theme] .dsh-sm_card,body[data-ds-dark-theme] .dsh-sm_dock{--dsh-sm-focus:var(--cldesh-focus,#D97757);--dsh-sm-accent-text:#E8957A}",
+      // y el acento base no alcanza como texto de 11 px sobre las capas grises.
+      ".dsh-sm_card,.dsh-sm_dock{--dsh-sm-focus:var(--cldesh-focus,#1F6B42);--dsh-sm-accent-text:var(--cldesh-accent-text,#1F6B42)}",
+      "body[data-ds-dark-theme] .dsh-sm_card,body[data-ds-dark-theme] .dsh-sm_dock{--dsh-sm-focus:var(--cldesh-focus,#62BE8A);--dsh-sm-accent-text:var(--cldesh-accent-text,#8ED6AD)}",
       ".dsh-sm_toggle:focus-visible,.dsh-sm_outputtoggle:focus-visible,.dsh-sm_open:focus-visible,.dsh-sm_carddelete:focus-visible,.dsh-sm_docktoggle:focus-visible,.dsh-sm_dock button:focus-visible{outline:2px solid var(--dsh-sm-focus);outline-offset:1px}",
       ".dsh-sm_card{display:flex;flex-direction:column;min-width:0;margin:8px 0;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);font-family:inherit;font-size:13px;line-height:1.45}",
       ".dsh-sm_card *{font-family:inherit}",
@@ -367,7 +381,7 @@ window.__ModuleLoader__.load({
       ".dsh-sm_state .dsh-sm_dot{width:8px;height:8px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-label-caption)}",
       ".dsh-sm_dot[data-state=done]{background:var(--dsw-alias-state-success-primary,#55a77b)}",
       ".dsh-sm_dot[data-state=error]{background:var(--dsw-alias-state-error-primary)}",
-      ".dsh-sm_dot[data-state=inactive],.dsh-sm_dot[data-state=unknown]{background:var(--dsw-alias-label-caption);opacity:.8}",
+      ".dsh-sm_dot[data-state=inactive],.dsh-sm_dot[data-state=unknown]{background:var(--dsw-alias-label-caption)}",
       ".dsh-sm_meta{grid-column:1;grid-row:2;display:flex;align-items:center;gap:7px;min-width:0;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px}",
       ".dsh-sm_route{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".dsh-sm_effort{flex:none;color:var(--cldesh-muted,var(--dsw-alias-label-tertiary))}",
@@ -380,13 +394,18 @@ window.__ModuleLoader__.load({
       ".dsh-sm_detailactions{display:flex;align-items:center;gap:8px;flex:1 0 100%;min-height:24px}",
       ".dsh-sm_seg{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}",
       ".dsh-sm_muted{font-style:italic}",
-      ".dsh-sm_toggle{display:inline-flex;align-items:center;gap:3px;min-height:20px;padding:1px 5px;border:0;border-radius:5px;background:transparent;color:var(--cldesh-muted,var(--dsw-alias-label-tertiary));font:inherit;cursor:pointer}",
+      ".dsh-sm_toggle{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:1px 8px 1px 4px;border:0;border-radius:5px;background:transparent;color:var(--cldesh-muted,var(--dsw-alias-label-tertiary));font:inherit;cursor:pointer}",
       ".dsh-sm_toggle:hover,.dsh-sm_toggle:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}",
-      ".dsh-sm_outputtoggle{display:inline-flex;align-items:center;min-height:20px;padding:1px 5px;border:0;border-radius:5px;background:transparent;color:var(--cldesh-muted,var(--dsw-alias-label-tertiary));font:inherit;cursor:pointer}",
+      ".dsh-sm_outputtoggle{display:inline-flex;align-items:center;min-height:24px;padding:1px 8px;border:0;border-radius:5px;background:transparent;color:var(--cldesh-muted,var(--dsw-alias-label-tertiary));font:inherit;cursor:pointer}",
       ".dsh-sm_outputtoggle:hover,.dsh-sm_outputtoggle:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}",
-      ".dsh-sm_open{display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:1px 6px;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;cursor:pointer}",
+      ".dsh-sm_open{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:1px 8px;margin-right:-8px;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;cursor:pointer}",
       ".dsh-sm_open:hover,.dsh-sm_open:focus-visible{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}",
       ".dsh-sm_dot{flex:none;display:inline-flex}",
+      // Chevron dibujado: el carácter ⌄ caía por debajo de la línea en Segoe UI.
+      ".dsh-sm_chev{flex:none;width:6px;height:6px;margin:0 2px 2px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;transition:rotate var(--cldesh-dur-chevron,.12s) ease}",
+      ".dsh-sm_toggle[aria-expanded=true] .dsh-sm_chev{rotate:225deg;margin:3px 2px 0}",
+      ".dsh-sm_seg,.dsh-sm_detail{transition:opacity .15s cubic-bezier(.2,0,0,1)}@starting-style{.dsh-sm_seg,.dsh-sm_detail{opacity:0}}",
+      "@media (prefers-reduced-motion:reduce){.dsh-sm_chev{transition:none}}",
       ".dsh-sm_detail{flex:1 0 100%;margin:4px 0 0;padding:9px 10px;border-radius:7px;background:var(--dsw-alias-bg-layer-1);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 16px;font-size:12px;line-height:18px}",
       // Panel de subagentes fuera de vista: una sola superficie con filas compactas (antes, una tarjeta con
       // sombra, borde y pie por subagente). Fila: punto de estado, tarea en una línea, modelo corto y estado;
@@ -406,8 +425,8 @@ window.__ModuleLoader__.load({
       ".dsh-sm_dockrow{position:relative;display:grid;grid-template-columns:8px minmax(0,1fr) auto;column-gap:8px;row-gap:0;align-items:center;min-width:0;padding:6px 8px;border-radius:8px;font-family:inherit;font-size:12px;line-height:17px;color:var(--dsw-alias-label-secondary);transition:background .12s}",
       ".dsh-sm_dockrow:hover,.dsh-sm_dockrow:focus-within{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.08))}",
       ".dsh-sm_dockrow::before{content:\"\";grid-column:1;grid-row:1;justify-self:center;width:7px;height:7px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-label-caption);opacity:.8}",
-      // En curso, la fila del panel dibuja la misma marca ✻ en su columna de estado (::before, sin tocar la grilla).
-      ".dsh-sm_dockrow[data-state=ongoing]::before{content:\"✻\";width:auto;height:auto;border-radius:0;background:none;opacity:1;font-size:11px;line-height:1;color:var(--cldesh-accent-text,#B54F2F);animation:cldesh-ui-mark 2.4s linear infinite}",
+      // En curso, la fila del panel dibuja el logo en su columna de estado (::before, sin tocar la grilla).
+      ".dsh-sm_dockrow[data-state=ongoing]::before{content:\"\";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards;border-radius:0;opacity:1;font-size:13px;color:var(--cldesh-accent-text,#1F6B42)}",
       ".dsh-sm_dockrow[data-state=done]::before{background:var(--dsw-alias-state-success-primary,#55a77b);opacity:1}",
       ".dsh-sm_dockrow[data-state=error]::before{background:var(--dsw-alias-state-error-primary);opacity:1}",
       "@media (prefers-reduced-motion:reduce){.dsh-sm_dockrow[data-state=ongoing]::before{animation:none;opacity:1;transform:none}.dsh-sm_dockrow,.dsh-sm_dockactions,.dsh-sm_dockdismiss,.dsh-sm_dockbulk button{transition:none}}",
@@ -438,8 +457,8 @@ window.__ModuleLoader__.load({
       ".dsh-sm_dockerror{align-self:stretch;margin:0 8px;padding:5px 7px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent);color:var(--dsw-alias-state-error-primary,var(--dsw-alias-label-primary));font-size:11px;line-height:16px;overflow-wrap:anywhere}",
       ".dsh-sm_dt{display:flex;justify-content:space-between;gap:8px;min-width:0}",
       // Barras de composición (tokens y tiempo): ocupan la fila entera de la grilla del detalle.
-      ".dsh-sm_detail{--dsh-sm-p1:#B54F2F;--dsh-sm-p2:#3F6AA8;--dsh-sm-p3:#8A6100;--dsh-sm-p4:#1A7F37}",
-      "body[data-ds-dark-theme] .dsh-sm_detail{--dsh-sm-p1:#E8957A;--dsh-sm-p2:#8FB0E0;--dsh-sm-p3:#D29922;--dsh-sm-p4:#3FB950}",
+      ".dsh-sm_detail{--dsh-sm-p1:var(--cldesh-accent-solid,#1F6B42);--dsh-sm-p2:#3F6AA8;--dsh-sm-p3:#8A6100;--dsh-sm-p4:#1A7F37}",
+      "body[data-ds-dark-theme] .dsh-sm_detail{--dsh-sm-p1:var(--cldesh-accent-text,#8ED6AD);--dsh-sm-p2:#8FB0E0;--dsh-sm-p3:#D29922;--dsh-sm-p4:#3FB950}",
       ".dsh-sm_share{grid-column:1 / -1;display:flex;flex-direction:column;gap:4px;min-width:0}",
       ".dsh-sm_share-title{color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:600}",
       ".dsh-sm_sharebar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.15))}",
@@ -463,7 +482,7 @@ window.__ModuleLoader__.load({
       "[data-conversation-scroll][data-subagent-metrics-dock-active]~[data-width-handle]{display:none!important}",
       "[data-conversation-scroll][data-subagent-metrics-dock-active] nav[aria-label=\"Navegación por turnos\"],[data-conversation-scroll][data-subagent-metrics-dock-active] nav[aria-label=\"Turn navigation\"],[data-conversation-scroll][data-subagent-metrics-dock-active] [class*=\"_slot\"]:has(> nav[aria-label]){display:none!important}",
       ".dsh-sm_dock[data-placement=right]{position:fixed;z-index:40;box-sizing:border-box;margin:0;padding:4px;overflow-x:hidden;overflow-y:auto;pointer-events:auto;scrollbar-width:thin}",
-      ".dsh-sm_dock[data-placement=ambient]{position:relative;z-index:auto;max-height:160px;overflow-x:hidden;overflow-y:auto}",
+      ".dsh-sm_dock[data-placement=ambient]{position:relative;z-index:auto;flex:0 0 100%;width:100%;max-width:min(var(--dsh-composer-card-max-width,840px),calc(100vw - 48px));margin:6px auto 0;order:10;max-height:160px;overflow-x:hidden;overflow-y:auto}",
       ".dsh-sm_dock button{flex:none;min-height:24px;border:0;border-radius:5px;padding:2px 6px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer}",
       "@media (max-width:560px){.dsh-sm_head{grid-template-columns:minmax(0,1fr) auto}.dsh-sm_title{font-size:13px}.dsh-sm_state{font-size:11px}.dsh-sm_seg[data-optional=true]{display:none}}",
       "@media (max-width:700px){.dsh-sm_detail{grid-template-columns:minmax(0,1fr)}}",
@@ -485,7 +504,7 @@ window.__ModuleLoader__.load({
     function isDelegationTool(name) {
       if (typeof name !== "string") return false;
       if (name === "authorized_subagent") return true;
-      return name === "subagent" || name.startsWith("subagent_");
+      return name === "subagent" || name.startsWith("subagent_") || name.startsWith("acp_");
     }
     function isDelegationStarter(name) {
       if (!isDelegationTool(name)) return false;
@@ -522,7 +541,9 @@ window.__ModuleLoader__.load({
       if (typeof text !== "string") return null;
       const line = text.trim();
       // También el texto de `authorized_subagent` (routing `renderDelegation`): «Started subagent <id> in the background. …».
-      const match = /^started subagent (\S+)$/.exec(line) || /^Started subagent (\S+) in the background\./.exec(line);
+      const match = /^started subagent (\S+)$/.exec(line)
+        || /^Started subagent (\S+) in the background\./.exec(line)
+        || /^Subagente (\S+) lanzado en segundo plano\./.exec(line);
       if (match === null) return null;
       if (!CHILD_ID.test(match[1])) return null;
       return { childSessionId: match[1], mode: "continuable", sessionIdVerified: true };
@@ -535,7 +556,7 @@ window.__ModuleLoader__.load({
      * Extract the child identity a delegation result names, across BOTH result
      * formats this profile produces: JSON (`authorized_subagent`) and the stock
      * tool's text announcement (continuable only). A stock FOREGROUND result
-     * carries only the child's output text and therefore yields null, an
+     * carries only the child's output text and therefore yields null — an
      * honest "no navigable child", never an id extrapolated from prose.
      */
     function delegationIdentityFromContent(content) {
@@ -713,8 +734,8 @@ window.__ModuleLoader__.load({
      * Subscribe to one projection key of an ARBITRARY child session.
      *
      * The contract is `binding.session.projections.faceOf(key)`, which returns
-     * the identity-stable `ObservableSnapshot` face `{ getSnapshot, subscribe }`,
-     * the same face `useProjection` binds. The child is NOT the current
+     * the identity-stable `ObservableSnapshot` face `{ getSnapshot, subscribe }`
+     * — the same face `useProjection` binds. The child is NOT the current
      * session, so the hook form is unusable here (and a hook cannot be called
      * from an effect at all); the face is subscribed directly and the snapshot
      * is mirrored into state.
@@ -746,30 +767,6 @@ window.__ModuleLoader__.load({
       return value;
     }
 
-    /** Read the child's live running bit off the sessions list snapshot. */
-    function useChildRunning(sessions, sessionId) {
-      const [running, setRunning] = useState(undefined);
-      useEffect(() => {
-        setRunning(undefined);
-        if (sessions === undefined || sessionId === undefined) return undefined;
-        const list = sessions.list;
-        if (list === undefined || list === null || typeof list.getSnapshot !== "function") return undefined;
-        const read = () => {
-          let snapshot;
-          try { snapshot = list.getSnapshot(); } catch { snapshot = undefined; }
-          const row = snapshot && snapshot.byId ? snapshot.byId[sessionId] : undefined;
-          // Sin fila (hijo ausente de la lista) o sin el bit `running` no se sabe si ejecuta: `undefined`
-          // y no `false`, para no inventar ni «inactivo» ni «en curso».
-          setRunning(typeof row?.running === "boolean" ? row.running : undefined);
-        };
-        read();
-        if (typeof list.subscribe !== "function") return undefined;
-        const unsubscribe = list.subscribe(read);
-        return typeof unsubscribe === "function" ? unsubscribe : undefined;
-      }, [sessions, sessionId]);
-      return running;
-    }
-
     /**
      * Decide whether the named child is a session this client can actually
      * navigate to.
@@ -777,7 +774,7 @@ window.__ModuleLoader__.load({
      * Navigation is offerable only on real evidence: a retained direct-parent
      * catalog address, or a row present in the sessions list. A foreground
      * runId that names no session, and any id absent from the list, yield no
-     * address and therefore NO button: `sessions.open` requires a listed id
+     * address and therefore NO button — `sessions.open` requires a listed id
      * and must not be handed a fabricated one.
      */
     function resolveNavigableChild(sessions, identity, listSnapshot) {
@@ -1028,7 +1025,7 @@ window.__ModuleLoader__.load({
       if (running === true) return "El hijo está ejecutando un turno";
       if (callState === "error") return "La llamada de subagente terminó con error";
       if (childMode === "continuable" && running === false && lastTurnCompleted === false) return "El último turno del hijo terminó con error o se cortó; abre su chat para ver el motivo";
-      if (childMode === "continuable" && running === false) return "El hijo no está ejecutando un turno; no se conoce un resultado terminal";
+      if (childMode === "continuable" && running === false) return "El subagente terminó su turno. El host no informa si el resultado fue correcto: ábrelo para verlo";
       if (childMode === "continuable" && callState === "ok") return "El hijo no figura entre las sesiones abiertas: no se sabe si está ejecutando un turno";
       if (childMode === "background" && callState === "ok") return "El trabajo en segundo plano fue iniciado; su resultado final no está disponible";
       if (childMode === "foreground" && callState === "ok") return "La ejecución foreground terminó correctamente";
@@ -1091,7 +1088,8 @@ window.__ModuleLoader__.load({
       for (const field of ["state", "stateTitle", "label", "open", "model", "effort", "childSessionId"]) {
         if (Object.prototype.hasOwnProperty.call(patch, field) && patch[field] !== undefined) live[field] = patch[field];
       }
-      dockEnrichments.set(key, Object.assign({}, current, live));
+      const next = Object.assign({}, current, live);
+      if (!sameDockEntry(current, next)) dockEnrichments.set(key, next);
       if (dockEntries.has(key)) publishDockEntry(key, Object.assign({}, dockEntries.get(key), live));
     }
 
@@ -1171,7 +1169,6 @@ window.__ModuleLoader__.load({
       const stats = useChildProjection(sessions, identity === null ? undefined : identity.childSessionId, "sessionStats");
       const usage = useChildProjection(sessions, identity === null ? undefined : identity.childSessionId, "tokenUsage");
       const modelSelection = useChildProjection(sessions, identity === null ? undefined : identity.childSessionId, "modelSelection");
-      const running = useChildRunning(sessions, identity === null ? undefined : identity.childSessionId);
       const [detailOpen, setDetailOpen] = useState(false);
       const deleteState = useDeleteState(props.dockKey);
 
@@ -1185,18 +1182,27 @@ window.__ModuleLoader__.load({
       const segments = useMemo(() => metricSegments(metrics), [metrics]);
       const modelInfo = modelPresentation(modelSelection, props.requestedRoute, props.requestedEffort);
       const childRow = identity !== null && listSnapshot && listSnapshot.byId ? listSnapshot.byId[identity.childSessionId] : undefined;
+      // El bit `running` sale de la misma suscripción a la lista que el resto de la tarjeta: antes había
+      // dos efectos suscritos a sessions.list por tarjeta y cada aviso se leía dos veces.
+      // Sin fila (hijo ausente de la lista) o sin el bit no se sabe si ejecuta: `undefined`, no `false`.
+      const running = childRow && typeof childRow.running === "boolean" ? childRow.running : undefined;
       const timing = childRow && childRow.projectionValues ? childRow.projectionValues.subagentTiming : undefined;
       const duration = durationFromTiming(timing);
       const lastTurnCompleted = timing && typeof timing.lastTurnCompleted === "boolean" ? timing.lastTurnCompleted : undefined;
 
       const onOpen = useCallback(() => {
         if (navigable === null) return;
+        const workspace = typeof props.getUiWorkspace === "function" ? props.getUiWorkspace() : undefined;
+        if (workspace && typeof workspace.openSession === "function") {
+          workspace.openSession(navigable.address !== undefined ? navigable.address : navigable.childId);
+          return;
+        }
         if (navigable.address !== undefined && typeof sessions.openSubagent === "function") {
           sessions.openSubagent(navigable.address);
           return;
         }
         if (typeof sessions.open === "function") sessions.open(navigable.childId);
-      }, [sessions, navigable]);
+      }, [sessions, navigable, props.getUiWorkspace]);
 
       const childSessionId = identity === null ? undefined : identity.childSessionId;
       const isStoppedByUser = (childSessionId && stoppedChildIds.has(childSessionId)) || (props.dockKey && dismissedDockKeys.has(props.dockKey));
@@ -1230,7 +1236,7 @@ window.__ModuleLoader__.load({
         "aria-expanded": detailOpen,
         onClick: () => setDetailOpen((open) => !open),
         title: props.detailLabel,
-        children: detailOpen ? "⌃ Ocultar detalles" : "⌄ " + props.detailLabel,
+        children: [jsx.jsx("span", { className: "dsh-sm_chev", "aria-hidden": true }, "chev"), detailOpen ? "Ocultar detalles" : props.detailLabel],
       }, "detail")];
       if (props.showOutput) controls.push(jsx.jsx("button", {
         type: "button",
@@ -1267,7 +1273,7 @@ window.__ModuleLoader__.load({
         "data-status": dotState,
         role: "status",
         title: statusTitle,
-        children: [stateDot, statusText],
+        children: [stateDot, statusText === "inactivo" ? "turno terminado" : statusText],
       });
       const actions = jsx.jsxs("div", {
         className: "dsh-sm_actions",
@@ -1288,7 +1294,7 @@ window.__ModuleLoader__.load({
             title: deleteState.pending
               ? "Borrando: esperando la confirmación del servidor"
               : dotState === "ongoing" ? "Detener y borrar este subagente activo" : "Borrar este subagente del registro",
-            children: deleteState.pending ? "… Borrando" : dotState === "ongoing" ? "■ Detener" : "✕ Borrar",
+            children: deleteState.pending ? "Borrando…" : dotState === "ongoing" ? "Detener" : "Borrar",
           }, "delete") : null,
         ],
       });
@@ -1352,17 +1358,38 @@ window.__ModuleLoader__.load({
         // La tarjeta del composer, no su asiento: el asiento también contiene los paneles de arriba
         // (tareas, resumen del turno) y con ellos abiertos el panel lateral perdía la altura y caía
         // debajo del composer, encima de la línea de estado.
-        const composer = scroll.querySelector("[data-composer-card]") || scroll.querySelector("[data-composer-seat]");
+        const composer = scroll.querySelector("[data-composer-card]") || document.querySelector("[data-composer-card]") || scroll.querySelector("[data-composer-seat]");
         const panel = document.querySelector("[data-rightbar-col]");
+        const envEl = document.querySelector('[data-slot="conversation.session.panel.environment.row"]');
+        const sessionPanel = document.querySelector('[data-session-panel]:not([data-session-panel="overlay"])')
+          || (envEl && typeof envEl.closest === "function" ? envEl.closest('[class*="_panel"]') : null);
+        let alive = true;
+        let applied = "";
         const place = () => {
+          if (!alive) return;
           const chatRect = scroll.getBoundingClientRect();
           const composerRect = composer && composer.getBoundingClientRect();
           const panelRect = panel && panel.getBoundingClientRect();
           const availableViewport = panelRect && panelRect.width > 0 ? Math.min(window.innerWidth, panelRect.left) : window.innerWidth;
           const geometry = dockGeometry(chatRect, composerRect, window.innerWidth);
-          const safe = geometry && geometry.placement === "right" && availableViewport >= chatRect.right - 4
+          let safe = geometry && geometry.placement === "right" && availableViewport >= chatRect.right - 4
             ? geometry
             : { placement: "ambient", reserved: 0 };
+          if (safe.placement === "right") {
+            let nextTop = safe.top;
+            const bottom = composerRect && Number.isFinite(composerRect.top) ? composerRect.top - 14 : chatRect.bottom - 20;
+            const spRect = sessionPanel && typeof sessionPanel.getBoundingClientRect === "function" ? sessionPanel.getBoundingClientRect() : null;
+            if (spRect && spRect.width > 0 && spRect.height > 0) {
+              nextTop = Math.max(nextTop, Math.ceil(spRect.bottom + 12));
+            }
+            const nextMaxHeight = Math.max(0, bottom - nextTop);
+            const nextLeft = Math.min(safe.left, Math.max(8, availableViewport - safe.width - 8));
+            if (nextMaxHeight < 120) safe = { placement: "ambient", reserved: 0 };
+            else safe = { ...safe, left: nextLeft, top: nextTop, maxHeight: nextMaxHeight };
+          }
+          const key = [safe.placement, safe.left, safe.top, safe.width, safe.maxHeight, safe.reserved].join("|");
+          if (key === applied) return;
+          applied = key;
           setPlacement((prev) => Object.keys(prev).length === Object.keys(safe).length && Object.keys(safe).every((key) => prev[key] === safe[key]) ? prev : safe);
           if (safe.placement === "right") {
             scroll.setAttribute("data-subagent-metrics-dock-active", "");
@@ -1376,14 +1403,29 @@ window.__ModuleLoader__.load({
         // Al montar, el chat puede no tener todavía su tamaño final: el primer cálculo caía en "ambient"
         // (debajo del composer) y nada lo recalculaba. Se repite cuando el diseño ya se asentó.
         const settle = [setTimeout(place, 120), setTimeout(place, 800)];
-        window.addEventListener("resize", place);
-        window.addEventListener("scroll", place, true);
-        const observer = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+        // resize/scroll llegan en ráfaga: un solo recálculo por cuadro y sin tocar el DOM si no cambió.
+        let frame = null;
+        const schedulePlace = () => {
+          if (!alive || frame !== null) return;
+          const run = () => { frame = null; place(); };
+          frame = typeof window.requestAnimationFrame === "function" ? window.requestAnimationFrame(run) : setTimeout(run, 16);
+        };
+        const cancelPlace = () => {
+          if (frame === null) return;
+          if (typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(frame);
+          else clearTimeout(frame);
+          frame = null;
+        };
+        window.addEventListener("resize", schedulePlace);
+        window.addEventListener("scroll", schedulePlace, true);
+        const observer = typeof ResizeObserver === "function" ? new ResizeObserver(schedulePlace) : null;
         if (observer) { observer.observe(scroll); if (composer) observer.observe(composer); if (panel) observer.observe(panel); }
         return () => {
+          alive = false;
+          cancelPlace();
           settle.forEach(clearTimeout);
-          window.removeEventListener("resize", place);
-          window.removeEventListener("scroll", place, true);
+          window.removeEventListener("resize", schedulePlace);
+          window.removeEventListener("scroll", schedulePlace, true);
           if (observer) observer.disconnect();
           scroll.removeAttribute("data-subagent-metrics-dock-active");
           scroll.style.removeProperty("--dsh-sm-dock-reserved");
@@ -1449,10 +1491,8 @@ window.__ModuleLoader__.load({
           children: "Borrar todos",
         }, "bulk-all"));
       }
-      // Plegado automático: abierto solo si hay algo que mirar (un subagente trabajando, uno que falló o un
-      // borrado pendiente o fallido). Quince tarjetas «terminado» al costado del chat eran ruido: con todo
-      // terminado queda la cabecera con el resumen. En una ventana angosta o baja arranca plegado igual: la
-      // lista le quitaba al chat casi toda la altura (a 600×800 px quedaba una franja).
+      // Abierto solo si hay algo que mirar (trabajando, fallado o borrado pendiente/fallido). En ventana
+      // angosta o baja arranca plegado: a 600×800 px la lista dejaba al chat en una franja.
       const narrow = typeof window !== "undefined" && (window.innerWidth < 760 || window.innerHeight < 720);
       const needsAttention = counts.active > 0 || counts.failed > 0 || pendingHere || failures.length > 0;
       const open = openChoice === null ? needsAttention && !narrow : openChoice;
@@ -1461,7 +1501,7 @@ window.__ModuleLoader__.load({
       if (counts.active > 0) summaryParts.push(counts.active + (counts.active === 1 ? " activo" : " activos"));
       if (counts.failed > 0) summaryParts.push(counts.failed + (counts.failed === 1 ? " falló" : " fallaron"));
       if (counts.completed > 0) summaryParts.push(counts.completed + (counts.completed === 1 ? " terminado" : " terminados"));
-      return jsx.jsx("div", {
+      const dockNode = jsx.jsx("div", {
         className: "dsh-sm_dock",
         ref: (node) => { dockRef.current = node; },
         "data-placement": placement.placement,
@@ -1545,6 +1585,10 @@ window.__ModuleLoader__.load({
           }, key)),
         ],
       });
+      if (placement.placement === "right" && reactDom && typeof reactDom.createPortal === "function" && typeof document !== "undefined" && document.body) {
+        return reactDom.createPortal(dockNode, document.body);
+      }
+      return dockNode;
     }
 
     function currentSessionId(sessions) {
@@ -1608,46 +1652,6 @@ window.__ModuleLoader__.load({
         : rawOutputText;
       const childMode = identity !== null ? identity.mode : settled && isBackgroundAnnouncement(outputText) ? "background" : settled ? "foreground" : "";
       const showOutput = outputText.trim() !== "" && !(identity && identity.mode === "continuable") && !isBackgroundAnnouncement(outputText) && !/^started subagent \S+$/.test(outputText.trim());
-      const cardRef = useRef(null);
-      const callId = block && typeof block.callId === "string" ? block.callId : call && typeof call.callId === "string" ? call.callId : "";
-      const parentSessionId = typeof props.sessionId === "string" ? props.sessionId : currentSessionId(props.sessions);
-      const dockKey = parentSessionId && callId ? parentSessionId + ":" + callId : "";
-      const dockRoute = route || "Modelo no informado";
-      const dockState = executionStatus(undefined, state, childMode);
-      const dockStateTitle = executionStatusTitle(undefined, state, childMode);
-      const dockEffort = requestedEffort ? displayEffort(requestedEffort) : "razonamiento no informado";
-      useEffect(() => {
-        if (!dockKey) return undefined;
-        let visible = true;
-        const update = () => publishDockBaseEntry(dockKey, {
-          sessionId: parentSessionId,
-          description,
-          label: (description ? description + " · " : "") + dockRoute + " · " + dockEffort,
-          model: dockRoute,
-          effort: requestedEffort ? displayEffort(requestedEffort) : "no informado",
-          state: dockState,
-          stateTitle: dockStateTitle,
-          visible,
-          jump: () => {
-            const node = cardRef.current;
-            if (node) scrollToVisibleCall(node);
-          },
-          open: null,
-        });
-        const observer = typeof IntersectionObserver === "function" && cardRef.current
-          ? new IntersectionObserver((records) => {
-            visible = records.some((record) => record.isIntersecting);
-            update();
-          }, { threshold: 0.01 })
-          : null;
-        if (observer) observer.observe(cardRef.current);
-        update();
-        return () => {
-          if (observer) observer.disconnect();
-          publishDockEntry(dockKey, null);
-        };
-      }, [dockKey, parentSessionId, description, dockRoute, dockState, dockStateTitle, identity, props.sessions]);
-
       const openLabel = "Abrir chat";
       const detailLabel = "Detalles";
       const unavailableLabel = "métricas no disponibles";
@@ -1655,18 +1659,17 @@ window.__ModuleLoader__.load({
 
       return jsx.jsxs("div", {
         className: "dsh-sm_card",
-        ref: (node) => { cardRef.current = node; },
         "data-tool": props.toolName,
         "data-state": state,
         children: [
           jsx.jsx(SubagentMetricsBar, {
             identity,
             sessions: props.sessions,
+            getUiWorkspace: props.getUiWorkspace,
             requestedRoute: route,
             requestedEffort,
             callState: state,
             childMode,
-            dockKey,
             description,
             resultSummary: settled ? delegationResultSummary(block.content, identity, isError) : "",
             openLabel,
@@ -1697,8 +1700,13 @@ window.__ModuleLoader__.load({
       "subagent_claude_code", "subagent_claude_fable", "subagent_claude_haiku",
       "subagent_claude_opus", "subagent_claude_sonnet", "subagent_cline",
       "subagent_codex", "subagent_codex_luna", "subagent_codex_sol",
-      // Cline y OpenCode por ACP: misma herramienta de subagente (dsh-extra-tools/subagent) con otro nombre.
-      "acp_cline", "acp_cline_free", "acp_opencode", "acp_opencode_free",
+      // Agentes externos por ACP: misma herramienta de subagente (dsh-extra-tools/subagent) con otro
+      // nombre. Cada variante es una herramienta distinta y necesita su propia tarjeta.
+      "acp_cline", "acp_cline_free", "acp_opencode", "acp_opencode_free", "acp_kiro", "acp_devin",
+      "acp_opencode_free_beam", "acp_opencode_free_crouton_alpha", "acp_opencode_free_deepseek_v4_1_flash",
+      "acp_opencode_free_flint_40b", "acp_opencode_free_glm_5_3_flash", "acp_opencode_free_iceman",
+      "acp_opencode_free_inkling_2_small", "acp_opencode_free_longcat_2_5", "acp_opencode_free_mimo_v2_6_flash",
+      "acp_opencode_free_nemotron_3_5_lightning", "acp_opencode_free_nemotron_3_5_super_vl",
     ];
 
     /**
@@ -1712,13 +1720,18 @@ window.__ModuleLoader__.load({
 
     function apply(ctx) {
       const sessions = ctx.sessions;
+      // 0.3 ya no tiene sessions.open/openSubagent: abrir el chat del hijo va por uiWorkspace.openSession.
+      // Se resuelve al pulsar y sin declararlo en inject para que la tarjeta cargue aunque falte el servicio.
+      const getUiWorkspace = () => {
+        try { return typeof ctx.get === "function" ? ctx.get("uiWorkspace") : undefined; } catch { return undefined; }
+      };
       registeredViews.clear();
       for (const toolName of DELEGATION_TOOL_KEYS) {
         ctx.slots.inject("tool.call.toolview", ((name) => () => {
           const component = (props) => {
             let subagentRouting;
             try { subagentRouting = typeof ctx.get === "function" ? ctx.get("subagentRoutingClient") : undefined; } catch { subagentRouting = undefined; }
-            return jsx.jsx(DelegationToolView, Object.assign({}, props, { sessions, subagentRouting }));
+            return jsx.jsx(DelegationToolView, Object.assign({}, props, { sessions, subagentRouting, getUiWorkspace }));
           };
           registeredViews.set(name, component);
           // 0.2.x: el host ya registra `subagent` en prioridad 0 (details-toolview) y una segunda
@@ -1733,11 +1746,8 @@ window.__ModuleLoader__.load({
           }, component);
         })(toolName));
       }
-      ctx.slots.inject("conversation.composer.dock", () => ctx.slots.register({
-        name: "conversation.composer.dock",
-        id: "subagent-metrics/dock",
-        order: 80,
-      }, (props) => jsx.jsx(SubagentDock, Object.assign({}, props, { sessions }))));
+      // El listado de subagentes vive en dsh-subagent-routing. Este paquete conserva solo
+      // las métricas de cada tarjeta y no registra un segundo dock en el composer.
     }
 
     exports.apply = apply;
@@ -1787,6 +1797,8 @@ window.__ModuleLoader__.load({
       publishDockBaseEntry,
       scrollToVisibleCall,
       currentSessionId,
+      subscribeDock,
+      dockListenerCount: () => dockListeners.size,
       publishDockEntry,
       deleteDockEntry,
       deleteDockEntriesByStatus,
@@ -1957,7 +1969,7 @@ window.__ModuleLoader__.load({
           collect(elementProps.children, sink);
           detailText = sink.join(" ");
         }
-        // «En curso» se dibuja con la marca ✻ compartida en vez del punto: el estado también puede venir de ahí.
+        // «En curso» se dibuja con el logo compartido en vez del punto: el estado también puede venir de ahí.
         if (className === "dsh-sm_state") stateRole = elementProps.role;
         if (className.indexOf("dsh-sm_dot") >= 0 || elementProps["data-dsh-sm-spin"] !== undefined) dotState = elementProps["data-state"];
         for (const child of elementChildren(elementProps)) walk(child);
@@ -1969,5 +1981,3 @@ window.__ModuleLoader__.load({
     return module.exports;
   },
 });
-
-

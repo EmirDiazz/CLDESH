@@ -1,3 +1,4 @@
+import { executeTool } from './lib/execute-compat.mjs';
 import * as dshHost from './dsh-runtime.mjs';
 // Reglas de lectura de punta a punta: host temporal con el perfil real, reglas en
 // `<DSH_HOME>/permission-rules.json` y llamadas REALES a `ctx.tools.execute`.
@@ -12,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-import { createPermissionRules, decide, parseRules, RULES_STAMP_TTL_MS } from '../.dsh-local/dsh-permission-rules/lib/index.js';
+import { CLAUDE_SETTINGS_TTL_MS, createPermissionRules, decide, parseRules, RULES_STAMP_TTL_MS } from '../.dsh-local/dsh-permission-rules/lib/index.js';
 import { addUserQuestionsRelayRow } from './verification-profile.mjs';
 
 const profileDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,7 +24,7 @@ if (!cleanupTarget.startsWith(`${tempRoot}${sep}`) || cleanupTarget === tempRoot
 const projectDir = join(tempHome, 'project');
 mkdirSync(projectDir, { recursive: true });
 const links = [
-  [join(tempHome, 'node_modules'), join(dirname(profileDir), 'node_modules')],
+  [join(tempHome, 'node_modules'), join(profileDir, 'node_modules')],
   [join(projectDir, 'node_modules'), join(profileDir, 'node_modules')],
 ];
 for (const [link, target] of links) {
@@ -83,7 +84,7 @@ for (const id of ['agent-preset-registry', 'preset-multi-agent', 'preset-explore
   if (!hostRows.includes(entry)) hostRows.push(entry);
 }
 // El perfil fija `rulesPath` al rules.json del perfil (para que la instancia viva no dependa de
-// DSH_HOME) y, desde el 22/10/2026, `requireSource: true` (modo estricto). En este host temporal las
+// DSH_HOME) y `requireSource: true` (modo estricto). En este host temporal las
 // reglas de prueba viven en el home temporal, así que la fila se reapunta acá: si no, esta
 // verificación leería las reglas reales del perfil. La clave `requireSource` se conserva a propósito:
 // así esta verificación corre con la MISMA política de fuente que la instancia viva, y por eso el
@@ -126,7 +127,7 @@ try {
       startedBundles: profile.layers.map((layer) => layer.packageName),
       cwd: projectDir,
       home: tempHome,
-      overlays: [],
+      overlays: [], overlayPaths: [],
       telemetryDisabledEnv: '1',
     });
   }, pathToFileURL(join(profileDir, 'package.json')).href);
@@ -149,12 +150,12 @@ try {
   });
 
   const scopeKey = scopeOf(handle.agent.ctx);
-  const names = new Set(ctx.tools.schemas(scopeKey).map((schema) => schema.name));
+  const names = new Set(ctx.tools.getAll(scopeKey).map((schema) => schema.name));
   for (const name of ['read', 'glob', 'grep']) assert.ok(names.has(name), `el preset no expone ${name}`);
   const hasSearch = names.has('web_search');
 
   const call = async (name, args) => {
-    const result = await ctx.tools.execute({ callId: randomUUID(), name, arguments: args, agent: handle.agent, signal: new AbortController().signal });
+    const result = await executeTool(ctx.tools, { callId: randomUUID(), name, arguments: args, agent: handle.agent, signal: new AbortController().signal });
     const text = (result.content ?? []).filter((block) => block?.type === 'text').map((block) => block.text ?? '').join('');
     return { isError: result.isError === true, text };
   };
@@ -199,8 +200,8 @@ try {
   assert.match(grepAllowed.text, /app\.js/u, 'el grep permitido devuelve el archivo');
   steps.push('PASS /deny grep: secrets/** bloqueado y src permitido.');
 
-  // Raíces de búsqueda y rutas ABSOLUTAS: antes `glob` ignoraba su `path` y `grep` sólo comparaba
-  // la forma relativa, así que una raíz absoluta eludía las reglas ancladas a `.dsh`.
+  // Raíces de búsqueda y rutas absolutas: si `glob`/`grep` solo comparan la forma relativa,
+  // una raíz absoluta elude las reglas ancladas a `.dsh`.
   stage = 'raíces absolutas de glob/grep/read';
   mkdirSync(join(tempHome, '.dsh', 'storages', 'deep'), { recursive: true });
   mkdirSync(join(tempHome, '.dsh', 'sessions'), { recursive: true });
@@ -226,6 +227,8 @@ try {
   mkdirSync(join(workspace, '.claude'), { recursive: true });
   writeFileSync(join(workspace, '.env'), 'TOKEN=que-no-se-debe-leer\n');
   writeFileSync(join(workspace, '.claude', 'settings.json'), JSON.stringify({ permissions: { allow: ['Read(./secret.txt)'], deny: ['Read(./.env)'] } }));
+  // La ausencia de settings.json también se recuerda CLAUDE_SETTINGS_TTL_MS: una regla nueva rige al vencer esa ventana.
+  await new Promise((resolve) => setTimeout(resolve, CLAUDE_SETTINGS_TTL_MS + 20));
   const claudeDenied = await call('read', { file_path: join(workspace, '.env') });
   assert.equal(claudeDenied.isError, true, `el deny de .claude/settings.json no frenó la lectura: ${claudeDenied.text}`);
   assert.match(claudeDenied.text, /de \.claude\/settings\.json del proyecto/u);
@@ -304,7 +307,7 @@ try {
   // contrato `tools.guard(fn) -> string`.
   stage = 'guard monotónico del host real';
   const guards = [];
-  const entries = ctx.tools?.layers?.global?.guards;
+  const entries = ctx.tools?.guards?.global?.guards ?? ctx.tools?.layers?.global?.guards;
   if (entries && typeof entries.values === 'function') for (const guard of entries.values()) guards.push(guard);
   assert.ok(guards.length >= 1, `el host no tiene ningún guard global registrado (claves: ${Object.keys(ctx.tools ?? {}).join(', ')})`);
   const guardDenied = guards

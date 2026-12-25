@@ -40,28 +40,40 @@ export function createCdpTransport({ executablePath, profileDir, onDisconnected 
   // El proceso no mantiene vivo a Node en reposo, pero un RPC en curso sí.
   const settled = () => { if (pendingRpc.size === 0) transport?.idle(); };
 
-  function sendCdp(method, params = {}, sessionId = undefined, timeoutMs = 20000) {
+  function sendCdp(method, params = {}, sessionId = undefined, timeoutMs = 20000, signal = undefined) {
     if (!transport) return Promise.reject(new Error('El navegador interno no está conectado'));
+    if (signal?.aborted) return Promise.reject(Object.assign(new Error('comando cancelado'), { name: 'AbortError', code: 'aborted' }));
     const id = nextRpcId++;
     const payload = { id, method, params };
     if (sessionId) payload.sessionId = sessionId;
     return new Promise((resolve, reject) => {
+      const onAbort = () => {
+        if (!pendingRpc.has(id)) return;
+        clearTimeout(timer);
+        pendingRpc.delete(id);
+        settled();
+        reject(Object.assign(new Error('comando cancelado'), { name: 'AbortError', code: 'aborted' }));
+      };
+      const cleanup = () => signal?.removeEventListener('abort', onAbort);
       const timer = setTimeout(() => {
         pendingRpc.delete(id);
         settled();
+        cleanup();
         reject(Object.assign(new Error(`CDP timeout en ${method}`), { code: 'cdp_timeout' }));
       }, timeoutMs);
       timer.unref?.();
       pendingRpc.set(id, {
-        resolve: (val) => { clearTimeout(timer); resolve(val); },
-        reject: (err) => { clearTimeout(timer); reject(err); },
+        resolve: (val) => { clearTimeout(timer); cleanup(); resolve(val); },
+        reject: (err) => { clearTimeout(timer); cleanup(); reject(err); },
       });
+      signal?.addEventListener('abort', onAbort, { once: true });
       transport.busy();
       try {
         transport.send(JSON.stringify(payload));
       } catch (error) {
         pendingRpc.delete(id);
         clearTimeout(timer);
+        cleanup();
         reject(error);
       }
     });
@@ -123,11 +135,33 @@ export function createCdpTransport({ executablePath, profileDir, onDisconnected 
         stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'],
         windowsHide: true,
       });
+      let stderrTail = '';
+      let startupDone = false;
+      let rejectStartup;
+      const startupFailure = new Promise((_, reject) => { rejectStartup = reject; });
+      startupFailure.catch(() => {});
+      const failStartup = (reason, error) => {
+        if (startupDone) {
+          onDisconnect(proc, reason);
+          return;
+        }
+        startupDone = true;
+        rejectStartup(error);
+        onDisconnect(proc, reason);
+      };
+      proc.on('error', (error) => {
+        const detail = error?.code || error?.message || 'error de lanzamiento';
+        failStartup(detail, new Error(`No se pudo iniciar el navegador interno (${detail}). Revisa que el ejecutable sea válido y que el perfil ${profileDir} no esté en uso.`, { cause: error }));
+        try { proc.kill(); } catch { /* no llegó a iniciarse */ }
+      });
+      proc.once('exit', (code) => {
+        const detail = stderrTail.trim().split('\n').at(-1) ?? '';
+        failStartup(`código ${code}`, new Error(`El navegador interno salió al arrancar (código ${code})${detail ? `: ${detail.slice(0, 200)}` : ''}. ¿Otro CLDESH usa el perfil ${profileDir}?`));
+      });
       browserProc = proc;
       trackProcess(proc);
       const toBrowser = proc.stdio[3];
       const fromBrowser = proc.stdio[4];
-      let stderrTail = '';
       proc.stderr?.on('data', (chunk) => { stderrTail = (stderrTail + chunk.toString('utf8')).slice(-2000); });
       let chunks = [];
       fromBrowser.on('data', (chunk) => {
@@ -151,15 +185,8 @@ export function createCdpTransport({ executablePath, profileDir, onDisconnected 
         idle: () => fromBrowser.unref?.(),
       };
 
-      const exited = new Promise((_, reject) => {
-        proc.once('exit', (code) => {
-          const detail = stderrTail.trim().split('\n').at(-1) ?? '';
-          onDisconnect(proc, `código ${code}`);
-          reject(new Error(`El navegador interno salió al arrancar (código ${code})${detail ? `: ${detail.slice(0, 200)}` : ''}. ¿Otro CLDESH usa el perfil ${profileDir}?`));
-        });
-      });
-      exited.catch(() => {});
-      await Promise.race([sendCdp('Browser.getVersion'), exited]);
+      await Promise.race([sendCdp('Browser.getVersion'), startupFailure]);
+      startupDone = true;
       await sendCdp('Target.setDiscoverTargets', { discover: true });
       await sendCdp('Browser.setDownloadBehavior', { behavior: 'deny', eventsEnabled: true }).catch(() => {});
     })();

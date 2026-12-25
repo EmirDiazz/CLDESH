@@ -86,6 +86,7 @@ import {
   pdfOptions,
 } from './runner-helpers.js';
 import { captureScreenshot } from './screenshot-retry.js';
+import { stopPageLoad } from './stop-load.js';
 
 const DIAGNOSTIC_EVENTS = new Set(['Runtime.consoleAPICalled', 'Runtime.exceptionThrown', 'Log.entryAdded', 'Network.requestWillBeSent', 'Network.responseReceived', 'Network.loadingFinished', 'Network.loadingFailed']);
 
@@ -156,6 +157,74 @@ export function shouldProbeCursor(lastPoint, lastAt, x, y, now) {
 }
 
 /**
+ * Compara dos frames JPEG base64 evitando recorrer toda la cadena cuando difieren: primero longitud,
+ * luego 5 muestras distribuidas (inicio, cuartos, medio y fin), y solo si coinciden igualdad exacta
+ * para evitar falsos skips si un byte difiere en el interior.
+ */
+export function isSameFrameData(prevData, nextData) {
+  if (typeof prevData !== 'string' || typeof nextData !== 'string') return false;
+  const len = prevData.length;
+  if (len !== nextData.length) return false;
+  if (len === 0) return true;
+  const mid = len >> 1;
+  const q1 = len >> 2;
+  const q3 = mid + q1;
+  if (
+    prevData.charCodeAt(0) !== nextData.charCodeAt(0) ||
+    prevData.charCodeAt(q1) !== nextData.charCodeAt(q1) ||
+    prevData.charCodeAt(mid) !== nextData.charCodeAt(mid) ||
+    prevData.charCodeAt(q3) !== nextData.charCodeAt(q3) ||
+    prevData.charCodeAt(len - 1) !== nextData.charCodeAt(len - 1)
+  ) return false;
+  return prevData === nextData;
+}
+
+/**
+ * Acusa el frame respetando `frameMinMs`: actualiza `nextFrameAckAt` al agendar y deduplica el timer
+ * pendiente conservando el `sessionId` más reciente.
+ */
+export function scheduleFrameAck(tab, sessionId, {
+  frameMinMs,
+  now = () => Date.now(),
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+  sendAck,
+  isLive = () => true,
+}) {
+  const dispatch = (ackSessionId) => {
+    const sentAt = now();
+    tab.lastFrameAckAt = sentAt;
+    tab.nextFrameAckAt = sentAt + frameMinMs;
+    sendAck(ackSessionId);
+  };
+  tab.pendingAckSessionId = sessionId;
+  const targetAt = Math.max(tab.nextFrameAckAt ?? 0, (tab.lastFrameAckAt ?? 0) + frameMinMs);
+  const wait = targetAt - now();
+  if (wait > 0) {
+    if (!tab.pendingAckTimer) {
+      tab.nextFrameAckAt = targetAt;
+      const timer = setTimer(() => {
+        tab.pendingAckTimer = null;
+        const latestSessionId = tab.pendingAckSessionId;
+        tab.pendingAckSessionId = undefined;
+        if (!isLive() || latestSessionId === undefined) return;
+        dispatch(latestSessionId);
+      }, wait);
+      timer?.unref?.();
+      tab.pendingAckTimer = timer;
+    }
+    return 'deferred';
+  }
+  if (tab.pendingAckTimer) {
+    clearTimer(tab.pendingAckTimer);
+    tab.pendingAckTimer = null;
+  }
+  tab.pendingAckSessionId = undefined;
+  dispatch(sessionId);
+  return 'sent';
+}
+
+/**
  * Crea un runner compatible con el protocolo CLI de `bsk`, pero ejecutado 100 % adentro del harness
  * mediante una instancia headless (`--headless=new`) controlada por CDP.
  */
@@ -193,11 +262,24 @@ export function createHeadlessRunner(options = {}) {
   const frameMinMs = Math.round(1000 / streamMaxFps);
   // Menos que el límite de 20 s de CDP: el clic que abrió el diálogo no vuelve hasta cerrarlo.
   const dialogWaitMs = clampInt(options.dialogWaitMs, 0, 18000, 15000);
+  const browserIdleMs = options.browserIdleMs === undefined ? 10 * 60 * 1000 : Math.max(0, Number(options.browserIdleMs) || 0);
+  let idleClose = null;
+  let cookieBaseline = null;
+  const clearIdleClose = () => {
+    if (idleClose) clearTimeout(idleClose);
+    idleClose = null;
+  };
 
   const cdp = createCdpTransport({
     executablePath: options.executablePath,
     profileDir,
     onDisconnected: () => {
+      clearIdleClose();
+      cookieBaseline = null;
+      for (const tab of tabByCdpSession.values()) {
+        if (tab.pendingAckTimer) { clearTimeout(tab.pendingAckTimer); tab.pendingAckTimer = null; }
+        tab.pendingAckSessionId = undefined;
+      }
       for (const session of sessions.values()) {
         session.help?.finish('cancelled', 'se cerró el navegador interno');
         emit(session.sessionId, { type: 'closed', reason: 'browser' });
@@ -209,9 +291,24 @@ export function createHeadlessRunner(options = {}) {
       tabByCdpSession.clear();
     },
   });
-  const { cdpEventListeners, sendCdp, ensureBrowser, shutdownBrowser } = cdp;
+  const { cdpEventListeners, sendCdp, ensureBrowser, shutdownBrowser, closeGracefully } = cdp;
 
   const abortError = () => Object.assign(new Error('comando cancelado'), { name: 'AbortError', code: 'aborted' });
+  const mutationStates = new WeakMap();
+  function guardAction(signal) {
+    if (signal?.aborted) throw abortError();
+  }
+  function markAction(signal) {
+    const state = signal ? mutationStates.get(signal) : undefined;
+    if (state) state.applied = true;
+  }
+  /** Soltar una tecla o un botón no obedece a la cancelación: si no, quedan apretados en la página. */
+  const releaseInput = (tab, method, params) => sendCdp(method, params, tab.cdpSessionId, 2000).catch(() => {});
+  function sendAction(signal, method, params, sessionId, timeoutMs = 20000) {
+    guardAction(signal);
+    markAction(signal);
+    return sendCdp(method, params, sessionId, timeoutMs, signal);
+  }
   const sleep = (ms, signal) => new Promise((resolve, reject) => {
     if (signal?.aborted) { reject(abortError()); return; }
     const onAbort = () => { clearTimeout(timer); reject(abortError()); };
@@ -343,17 +440,17 @@ export function createHeadlessRunner(options = {}) {
     // lento no frena al navegador; la ruta se queda solo con el último cuadro.
     // Con una animación el navegador mandaba ~90 cuadros por segundo (medido): el acuse se demora hasta
     // completar 1/streamMaxFps desde el anterior, así no codifica cuadros que nadie llega a ver.
-    const ack = () => {
-      tab.lastFrameAckAt = Date.now();
-      sendCdp('Page.screencastFrameAck', { sessionId: params.sessionId }, tab.cdpSessionId).catch(() => {});
-    };
-    const wait = (tab.lastFrameAckAt ?? 0) + frameMinMs - Date.now();
-    if (wait > 0) setTimeout(ack, wait).unref?.();
-    else ack();
+    scheduleFrameAck(tab, params.sessionId, {
+      frameMinMs,
+      isLive: () => tabByCdpSession.get(tab.cdpSessionId) === tab,
+      sendAck: (ackSessionId) => {
+        sendCdp('Page.screencastFrameAck', { sessionId: ackSessionId }, tab.cdpSessionId).catch(() => {});
+      },
+    });
     const stream = streams.get(tab.sessionId);
     if (!stream || stream.tab !== tab || typeof params.data !== 'string') return;
     // Un cuadro idéntico al anterior (repintado sin cambios) no se vuelve a mandar al panel.
-    if (stream.lastFrame?.tabId === tab.tabId && stream.lastFrame.data === params.data) return;
+    if (stream.lastFrame?.tabId === tab.tabId && isSameFrameData(stream.lastFrame.data, params.data)) return;
     stream.pendingFrame = { tab, data: params.data };
     if (stream.pendingTimer) return;
     const flush = () => {
@@ -519,8 +616,14 @@ export function createHeadlessRunner(options = {}) {
 
   async function createTabInSession(session, initialUrl = 'about:blank', makeActive = true, signal = undefined) {
     await ensureBrowser();
-    const { targetId } = await sendCdp('Target.createTarget', { url: 'about:blank' });
+    const { targetId } = await sendAction(signal, 'Target.createTarget', { url: 'about:blank' }, undefined);
     const tab = await attachTab(session, targetId, makeActive);
+    if (cookieBaseline === null) {
+      try {
+        const found = await sendCdp('Storage.getCookies', {}, tab.cdpSessionId, 5000);
+        cookieBaseline = new Set((found?.cookies ?? []).filter((cookie) => cookie.session === true).map((cookie) => `${cookie.domain}\n${cookie.path}\n${cookie.name}`));
+      } catch { /* se reintenta al crear otra pestaña */ }
+    }
     syncScreencast(session);
     emitTabs(session.sessionId);
     if (initialUrl && initialUrl !== 'about:blank') {
@@ -544,6 +647,8 @@ export function createHeadlessRunner(options = {}) {
 
   // Quita una pestaña cerrada (por un comando o por la página con window.close()). Idempotente.
   async function forgetTab(tab) {
+    if (tab.pendingAckTimer) { clearTimeout(tab.pendingAckTimer); tab.pendingAckTimer = null; }
+    tab.pendingAckSessionId = undefined;
     const session = sessions.get(tab.sessionId);
     tabByTargetId.delete(tab.targetId);
     tabByCdpSession.delete(tab.cdpSessionId);
@@ -635,7 +740,10 @@ export function createHeadlessRunner(options = {}) {
     } else if (msg.method === 'Target.targetCreated' && info?.type === 'page' && info.openerId) {
       const opener = tabByTargetId.get(info.openerId);
       const session = opener && sessions.get(opener.sessionId);
-      if (session && !tabByTargetId.has(info.targetId)) adoptPopup(session, info.targetId, info.url).catch(() => {});
+      if (session && !tabByTargetId.has(info.targetId)) {
+        const adopted = adoptPopup(session, info.targetId, info.url).catch(() => {});
+        opener.onPopup?.(adopted);
+      }
     } else if (msg.method === 'Target.targetDestroyed') {
       unattachedInfo.delete(msg.params?.targetId);
       const tab = tabByTargetId.get(msg.params?.targetId);
@@ -728,7 +836,7 @@ export function createHeadlessRunner(options = {}) {
       });
       if (targetTab.consoleEntries.length > 200) targetTab.consoleEntries.shift();
     } else if (msg.method === 'Runtime.exceptionThrown') {
-      // Errores de JavaScript sin capturar: antes no llegaban a la consola del agente.
+      // Los errores de JavaScript sin capturar también van a la consola del agente.
       const details = msg.params?.exceptionDetails || {};
       const text = String(details.exception?.description || details.text || 'Uncaught error');
       const stack = stackFrames(details.stackTrace);
@@ -885,23 +993,24 @@ export function createHeadlessRunner(options = {}) {
     const deadline = started + Math.min(Math.max(timeoutMs, 500), 30000);
     const wanted = LIFECYCLE_EVENTS[waitUntil] ?? 'load';
     const targetStates = waitUntil === 'domcontentloaded' ? ['interactive', 'complete'] : ['complete'];
-    // Sin eventos del documento nuevo, se empieza a sondear después de un rato (antes leía el documento
-    // viejo justo después de pedir la navegación).
+    // Sin eventos del documento nuevo, se empieza a sondear después de un rato: justo después de pedir
+    // la navegación todavía se leería el documento viejo.
     const pollAfter = afterGen === undefined ? 0 : 1000;
     let lastPoll = -Infinity;
     let quietSince = null;
     let ready = false;
     while (Date.now() < deadline) {
       // La página se cerró sola (window.close()) mientras se esperaba: forgetTab ya la quitó y CDP solo
-      // va a fallar. Antes eso se tomaba por «contexto recreándose» y se esperaba hasta el tiempo límite.
+      // va a fallar; no confundirlo con «contexto recreándose», que esperaría hasta el tiempo límite.
       if (tabByTargetId.get(tab.targetId) !== tab) return 'closed';
       const life = tab.lifecycle;
       const fresh = afterGen === undefined || life.gen > afterGen;
       if (fresh && life.events.has(wanted)) ready = true;
-      if (!ready && Date.now() - started >= pollAfter && Date.now() - lastPoll >= 100) {
+      if (!ready && fresh && Date.now() - started >= pollAfter && Date.now() - lastPoll >= 100) {
         lastPoll = Date.now();
         try {
-          const res = await sendCdp('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, tab.cdpSessionId);
+          const remaining = Math.max(1, deadline - Date.now());
+          const res = await sendCdp('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, tab.cdpSessionId, Math.min(20000, remaining), signal);
           if (targetStates.includes(res?.result?.value) && waitUntil !== 'networkidle') ready = true;
           if (res?.result?.value === 'complete' && waitUntil === 'networkidle') {
             // Respaldo de networkidle: la página cargó y no hay pedidos en curso hace NETWORK_IDLE_MS.
@@ -925,9 +1034,36 @@ export function createHeadlessRunner(options = {}) {
     return 'timeout';
   }
 
+  async function waitForHistoryEntry(tab, entry, waitUntil, timeoutMs, signal, before) {
+    const deadline = Date.now() + Math.min(Math.max(Number(timeoutMs) || 0, 1), 30000);
+    while (Date.now() < deadline) {
+      if (tabByTargetId.get(tab.targetId) !== tab) return 'closed';
+      if (tab.lifecycle.gen > before.gen) {
+        return waitForReadyState(tab, waitUntil, Math.max(1, deadline - Date.now()), signal, before.gen);
+      }
+      if (tab.url === entry.url && tab.lifecycle.gen === before.gen) {
+        let res;
+        try {
+          res = await sendCdp('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, tab.cdpSessionId, Math.max(1, Math.min(20000, deadline - Date.now())), signal);
+        } catch (error) {
+          if (error?.name === 'AbortError') throw error;
+        }
+        const state = res?.result?.value;
+        if (tab.lifecycle.gen === before.gen && (waitUntil === 'commit' || (waitUntil === 'domcontentloaded' ? ['interactive', 'complete'] : ['complete']).includes(state))) {
+          await refreshTabMeta(tab);
+          return 'same-document';
+        }
+      }
+      await sleep(20, signal);
+    }
+    await refreshTabMeta(tab);
+    return 'timeout';
+  }
+
   async function navigateTab(tab, url, waitUntil = 'load', timeoutMs = 15000, signal = undefined) {
     assertNavigable(url);
     resetCursor(sessions.get(tab.sessionId));
+    tab.recentDownload = null;
     tab.security = { state: 'unknown', url };
     emit(tab.sessionId, { type: 'security', tabId: tab.tabId, security: { tab_id: tab.tabId, url, ...tab.security } });
     // Page.navigate vuelve cuando el sitio empieza a responder: su límite es el de la navegación pedida
@@ -939,7 +1075,7 @@ export function createHeadlessRunner(options = {}) {
     for (;;) {
       gen = tab.lifecycle.gen;
       try {
-        res = await sendCdp('Page.navigate', { url }, tab.cdpSessionId, navigateLimit);
+        res = await sendAction(signal, 'Page.navigate', { url }, tab.cdpSessionId, navigateLimit);
       } catch (error) {
         if (error?.code !== 'cdp_timeout') throw error;
         await sendCdp('Page.stopLoading', {}, tab.cdpSessionId).catch(() => {});
@@ -953,11 +1089,21 @@ export function createHeadlessRunner(options = {}) {
       }
       break;
     }
-    // Un error de red (dominio inexistente, sin conexión, certificado) vuelve en `errorText`: antes se
-    // ignoraba y el agente creía que la página había abierto. ERR_ABORTED es una descarga o una
-    // navegación reemplazada por otra.
-    if (res?.errorText && res.errorText !== 'net::ERR_ABORTED') {
-      const netError = String(res.errorText);
+    // Un error de red (dominio inexistente, sin conexión, certificado) vuelve en `errorText`: ignorarlo
+    // hace creer al agente que la página abrió.
+    const netError = res?.errorText ? String(res.errorText) : '';
+    let replaced = false;
+    if (netError === 'net::ERR_ABORTED') {
+      for (let i = 0; i < 20 && !tab.recentDownload && tab.lifecycle.gen === gen; i += 1) await sleep(25, signal);
+      if (tab.recentDownload) {
+        throw Object.assign(new Error(`no se pudo abrir ${url}: descarga bloqueada (${tab.recentDownload.file}); no se guardó. Si la persona quiere el archivo, abre la URL con bsk_session start con target "user" y no la inspecciones.`), { code: 'download_blocked' });
+      }
+      replaced = tab.lifecycle.gen > gen;
+    }
+    if (netError && !replaced) {
+      if (netError === 'net::ERR_ABORTED') {
+        throw Object.assign(new Error(`no se pudo abrir ${url}: ${netError} (navegación cancelada sin documento nuevo)`), { code: 'navigation_failed' });
+      }
       const certError = /ERR_CERT_[A-Z0-9_]+/u.exec(netError)?.[0];
       const error = new Error(`no se pudo abrir ${url}: ${netError}`);
       error.code = certError ? 'certificate_error' : 'navigation_failed';
@@ -972,7 +1118,7 @@ export function createHeadlessRunner(options = {}) {
     let reached;
     try {
       // Sin loaderId la navegación quedó en el mismo documento (#ancla): no hay documento nuevo que esperar.
-      reached = await waitForReadyState(tab, waitUntil, timeoutMs, signal, res?.loaderId && !res?.errorText ? gen : undefined);
+      reached = await waitForReadyState(tab, waitUntil, timeoutMs, signal, (res?.loaderId && !res?.errorText) || replaced ? gen : undefined);
     } catch (error) {
       if (error?.name === 'AbortError') await sendCdp('Page.stopLoading', {}, tab.cdpSessionId).catch(() => {});
       throw error;
@@ -1002,8 +1148,8 @@ export function createHeadlessRunner(options = {}) {
   const tabIdsOf = (session) => [...session.tabs.keys()].join(', ') || 'ninguna';
 
   /**
-   * Pestaña pedida, o la activa si no se pidió ninguna. Antes un `--tab-id` no numérico o inexistente
-   * caía a la primera pestaña en silencio: el agente actuaba sobre otra página y creía haber acertado.
+   * Pestaña pedida, o la activa si no se pidió ninguna. Un `--tab-id` no numérico o inexistente no
+   * cae a otra pestaña: el agente actuaría sobre otra página creyendo haber acertado.
    */
   function getTab(session, explicitTabId) {
     if (explicitTabId === undefined) {
@@ -1029,7 +1175,7 @@ export function createHeadlessRunner(options = {}) {
     return tab;
   }
 
-  const resolveElementCenter = (tab, target, scrollFirst = true) => resolveElementCenterOnTab(sendCdp, tab, target, scrollFirst);
+  const resolveElementCenter = (tab, target, scrollFirst = true, signal = undefined) => resolveElementCenterOnTab(sendCdp, tab, target, scrollFirst, signal);
 
   /**
    * Depuración de sitios (subconjunto de `bsk_inspect debug` de BrowserSkill): el navegador interno
@@ -1051,10 +1197,12 @@ export function createHeadlessRunner(options = {}) {
       if (msg.sessionId === tab.cdpSessionId && msg.method === 'Input.dragIntercepted') dragData = msg.params?.data ?? null;
     };
     cdpEventListeners.add(listener);
+    let held = false;
     const intercepting = await sendCdp('Input.setInterceptDrags', { enabled: true }, tab.cdpSessionId).then(() => true, () => false);
     try {
-      const mouse = (type, point, extra = {}) => sendCdp('Input.dispatchMouseEvent', { type, x: point.x, y: point.y, button: 'left', modifiers, ...extra }, tab.cdpSessionId);
+      const mouse = (type, point, extra = {}) => sendAction(signal, 'Input.dispatchMouseEvent', { type, x: point.x, y: point.y, button: 'left', modifiers, ...extra }, tab.cdpSessionId);
       await mouse('mouseMoved', from, { button: 'none', buttons: 0 });
+      held = true;
       await mouse('mousePressed', from, { buttons: 1, clickCount: 1 });
       if (holdMs > 0) await sleep(holdMs, signal);
       for (let i = 1; i <= steps; i += 1) {
@@ -1065,12 +1213,18 @@ export function createHeadlessRunner(options = {}) {
       }
       if (dragData) {
         for (const type of ['dragEnter', 'dragOver', 'drop']) {
-          await sendCdp('Input.dispatchDragEvent', { type, x: to.x, y: to.y, data: dragData, modifiers }, tab.cdpSessionId);
+          await sendAction(signal, 'Input.dispatchDragEvent', { type, x: to.x, y: to.y, data: dragData, modifiers }, tab.cdpSessionId);
         }
       }
       await mouse('mouseReleased', to, { buttons: 0, clickCount: 1 });
+      held = false;
       return { html5: Boolean(dragData) };
     } finally {
+      // Cortado a mitad de camino: se vuelve al origen y se suelta ahí, para no dejar el botón apretado ni soltar en cualquier lado.
+      if (held) {
+        await releaseInput(tab, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y, button: 'left', buttons: 1, modifiers });
+        await releaseInput(tab, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: from.x, y: from.y, button: 'left', buttons: 0, clickCount: 1, modifiers });
+      }
       cdpEventListeners.delete(listener);
       if (intercepting) await sendCdp('Input.setInterceptDrags', { enabled: false }, tab.cdpSessionId).catch(() => {});
     }
@@ -1242,6 +1396,7 @@ export function createHeadlessRunner(options = {}) {
       }
 
       if (sub === 'start') {
+        clearIdleClose();
         const reqId = parseFlag(args, '--request-id');
         const width = Number(parseFlag(args, '--width')) || 680;
         const height = Number(parseFlag(args, '--height')) || 780;
@@ -1340,6 +1495,8 @@ export function createHeadlessRunner(options = {}) {
         if (text !== undefined && !accept) throw Object.assign(new Error('text solo vale con dialog-accept'), { code: 'invalid' });
         const wanted = parseFlag(args, '--dialog-id');
         if (tab.dialog && (wanted === undefined || wanted === tab.dialog.info.dialogId)) {
+          guardAction(signal);
+          markAction(signal);
           const id = tab.dialog.info.dialogId;
           tab.dialog.settle(accept, text, 'por el agente');
           return { tab_id: tab.tabId, answered: id, accepted: accept };
@@ -1422,14 +1579,14 @@ export function createHeadlessRunner(options = {}) {
       const delta = cmd === 'navigate-back' ? -1 : 1;
       const targetIdx = (hist.currentIndex ?? 0) + delta;
       const entry = (hist.entries || [])[targetIdx];
-      // Sin entrada no hay a dónde ir. Antes se devolvía igual `reached: load` y el agente
-      // decía que había vuelto o avanzado con la página quieta.
+      // Sin entrada no hay a dónde ir: devolver `reached: load` haría creer que volvió o avanzó.
       if (!entry) {
         const way = cmd === 'navigate-back' ? 'anterior' : 'siguiente';
         throw Object.assign(new Error(`No hay una página ${way} en esta pestaña.`), { code: 'history_empty' });
       }
-      await sendCdp('Page.navigateToHistoryEntry', { entryId: entry.id }, tab.cdpSessionId);
-      const reached = await waitForReadyState(tab, waitUntil, 8000, signal);
+      const before = { gen: tab.lifecycle.gen };
+      await sendAction(signal, 'Page.navigateToHistoryEntry', { entryId: entry.id }, tab.cdpSessionId);
+      const reached = await waitForHistoryEntry(tab, entry, waitUntil, parseMs(parseFlag(args, '--timeout'), 8000), signal, before);
       refreshHistory(tab);
       return {
         tab_id: tab.tabId,
@@ -1448,7 +1605,7 @@ export function createHeadlessRunner(options = {}) {
       const tab = getTab(session, parseFlag(args, '--tab-id'));
       const previousUrl = tab.url;
       const gen = tab.lifecycle.gen;
-      await sendCdp('Page.reload', { ignoreCache }, tab.cdpSessionId);
+      await sendAction(signal, 'Page.reload', { ignoreCache }, tab.cdpSessionId);
       const reached = await waitForReadyState(tab, waitUntil, parseMs(parseFlag(args, '--timeout'), 12000), signal, gen);
       // `clean-origin` desactiva la caché para el reload inicial: se reactiva acá, no queda apagada para siempre.
       let cacheReenabled;
@@ -1510,23 +1667,24 @@ export function createHeadlessRunner(options = {}) {
         } catch {}
         return out;
       })()`;
-      const res = await sendCdp('Runtime.evaluate', { expression: CLEAN_EXPRESSION, returnByValue: true, awaitPromise: true }, tab.cdpSessionId);
+      const res = await sendAction(signal, 'Runtime.evaluate', { expression: CLEAN_EXPRESSION, returnByValue: true, awaitPromise: true }, tab.cdpSessionId);
       // El guion borra solo `document.cookie`: las HttpOnly (la cookie de sesión típica) siguen vivas y el
       // sitio queda logueado. Se borran por CDP, que sí las ve.
-      const cdpCookies = await sendCdp('Network.getCookies', { urls: [origin + '/', target] }, tab.cdpSessionId).catch(() => ({ cookies: [] }));
+      const cdpCookies = await sendCdp('Network.getCookies', { urls: [origin + '/', target] }, tab.cdpSessionId, 20000, signal).catch(() => ({ cookies: [] }));
       let removedCookies = 0;
       for (const cookie of Array.isArray(cdpCookies?.cookies) ? cdpCookies.cookies : []) {
+        guardAction(signal);
         if (typeof cookie?.name !== 'string' || cookie.name === '') continue;
         const cleared = await sendCdp('Network.deleteCookies', {
           name: cookie.name,
           ...(typeof cookie.domain === 'string' ? { domain: cookie.domain } : {}),
           ...(typeof cookie.path === 'string' ? { path: cookie.path } : {}),
-        }, tab.cdpSessionId).then(() => true, () => false);
+        }, tab.cdpSessionId, 20000, signal).then(() => true, () => false);
         if (cleared) removedCookies += 1;
       }
       // Solo para el reload inicial de `fresh`: el próximo `reload` lo vuelve a false (no es opt-in permanente).
       tab.cacheDisabled = true;
-      await sendCdp('Network.setCacheDisabled', { cacheDisabled: true }, tab.cdpSessionId).catch(() => {});
+      await sendCdp('Network.setCacheDisabled', { cacheDisabled: true }, tab.cdpSessionId, 20000, signal).catch(() => {});
       const removed = { ...(res?.result?.value ?? {}), cookies: removedCookies };
       return { tab_id: tab.tabId, origin, cleared: true, cache_disabled: true, note: 'Caché desactivada hasta el próximo reload, que la reactiva', removed };
     }
@@ -1553,7 +1711,7 @@ export function createHeadlessRunner(options = {}) {
       // Qué parte del documento cubre la imagen (px CSS), para el clic por coordenadas sobre ella.
       let area = null;
       if (ref !== undefined) {
-        // Solo el elemento (antes `--ref` se ignoraba y llegaba la vista entera como si fuera él).
+        // Con `--ref` se recorta al elemento, no la vista entera.
         const clip = await elementClip(tab, ref);
         area = clip;
         shot = await captureScreenshot(sendCdp, {
@@ -1636,7 +1794,6 @@ export function createHeadlessRunner(options = {}) {
       if (reduced !== undefined && !REDUCED_MOTIONS.includes(reduced)) {
         throw Object.assign(new Error(`--reduced-motion debe ser ${REDUCED_MOTIONS.join(' o ')}`), { code: 'invalid' });
       }
-      // Antes cualquier --device daba 390×844: un iPad se veía como un teléfono.
       const preset = Object.hasOwn(DEVICE_SIZES, parseFlag(args, '--device') ?? '') ? DEVICE_SIZES[parseFlag(args, '--device')] : undefined;
       const sized = preset !== undefined || parseFlag(args, '--width') !== undefined || args.includes('--mobile');
       if (!sized && scheme === undefined && reduced === undefined) throw Object.assign(new Error('nada que emular: pasa --device, --width y --height, --color-scheme, --reduced-motion o --off'), { code: 'invalid' });
@@ -1689,8 +1846,8 @@ export function createHeadlessRunner(options = {}) {
             scope: 'agent',
           });
         }
-        // Por esta vía (la del agente) nunca salen las pestañas personales: antes `scope: 'user'` o sin
-        // scope le daba al modelo títulos y direcciones de todo lo que la persona tenía abierto.
+        // Por esta vía (la del agente) nunca salen las pestañas personales: sus títulos y
+        // direcciones (todo lo que la persona tiene abierto) no van al modelo.
         if (scope === 'user') return { tabs: [], note: USER_TABS_PRIVATE };
         return { tabs: agentTabs };
       }
@@ -1753,7 +1910,7 @@ export function createHeadlessRunner(options = {}) {
       }
 
       if (sub === 'return') {
-        // Antes contestaba éxito con una ventana inventada. No hay pestañas prestadas que devolver.
+        // No hay pestañas prestadas que devolver: fallar en vez de inventar un éxito.
         throw Object.assign(new Error(USER_TABS_PRIVATE), { code: 'user_tabs_private' });
       }
     }
@@ -1765,7 +1922,7 @@ export function createHeadlessRunner(options = {}) {
       const pos = parsePositionalAfter(args, 1, new Set(['--session', '--tab-id', '--timeout', '--frame']));
       const expression = pos[0] || '';
       const frame = await selectFrame(sendCdp, tab, parseFlag(args.slice(0, args.indexOf('--') === -1 ? args.length : args.indexOf('--')), '--frame'));
-      const res = await sendCdp('Runtime.evaluate', {
+      const res = await sendAction(signal, 'Runtime.evaluate', {
         expression,
         ...(frame ? { uniqueContextId: frame.uniqueContextId } : {}),
         returnByValue: true,
@@ -1773,7 +1930,7 @@ export function createHeadlessRunner(options = {}) {
       }, tab.cdpSessionId, parseMs(parseFlag(args, '--timeout'), 20000));
       const failed = pageExceptionText(res?.exceptionDetails);
       await refreshTabMeta(tab);
-      // Una excepción de la página no es un resultado: antes volvía `ok: true, value: null`.
+      // Una excepción de la página no es un resultado (no `ok: true, value: null`).
       if (failed !== undefined) return { tab_id: tab.tabId, ok: false, error: failed };
       const val = res?.result?.value ?? null;
       return { tab_id: tab.tabId, ok: true, value: val, result: val };
@@ -1903,7 +2060,7 @@ export function createHeadlessRunner(options = {}) {
     }
 
     if (cmd === 'debug') {
-      // bsk_inspect(action=debug): antes no existía y cualquier debugAction daba «no soportado».
+      // bsk_inspect(action=debug)
       const sub = args[1];
       const session = getSession(parseFlag(args, '--session'));
       const tab = getTab(session, parseFlag(args, '--tab-id'));
@@ -1926,7 +2083,7 @@ export function createHeadlessRunner(options = {}) {
       for (const file of files) {
         if (!path.isAbsolute(file) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) throw Object.assign(new Error(`no es un archivo: ${file}`), { code: 'invalid' });
       }
-      const res = await evalOnTarget(sendCdp, tab, target, 'return el;', { returnByValue: false });
+      const res = await evalOnTarget(sendCdp, tab, target, 'return el;', { returnByValue: false, signal });
       const objectId = res?.result?.objectId;
       if (!objectId) throw Object.assign(new Error(`Elemento no encontrado en la página: ${target}`), { code: 'not_found' });
       try {
@@ -1934,12 +2091,12 @@ export function createHeadlessRunner(options = {}) {
           objectId,
           functionDeclaration: 'function () { return { file: this.tagName === "INPUT" && this.type === "file", multiple: Boolean(this.multiple), disabled: Boolean(this.disabled) }; }',
           returnByValue: true,
-        }, tab.cdpSessionId);
+        }, tab.cdpSessionId, 20000, signal);
         const field = kind?.result?.value;
         if (!field?.file) throw Object.assign(new Error(`${target} no es un campo de archivo (<input type="file">)`), { code: 'invalid' });
         if (field.disabled) throw Object.assign(new Error(`${target} está deshabilitado`), { code: 'invalid' });
         if (!field.multiple && files.length > 1) throw Object.assign(new Error(`${target} acepta un solo archivo`), { code: 'invalid' });
-        await sendCdp('DOM.setFileInputFiles', { files, objectId }, tab.cdpSessionId);
+        await sendAction(signal, 'DOM.setFileInputFiles', { files, objectId }, tab.cdpSessionId);
       } finally {
         sendCdp('Runtime.releaseObject', { objectId }, tab.cdpSessionId).catch(() => {});
       }
@@ -1959,9 +2116,9 @@ export function createHeadlessRunner(options = {}) {
       if (!target) throw missingTargetError();
       if (toTarget === undefined && deltaX === 0 && deltaY === 0) throw Object.assign(new Error('drag necesita destino: --to <elemento> o --dx/--dy'), { code: 'invalid' });
       const offset = (flag) => Number(parseFlag(args, flag)) || 0;
-      const origin = await resolveElementCenter(tab, target, true);
+      const origin = await resolveElementCenter(tab, target, true, signal);
       const from = { ...origin, x: origin.x + offset('--from-offset-x'), y: origin.y + offset('--from-offset-y') };
-      const destination = toTarget !== undefined ? await resolveElementCenter(tab, toTarget, false) : { x: from.x + deltaX, y: from.y + deltaY };
+      const destination = toTarget !== undefined ? await resolveElementCenter(tab, toTarget, false, signal) : { x: from.x + deltaX, y: from.y + deltaY };
       const to = { ...destination, x: destination.x + offset('--to-offset-x'), y: destination.y + offset('--to-offset-y') };
       // Duración pedida → cantidad de pasos (≈16 ms cada uno); sin ella, 12 pasos como siempre.
       const durationMs = parseMs(parseFlag(args, '--duration'), 0);
@@ -1984,15 +2141,15 @@ export function createHeadlessRunner(options = {}) {
       const target = pos[0];
       const captureId = cmd === 'click' ? parseFlag(args, '--capture') : undefined;
       // Clic por coordenadas sobre una captura (como el clic en un punto de la pantalla): el punto de la
-      // imagen se pasa a la página. Antes `--capture` se ignoraba y se clicaba el centro del objetivo.
+      // imagen se pasa a la página.
       const box = captureId !== undefined
         ? await capturePoint(tab, captureId, Number(parseFlag(args, '--image-x')), Number(parseFlag(args, '--image-y')))
-        : await resolveElementCenter(tab, target, true);
+        : await resolveElementCenter(tab, target, true, signal);
       if (cmd === 'scroll-to') {
         return { tab_id: tab.tabId, x: box.x, y: box.y, width: box.width, height: box.height };
       }
       const modifiers = flagModifiers(parseFlag(args, '--modifiers'));
-      await sendCdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y, modifiers }, tab.cdpSessionId);
+      await sendAction(signal, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y, modifiers }, tab.cdpSessionId);
       if (cmd === 'click') {
         const button = parseFlag(args, '--button') || 'left';
         const modNames = String(parseFlag(args, '--modifiers') ?? '').split(',').map((name) => {
@@ -2018,20 +2175,40 @@ export function createHeadlessRunner(options = {}) {
         const clickCount = Number(parseFlag(args, '--click-count')) || 1;
         const navBefore = tab.navSeq;
         const genBefore = tab.lifecycle.gen;
-        await sendCdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: box.x, y: box.y, button, clickCount, modifiers }, tab.cdpSessionId);
-        await sendCdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: box.x, y: box.y, button, clickCount, modifiers }, tab.cdpSessionId);
+        const release = { type: 'mouseReleased', x: box.x, y: box.y, button, clickCount, modifiers };
+        try {
+          await sendAction(signal, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: box.x, y: box.y, button, clickCount, modifiers }, tab.cdpSessionId);
+        } catch (error) {
+          if (error?.name === 'AbortError') await releaseInput(tab, 'Input.dispatchMouseEvent', release);
+          throw error;
+        }
+        // Si el clic abre una pestaña, la de origen queda oculta y Chrome tarda más de 2 s en confirmar que se
+        // soltó el botón: alcanza con que la pestaña nueva ya esté adoptada.
+        const popup = new Promise((resolve) => { tab.onPopup = resolve; });
+        const released = sendCdp('Input.dispatchMouseEvent', release, tab.cdpSessionId);
+        let opened;
+        try {
+          opened = await Promise.race([released.then(() => undefined), popup]);
+        } finally {
+          tab.onPopup = undefined;
+          released.catch(() => {});
+        }
         // Antes: 120 ms fijos y listo, aunque el clic abriera otra página (la observación siguiente podía
         // leer la vieja). Ahora 40 ms y, si el marco empezó a cargar, se espera su DOMContentLoaded.
         await sleep(40, signal);
-        if (tab.navSeq !== navBefore && tabByTargetId.get(tab.targetId) === tab) {
+        if (tab.navSeq !== navBefore && !tab.recentDownload && tabByTargetId.get(tab.targetId) === tab && tab.lifecycle.gen === genBefore) {
+          for (let i = 0; i < 40 && !tab.recentDownload && tab.lifecycle.gen === genBefore; i += 1) await sleep(25, signal);
+        }
+        if (tab.navSeq !== navBefore && !tab.recentDownload && tabByTargetId.get(tab.targetId) === tab) {
           const reached = await waitForReadyState(tab, 'domcontentloaded', 10000, signal, genBefore);
           return clickReply(tab, box, { navigated: true, reached, url: tab.url }, signal, expectDownload, dialogMark);
         }
+        if (opened) return clickReply(tab, box, { opened_tab_id: opened.tabId }, signal, expectDownload, dialogMark);
         await refreshTabMeta(tab);
         return clickReply(tab, box, {}, signal, expectDownload, dialogMark);
       } else {
         // hover: lo que se despliega al pasar el puntero (menús) necesita un momento antes de observar.
-        await sleep(Math.min(parseMs(parseFlag(args, '--settle'), 0), 5000), signal);
+        await sleep(Math.min(parseMs(parseFlag(args, '--settle'), 200), 5000), signal);
       }
       return { tab_id: tab.tabId, x: box.x, y: box.y };
     }
@@ -2047,9 +2224,9 @@ export function createHeadlessRunner(options = {}) {
       const target = parsePositionalAfter(args, 1, new Set(['--session', '--tab-id', '--delta-x', '--delta-y', '--modifiers', '--timeout']))[0];
       const point = target !== undefined ? await resolveElementCenter(tab, target, true) : { x: Math.round(session.width / 2), y: Math.round(session.height / 2) };
       const { x, y } = point;
-      // La rueda de CDP ya desplaza la página (o el elemento bajo el puntero). Antes se sumaba un
-      // `scrollBy` y cada giro movía el doble.
-      await sendCdp('Input.dispatchMouseEvent', {
+      // La rueda de CDP ya desplaza la página (o el elemento bajo el puntero): sumar un
+      // `scrollBy` movería el doble.
+      await sendAction(signal, 'Input.dispatchMouseEvent', {
         type: 'mouseWheel',
         x,
         y,
@@ -2068,13 +2245,15 @@ export function createHeadlessRunner(options = {}) {
       const target = pos[0];
       if (!target) throw missingTargetError();
       // Sin esto, un `text=…` de Playwright se buscaba como CSS y salía «Elemento no encontrado».
+      guardAction(signal);
+      markAction(signal);
       const val = await evalOnTarget(sendCdp, tab, target, `
         if (!el) return null;
         const wasFocused = document.activeElement === el;
         if (${cmd === 'focus' ? 'true' : 'false'}) el.focus();
         else el.blur();
         return { focused: document.activeElement === el, was_focused: wasFocused };
-      `);
+      `, { signal });
       if (!val) throw Object.assign(new Error(`Elemento no encontrado en la página: ${target}`), { code: 'not_found' });
       return { tab_id: tab.tabId, ...val };
     }
@@ -2088,8 +2267,10 @@ export function createHeadlessRunner(options = {}) {
       const pos = parsePositionalAfter(args, 1, new Set(['--session', '--tab-id', '--value', '--timeout']));
       const target = pos[0];
       // Primero, escribir de verdad (como teclear: beforeinput/input del navegador), que es lo que esperan
-      // los editores enriquecidos y los campos que reaccionan a cada letra. Antes se pisaba `value` o
-      // `textContent` (en un editor contenteditable eso le borraba la estructura).
+      // los editores enriquecidos y los campos que reaccionan a cada letra. Pisar `value` o
+      // `textContent` borraría la estructura de un editor contenteditable.
+      guardAction(signal);
+      markAction(signal);
       const prepared = await evalOnTarget(sendCdp, tab, target, `
         const noClear = ${noClear ? 'true' : 'false'};
         if (!el) return null;
@@ -2110,15 +2291,18 @@ export function createHeadlessRunner(options = {}) {
           el.select();
         }
         return { typable: true, before: el.isContentEditable ? el.textContent : el.value };
-      `);
+      `, { signal });
       if (!prepared) throw Object.assign(new Error(`Campo no encontrado en la página: ${target}`), { code: 'not_found' });
       if (prepared.typable) {
-        if (value !== '') await sendCdp('Input.insertText', { text: value }, tab.cdpSessionId);
-        else if (!noClear) await dispatchKey(tab, keyDefinition('Delete'));
+        if (value !== '') await sendAction(signal, 'Input.insertText', { text: value }, tab.cdpSessionId);
+        else if (!noClear) await dispatchKey(tab, keyDefinition('Delete'), 0, signal);
         const after = await sendCdp('Runtime.evaluate', {
           expression: `(() => { const el = document.activeElement; return el ? (el.isContentEditable ? el.textContent : el.value) : null; })()`,
           returnByValue: true,
-        }, tab.cdpSessionId).catch(() => null);
+        }, tab.cdpSessionId, 20000, signal).catch((error) => {
+          if (error?.name === 'AbortError') throw error;
+          return null;
+        });
         const now = after?.result?.value;
         const expected = noClear ? String(prepared.before ?? '') + value : value;
         // Quedó escrito (o cambió y el campo lo ajustó: maxlength, formato): listo.
@@ -2127,6 +2311,8 @@ export function createHeadlessRunner(options = {}) {
         }
       }
       // Respaldo: fecha, color, rango… o un campo que no tomó la escritura.
+      guardAction(signal);
+      markAction(signal);
       const backupVal = await evalOnTarget(sendCdp, tab, target, `
         const val = ${JSON.stringify(String(value))};
         const noClear = ${noClear ? 'true' : 'false'};
@@ -2144,7 +2330,7 @@ export function createHeadlessRunner(options = {}) {
         el.dispatchEvent(new InputEvent('input', { bubbles: true, data: val, inputType: 'insertText' }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
         return { ok: true, length: val.length };
-      `);
+      `, { signal });
       if (!backupVal?.ok) throw Object.assign(new Error(`Campo no encontrado en la página: ${target}`), { code: 'not_found' });
       return { tab_id: tab.tabId, value_length: value.length };
     }
@@ -2156,6 +2342,8 @@ export function createHeadlessRunner(options = {}) {
       const tab = getTab(session, parseFlag(args, '--tab-id'));
       const pos = parsePositionalAfter(args, 1, new Set(['--session', '--tab-id', '--value', '--timeout']));
       const target = pos[0];
+      guardAction(signal);
+      markAction(signal);
       const val = await evalOnTarget(sendCdp, tab, target, `
         const vals = new Set(${JSON.stringify(values)});
         if (!el || el.tagName !== 'SELECT') return null;
@@ -2171,7 +2359,7 @@ export function createHeadlessRunner(options = {}) {
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
         return { multiple: Boolean(el.multiple), selected_values: selectedValues, selected_labels: selectedLabels };
-      `);
+      `, { signal });
       if (!val) throw Object.assign(new Error(`Elemento <select> no encontrado en la página: ${target}`), { code: 'not_found' });
       return { tab_id: tab.tabId, ...val };
     }
@@ -2182,22 +2370,25 @@ export function createHeadlessRunner(options = {}) {
       const tab = getTab(session, parseFlag(args, '--tab-id'));
       const refTarget = parseFlag(args, '--ref') || parseFlag(args, '--selector');
       if (refTarget) {
-        // La tecla va al elemento pedido: se enfoca antes (resolverlo sin enfocarlo no cambiaba nada).
-        await evalOnTarget(sendCdp, tab, refTarget, `
+        // La tecla va al elemento pedido: se enfoca antes (resolverlo sin enfocarlo no basta).
+        guardAction(signal);
+        markAction(signal);
+        const found = await evalOnTarget(sendCdp, tab, refTarget, `
           if (el && typeof el.focus === 'function') el.focus();
           return Boolean(el);
-        `);
+        `, { signal });
+        if (!found) throw Object.assign(new Error(`Elemento no encontrado en la página: ${refTarget} (observa de nuevo: las refs cambian al navegar)`), { code: 'not_found' });
       }
       const pos = parsePositionalAfter(args, 1, new Set(['--session', '--tab-id', '--ref', '--selector', '--hold-ms', '--timeout']));
       const keySpec = pos[0] || 'Enter';
-      // --hold-ms: la tecla queda apretada ese tiempo (antes se ignoraba).
+      // --hold-ms: la tecla queda apretada ese tiempo.
       await dispatchKey(tab, keyDefinition(keySpec), Math.min(parseMs(parseFlag(args, '--hold-ms'), 0), 10000), signal);
       return { tab_id: tab.tabId, key: keySpec };
     }
 
     if (cmd === 'get-html') {
       const sid = parseFlag(args, '--session');
-      // Antes `Number(...) || 524288` dejaba pasar -5: `slice(0, -5)` devolvía el HTML mutilado sin aviso.
+      // Validar: con `Number(...) || 524288` un -5 pasa y `slice(0, -5)` mutila el HTML sin aviso.
       const rawMax = parseFlag(args, '--max-bytes');
       let maxBytes = 524288;
       if (rawMax !== undefined) {
@@ -2230,7 +2421,13 @@ export function createHeadlessRunner(options = {}) {
       }, tab.cdpSessionId);
       const fullHtml = String(res?.result?.value || '');
       const byteSize = Buffer.byteLength(fullHtml, 'utf8');
-      const html = byteSize > maxBytes ? fullHtml.slice(0, maxBytes) : fullHtml;
+      let html = fullHtml;
+      if (byteSize > maxBytes) {
+        const bytes = Buffer.from(fullHtml, 'utf8');
+        let end = Math.min(maxBytes, bytes.length);
+        while (end > 0 && (bytes[end] & 0xc0) === 0x80) end -= 1;
+        html = bytes.subarray(0, end).toString('utf8');
+      }
       return {
         tab_id: tab.tabId,
         html,
@@ -2248,7 +2445,7 @@ export function createHeadlessRunner(options = {}) {
       const sinceRaw = parseFlag(args, '--since');
       const since = sinceRaw === 'now' ? (tab.consoleEntries.at(-1)?.sequence ?? 0) : (Number(sinceRaw) || 0);
       const filtered = tab.consoleEntries.filter((e) => e.sequence > since);
-      // La pila solo con --include-stack y el texto al tope pedido (antes las dos opciones se ignoraban).
+      // La pila solo con --include-stack y el texto al tope pedido.
       const withStack = args.includes('--include-stack');
       const maxChars = Number(parseFlag(args, '--max-text-chars')) || 0;
       const entries = filtered.slice(0, limit).map((entry) => ({
@@ -2274,8 +2471,8 @@ export function createHeadlessRunner(options = {}) {
       const sinceRaw = parseFlag(args, '--since');
       const since = sinceRaw === 'now' ? (tab.networkEntries.at(-1)?.sequence ?? 0) : (Number(sinceRaw) || 0);
       const filtered = tab.networkEntries.filter((e) => e.sequence > since);
-      // Igual que console: el tope de texto pedido se aplica (antes se aceptaba y se ignoraba, y una
-      // redirección OAuth con code y state llenaba el contexto).
+      // Igual que console: el tope de texto pedido se aplica (una
+      // redirección OAuth con code y state llenaría el contexto).
       const maxChars = Number(parseFlag(args, '--max-text-chars')) || 0;
       const clip = (value) => (typeof value === 'string' && maxChars > 0 && value.length > maxChars ? value.slice(0, maxChars) : value);
       const entries = filtered.slice(0, limit).map((entry) => {
@@ -2310,16 +2507,27 @@ export function createHeadlessRunner(options = {}) {
       const probe = textWaitProbe(text);
       const started = Date.now();
       let found = false;
+      let known = false;
+      const closed = () => Object.assign(new Error('la pestaña se cerró mientras esperaba el texto; abre u observa otra pestaña y repite la espera si corresponde'), { code: 'tab_closed' });
       for (;;) {
-        const res = await sendCdp('Runtime.evaluate', { expression: probe, returnByValue: true }, tab.cdpSessionId).catch((error) => {
-          if (error?.name === 'AbortError') throw error;
-          return null; // el documento se está reemplazando: se vuelve a mirar
-        });
-        found = Boolean(res?.result?.value?.found);
-        if (found !== gone || Date.now() - started >= timeoutMs) break;
+        if (tabByTargetId.get(tab.targetId) !== tab) throw closed();
+        let res;
+        try {
+          const remaining = Math.max(1, timeoutMs - (Date.now() - started));
+          res = await sendCdp('Runtime.evaluate', { expression: probe, returnByValue: true }, tab.cdpSessionId, remaining, signal);
+        } catch (error) {
+          if (error?.name === 'AbortError' || signal?.aborted) throw error;
+          if (tabByTargetId.get(tab.targetId) !== tab) throw closed();
+        }
+        if (typeof res?.result?.value?.found === 'boolean') {
+          found = res.result.value.found;
+          known = true;
+        }
+        if (known && found !== gone) break;
+        if (Date.now() - started >= timeoutMs) break;
         await sleep(Math.min(pollMs, Math.max(1, timeoutMs - (Date.now() - started))), signal);
       }
-      return { tab_id: tab.tabId, text, state: gone ? 'gone' : 'visible', satisfied: found !== gone, found, elapsed_ms: Date.now() - started };
+      return { tab_id: tab.tabId, text, state: gone ? 'gone' : 'visible', satisfied: known && found !== gone, found, elapsed_ms: Date.now() - started };
     }
 
     // Cookies de la página activa sin sus valores (solo nombre, dominio, banderas, vencimiento y largo).
@@ -2375,8 +2583,18 @@ export function createHeadlessRunner(options = {}) {
       const met = (value) => (state === 'visible' ? value.visible : state === 'hidden' ? !value.visible : state === 'attached' ? value.attached : !value.attached);
       const started = Date.now();
       let last = { attached: false, visible: false };
+      const closed = () => Object.assign(new Error('la pestaña se cerró mientras esperaba el elemento; abre u observa otra pestaña y repite la espera si corresponde'), { code: 'tab_closed' });
       for (;;) {
-        const res = await sendCdp('Runtime.evaluate', { expression: probe, returnByValue: true }, tab.cdpSessionId);
+        if (tabByTargetId.get(tab.targetId) !== tab) throw closed();
+        let res;
+        try {
+          res = await sendCdp('Runtime.evaluate', { expression: probe, returnByValue: true }, tab.cdpSessionId, Math.max(1, timeoutMs - (Date.now() - started)), signal);
+        } catch (error) {
+          if (error?.name === 'AbortError' || signal?.aborted) throw error;
+          if (tabByTargetId.get(tab.targetId) !== tab) throw closed();
+          if (error?.code === 'cdp_timeout') break;
+          throw error;
+        }
         last = res?.result?.value ?? last;
         if (last.invalid) throw Object.assign(new Error(`selector no válido: ${target}`), { code: 'invalid' });
         if (met(last) || Date.now() - started >= timeoutMs) break;
@@ -2389,8 +2607,8 @@ export function createHeadlessRunner(options = {}) {
       const sid = parseFlag(args, '--session');
       const session = getSession(sid);
       const tab = getTab(session, parseFlag(args, '--tab-id'));
-      // Antes contestaba «continued» al instante, sin que nadie hiciera nada: el agente seguía como si la
-      // persona hubiera iniciado sesión. Ahora se le pide en el Navegador y se espera su respuesta.
+      // Se pide en el Navegador y se espera la respuesta: contestar «continued» sin más haría creer al
+      // agente que la persona ya inició sesión.
       return requestHelp(session, tab, {
         prompt: String(parseFlag(args, '--prompt') ?? '').slice(0, 2000),
         title: parseFlag(args, '--title')?.slice(0, 200),
@@ -2401,6 +2619,48 @@ export function createHeadlessRunner(options = {}) {
     }
 
     throw new Error(`Comando interno de navegador no soportado: ${args.join(' ')}`);
+  }
+
+  const panelWatching = () => [...streams.values()].some((stream) => stream.listeners.size > 0);
+
+  async function closeIdleBrowser() {
+    if (sessions.size || panelWatching()) {
+      if (!sessions.size) armIdleClose();
+      return;
+    }
+    let probeTarget;
+    let cookies = null;
+    try {
+      const { targetId } = await sendCdp('Target.createTarget', { url: 'about:blank' }, undefined, 5000);
+      probeTarget = targetId;
+      const { sessionId } = await sendCdp('Target.attachToTarget', { targetId: probeTarget, flatten: true }, undefined, 5000);
+      cookies = await sendCdp('Storage.getCookies', {}, sessionId, 5000);
+    } catch {
+      // Sin lectura de cookies no se cierra: podría haber un inicio de sesión manual.
+    } finally {
+      if (probeTarget) await sendCdp('Target.closeTarget', { targetId: probeTarget }, undefined, 5000).catch(() => {});
+    }
+    if (!cookies || cookieBaseline === null) {
+      // Un Chromium lento no puede quedar abierto para siempre: se vuelve a intentar en el próximo plazo.
+      if (!sessions.size) armIdleClose();
+      return;
+    }
+    if (sessions.size || panelWatching()) {
+      if (!sessions.size) armIdleClose();
+      return;
+    }
+    if ((cookies.cookies ?? []).some((cookie) => cookie.session === true && !cookieBaseline.has(`${cookie.domain}\n${cookie.path}\n${cookie.name}`))) return;
+    await closeGracefully().catch(() => {});
+  }
+
+  function armIdleClose() {
+    clearIdleClose();
+    if (!browserIdleMs || sessions.size) return;
+    idleClose = setTimeout(() => {
+      idleClose = null;
+      void closeIdleBrowser();
+    }, browserIdleMs);
+    idleClose.unref?.();
   }
 
   async function closeSession(sessionId) {
@@ -2419,6 +2679,7 @@ export function createHeadlessRunner(options = {}) {
       if (tab.dialog) clearTimeout(tab.dialog.timer);
     }
     await Promise.allSettled(closingTabs.map((tab) => sendCdp('Target.closeTarget', { targetId: tab.targetId })));
+    armIdleClose();
   }
 
   /** Cambia el área de página de todas las pestañas de la sesión (y la densidad, si viene). */
@@ -2433,13 +2694,16 @@ export function createHeadlessRunner(options = {}) {
 
   async function dispatchKey(tab, def, holdMs = 0, signal = undefined) {
     const base = { key: def.key, code: def.code, windowsVirtualKeyCode: def.keyCode, nativeVirtualKeyCode: def.keyCode, modifiers: def.modifiers || 0 };
-    await sendCdp('Input.dispatchKeyEvent', {
+    await sendAction(signal, 'Input.dispatchKeyEvent', {
       ...base,
       type: def.text ? 'keyDown' : 'rawKeyDown',
       ...(def.text ? { text: def.text, unmodifiedText: def.text } : {}),
     }, tab.cdpSessionId);
-    if (holdMs > 0) await sleep(holdMs, signal).catch(() => {});
-    await sendCdp('Input.dispatchKeyEvent', { ...base, type: 'keyUp' }, tab.cdpSessionId);
+    try {
+      if (holdMs > 0) await sleep(holdMs, signal);
+    } finally {
+      await releaseInput(tab, 'Input.dispatchKeyEvent', { ...base, type: 'keyUp' });
+    }
   }
 
   const BUTTON_BITS = Object.freeze({ left: 1, right: 2, middle: 4 });
@@ -2537,7 +2801,7 @@ export function createHeadlessRunner(options = {}) {
 
   /**
    * Clic del medio, Ctrl+clic y Ctrl+Mayús+clic. En una ventana de Chrome eso lo hace la barra de
-   * pestañas; acá no hay barra, así que lo abre esta sesión. Mayús deja la pestaña nueva delante.
+   * pestañas; aquí no hay barra, así que lo abre esta sesión. Mayús deja la pestaña nueva delante.
    */
   function newTabGesture(event, button) {
     const mask = modifierMask(event?.modifiers);
@@ -2598,7 +2862,7 @@ export function createHeadlessRunner(options = {}) {
           returnByValue: true,
         }, tab.cdpSessionId).catch(() => {});
       }
-      await sendCdp('Input.dispatchMouseEvent', {
+      await sendAction(undefined, 'Input.dispatchMouseEvent', {
         type: action === 'down' ? 'mousePressed' : action === 'up' ? 'mouseReleased' : 'mouseMoved',
         x,
         y,
@@ -2641,7 +2905,7 @@ export function createHeadlessRunner(options = {}) {
     }
     if (type === 'wheel') {
       const clampDelta = (value) => clampInt(value, -5000, 5000, 0);
-      await sendCdp('Input.dispatchMouseEvent', {
+      await sendAction(undefined, 'Input.dispatchMouseEvent', {
         type: 'mouseWheel',
         x: fractionOf(event.x) * session.width,
         y: fractionOf(event.y) * session.height,
@@ -2659,7 +2923,7 @@ export function createHeadlessRunner(options = {}) {
     }
     if (type === 'text') {
       if (typeof event.text !== 'string' || event.text === '') return {};
-      await sendCdp('Input.insertText', { text: event.text.slice(0, 20000) }, tab.cdpSessionId);
+      await sendAction(undefined, 'Input.insertText', { text: event.text.slice(0, 20000) }, tab.cdpSessionId);
       return {};
     }
     throw Object.assign(new Error('entrada inválida'), { code: 'invalid' });
@@ -2682,7 +2946,7 @@ export function createHeadlessRunner(options = {}) {
   /** «Detener» de la barra y de `bsk_page` `stop-loading`: corta la carga y avisa a la vista. */
   async function stopLoading(sessionId, tabId) {
     const tab = getTab(getSession(sessionId), tabId);
-    await sendCdp('Page.stopLoading', {}, tab.cdpSessionId);
+    await stopPageLoad(() => sendCdp('Page.stopLoading', {}, tab.cdpSessionId));
     if (tab.loading) {
       tab.loading = false;
       emit(tab.sessionId, { type: 'loading', tabId: tab.tabId, loading: false });
@@ -2840,7 +3104,7 @@ export function createHeadlessRunner(options = {}) {
           if (el?.style && !saved.has(el)) {
             saved.set(el, keys.map((key) => [key, el.style.getPropertyValue(key), el.style.getPropertyPriority(key)]));
             try { el.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch {}
-            el.style.setProperty('outline', '3px solid #d97757', 'important');
+            el.style.setProperty('outline', '3px solid #2F8A57', 'important');
             el.style.setProperty('outline-offset', '2px', 'important');
           }
           return refMatch ? { matched: Boolean(el), ref: '@' + refMatch[1].toLowerCase() } : { matched: Boolean(el), selector: raw };
@@ -2927,9 +3191,11 @@ export function createHeadlessRunner(options = {}) {
         return { code: null, stdout: '', stderr: '', timedOut: false, aborted: true };
       }
       // Cada comando se puede cortar: por la señal del plugin, por `killFor(etiqueta)` (Interrumpir o
-      // una herramienta que le gana a la captura) o por su tiempo límite. Antes `killFor` no hacía nada y
-      // una navegación lenta seguía hasta su propio límite.
+      // una herramienta que le gana a la captura) o por su tiempo límite; sin esto una
+      // navegación lenta sigue hasta su propio límite.
       const controller = new AbortController();
+      const mutation = { applied: false };
+      mutationStates.set(controller.signal, mutation);
       let timedOut = false;
       const onAbort = () => controller.abort();
       opts.signal?.addEventListener('abort', onAbort, { once: true });
@@ -2948,13 +3214,20 @@ export function createHeadlessRunner(options = {}) {
         else controller.signal.addEventListener('abort', () => resolve(true), { once: true });
       });
       work.catch(() => {});
+      const abortedReply = () => {
+        if (timedOut && mutation.applied) {
+          const message = 'Se agotó el tiempo: la acción pudo haberse aplicado; comprobá antes de repetir.';
+          return { code: 1, stdout: JSON.stringify({ code: 'action_maybe_applied', message }), stderr: message, timedOut: false, aborted: false, action_maybe_applied: true };
+        }
+        return { code: null, stdout: '', stderr: timedOut ? 'timeout' : 'aborted', timedOut, aborted: !timedOut };
+      };
       try {
         const winner = await Promise.race([work.then((payload) => ({ payload })), aborted.then(() => null)]);
         if (winner === null) {
           // Antes de contestar, el comando cortado termina su limpieza (p. ej. `Page.stopLoading`): si salía
           // después, con la máquina cargada cancelaba la navegación siguiente, que se informaba «cargada».
           await settleWithin(work, 2000);
-          return { code: null, stdout: '', stderr: timedOut ? 'timeout' : 'aborted', timedOut, aborted: !timedOut };
+          return abortedReply();
         }
         if (args[0] === 'request-help') helpExecution.getStore()?.(winner.payload);
         return {
@@ -2965,7 +3238,7 @@ export function createHeadlessRunner(options = {}) {
           aborted: false,
         };
       } catch (error) {
-        if (controller.signal.aborted) return { code: null, stdout: '', stderr: timedOut ? 'timeout' : 'aborted', timedOut, aborted: !timedOut };
+        if (controller.signal.aborted) return abortedReply();
         return {
           code: 1,
           stdout: JSON.stringify({
@@ -3000,6 +3273,7 @@ export function createHeadlessRunner(options = {}) {
       return killed;
     },
     killAll() {
+      clearIdleClose();
       for (const set of running.values()) for (const controller of set) controller.abort();
       // Igual que en onDisconnect: nadie va a contestar un pedido de ayuda de un navegador que se cierra.
       for (const session of sessions.values()) session.help?.finish('cancelled', 'se cerró el navegador interno');
@@ -3008,6 +3282,7 @@ export function createHeadlessRunner(options = {}) {
     },
     /** Lo que el panel usa directo, sin pasar por las herramientas del agente (ver control.js). */
     native: {
+      closeBrowser: () => closeGracefully(),
       subscribe,
       input,
       selection,
@@ -3194,32 +3469,82 @@ export function createHeadlessRunner(options = {}) {
  */
 export function fitExtractBytes(value, maxBytes) {
   const size = (data) => Buffer.byteLength(JSON.stringify(data));
-  if (value?.kind === 'meta' && size(value) > maxBytes) {
-    const meta = { ...value.meta, outline: [...value.meta.outline], images: [...value.meta.images], og: { ...value.meta.og } };
-    const fitted = { ...value, meta, truncated: true, bytes_truncated: true, max_bytes: maxBytes };
+  const limit = Number(maxBytes);
+  if (!Number.isFinite(limit) || limit <= 0 || size(value) <= limit) return value;
+  const marked = (data) => ({ ...data, truncated: true, bytes_truncated: true, max_bytes: limit });
+
+  if (value?.kind === 'meta' && value.meta && typeof value.meta === 'object') {
+    const meta = {
+      ...value.meta,
+      outline: Array.isArray(value.meta.outline) ? [...value.meta.outline] : [],
+      images: Array.isArray(value.meta.images) ? [...value.meta.images] : [],
+      og: value.meta.og && typeof value.meta.og === 'object' ? { ...value.meta.og } : {},
+    };
+    const fitted = marked({ ...value, meta });
     const og = Object.keys(meta.og);
-    while (size(fitted) > maxBytes) {
+    while (size(fitted) > limit) {
       if (meta.images.length > meta.outline.length) meta.images.pop();
       else if (meta.outline.length) meta.outline.pop();
       else if (og.length) delete meta.og[og.pop()];
       else if (meta.canonical !== null) meta.canonical = null;
-      else { meta.description = ''; meta.title = ''; meta.lang = ''; break; }
+      else if (meta.description) meta.description = '';
+      else if (meta.title) meta.title = '';
+      else if (meta.lang) meta.lang = '';
+      else break;
     }
-    return fitted;
+    if (size(fitted) <= limit) return fitted;
+    const minimalMeta = {
+      title: '', lang: '', canonical: null, description: '', og: {}, outline: [], images: [],
+      width: Number.isFinite(meta.width) ? meta.width : 0,
+      height: Number.isFinite(meta.height) ? meta.height : 0,
+      viewportWidth: Number.isFinite(meta.viewportWidth) ? meta.viewportWidth : 0,
+      viewportHeight: Number.isFinite(meta.viewportHeight) ? meta.viewportHeight : 0,
+      horizontalOverflow: meta.horizontalOverflow === true,
+    };
+    const minimal = marked({ ...value, meta: minimalMeta });
+    if (size(minimal) <= limit) return minimal;
   }
-  if (!Array.isArray(value?.rows) || value.rows.length === 0) return value;
-  const sizeOf = (rows) => size({ ...value, rows });
-  if (sizeOf(value.rows) <= maxBytes) return value;
-  let keep = value.rows.length;
-  while (keep > 0 && sizeOf(value.rows.slice(0, keep)) > maxBytes) {
-    // Baja rápido y después de a uno: una tabla de 500 filas no cuesta 500 serializaciones.
-    keep = keep > 32 ? Math.floor(keep / 2) : keep - 1;
-}
-return {
-  ...value,
-  rows: value.rows.slice(0, Math.max(0, keep)),
-  truncated: true,
-  bytes_truncated: true,
-  max_bytes: maxBytes,
-};
+
+  if (Array.isArray(value?.rows)) {
+    let keep = value.rows.length;
+    while (keep > 0 && size(marked({ ...value, rows: value.rows.slice(0, keep) })) > limit) {
+      // Baja rápido y después de a uno: una tabla de 500 filas no cuesta 500 serializaciones.
+      keep = keep > 32 ? Math.floor(keep / 2) : keep - 1;
+    }
+    let fitted = marked({ ...value, rows: value.rows.slice(0, keep) });
+    if (size(fitted) <= limit) return fitted;
+    const compact = { ...fitted };
+    if (typeof compact.selector === 'string') compact.selector = compact.selector.slice(0, 120);
+    if (Array.isArray(compact.columns)) compact.columns = compact.columns.slice(0, 40).map((column) => String(column).slice(0, 80));
+    if (Array.isArray(compact.fields)) compact.fields = compact.fields.slice(0, 30).map((field) => typeof field === 'string' ? field.slice(0, 80) : field);
+    if (Array.isArray(compact.warnings)) compact.warnings = compact.warnings.slice(0, 3).map((warning) => String(warning).slice(0, 160));
+    if (size(compact) <= limit) return compact;
+    if (Array.isArray(compact.columns)) compact.columns = [];
+    if (Array.isArray(compact.fields)) compact.fields = [];
+    compact.selector = '';
+    if (size(compact) <= limit) return compact;
+    const minimal = marked({
+      kind: typeof value.kind === 'string' ? value.kind.slice(0, 32) : 'result',
+      rows: [],
+      ...(Array.isArray(value.columns) ? { columns: [] } : {}),
+      ...(Array.isArray(value.fields) ? { fields: [] } : {}),
+      ...(Number.isFinite(value.total_rows) ? { total_rows: value.total_rows } : {}),
+    });
+    if (size(minimal) <= limit) return minimal;
+  } else if (value?.kind === 'discover' && Array.isArray(value.containers)) {
+    const compact = marked({
+      ...value,
+      containers: value.containers.slice(0, 10).map((item) => ({
+        ...item,
+        ...(typeof item?.selector === 'string' ? { selector: item.selector.slice(0, 120) } : {}),
+        ...(typeof item?.label === 'string' ? { label: item.label.slice(0, 120) } : {}),
+        ...(typeof item?.sample === 'string' ? { sample: item.sample.slice(0, 80) } : {}),
+      })),
+      ...(typeof value.note === 'string' ? { note: value.note.slice(0, 200) } : {}),
+    });
+    if (size(compact) <= limit) return compact;
+    const minimal = marked({ kind: 'discover', containers: [], ...(typeof value.note === 'string' ? { note: value.note.slice(0, 120) } : {}) });
+    if (size(minimal) <= limit) return minimal;
+  }
+  return value;
 }

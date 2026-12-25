@@ -160,7 +160,7 @@ export function discoverClaudeProject(projectRoot, { provider = 'claude-project'
   for (const file of isLocalDirectory(commandsDir, fs) ? listCommandFiles(commandsDir, fs) : []) {
     const name = commandName(file, commandsDir);
     if (!name) { warn(`claude-compat: ${file}: no da un nombre de comando válido`); continue; }
-    if (reserved.has(name)) { warn(`claude-compat: ${file}: /${name} ya es un comando de DSH, no se tapa`); continue; }
+    if (reserved.has(name)) { warn(`claude-compat: ${file}: /${name} ya es un comando de CLDESH, no se tapa`); continue; }
     if (seen.has(name)) { warn(`claude-compat: ${file}: /${name} ya está definido, no se tapa`); continue; }
     const raw = readText(file, fs);
     if (raw === undefined) continue;
@@ -239,7 +239,7 @@ export function loadClaudeSkill(found, { fs = nodeFs } = {}) {
         `Subagente «${found.locator.agent}» definido en .claude/agents/${path.basename(found.locator.path)} (proyecto hecho con Claude Code).`,
         'Para usarlo, delega con la herramienta `subagent` (o `subagent_explore` si la tarea solo lee). En `prompt` pon primero las instrucciones de abajo, tal cual, entre <agent_instructions> y </agent_instructions>, y después la tarea concreta.',
         ...(tools ? [`En Claude Code este agente solo usa estas herramientas: ${tools}. Díselo en el prompt («usa solo …»).`] : []),
-        ...(model && model !== 'inherit' ? [`En Claude Code corre con el modelo «${model}»; en DSH usa el subagente de siempre salvo que la persona pida ese modelo.`] : []),
+        ...(model && model !== 'inherit' ? [`En Claude Code corre con el modelo «${model}»; en CLDESH usa el subagente de siempre salvo que la persona pida ese modelo.`] : []),
         '',
         '<agent_instructions>',
         neutralizeAgentEnvelope(body),

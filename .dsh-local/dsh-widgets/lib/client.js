@@ -83,14 +83,14 @@ window.__ModuleLoader__.load({
 
     /** Valores por defecto del tema claro (los mismos tokens de dsh-cldesh-ui). */
     const THEME_FALLBACK = Object.freeze({
-      fg: "#141413", muted: "#5e5d59", border: "rgba(31,30,29,.15)", surface: "#ffffff", accent: "#d97757",
+      fg: "#171716", muted: "#565652", border: "rgba(24,24,22,.15)", surface: "#ffffff", accent: "#2F8A57",
       font: "ui-sans-serif, system-ui, sans-serif", dark: false,
-      subtle: "#f0eee6", hover: "rgba(31,30,29,.05)", danger: "#bf4d43", link: "#b54f2f",
+      subtle: "#EFEFEC", hover: "rgba(24,24,22,.05)", danger: "#bf4d43", link: "#1F6B42",
       mono: "ui-monospace, Consolas, monospace", onAccent: "#ffffff",
     });
 
-    // Un solo MutationObserver sobre `body` para todos los widgets: antes cada widget tenía el suyo y cualquier cambio de tema recargaba el iframe y perdía su estado.
-    // Ahora se compara la firma de los colores del widget y solo se avisa si cambió.
+    // Un solo MutationObserver sobre `body` para todos los widgets. Se avisa solo si cambia la firma de colores:
+    // recargar el iframe le haría perder su estado.
     const themeListeners = new Set();
     let themeObserver = null;
     let themeSignature = "";
@@ -99,11 +99,18 @@ window.__ModuleLoader__.load({
       themeListeners.add(listener);
       if (!themeObserver) {
         themeSignature = JSON.stringify(themeVars(document));
-        themeObserver = new MutationObserver(() => {
+        let themeTimer = null;
+        const flushTheme = () => {
+          themeTimer = null;
           const next = JSON.stringify(themeVars(document));
           if (next === themeSignature) return;
           themeSignature = next;
           for (const fn of [...themeListeners]) { try { fn(); } catch (_) { /* un widget roto no frena a los demás */ } }
+        };
+        themeObserver = new MutationObserver(() => {
+          if (themeTimer !== null) return;
+          if (typeof requestAnimationFrame === "function") themeTimer = requestAnimationFrame(flushTheme);
+          else themeTimer = setTimeout(flushTheme, 0);
         });
         themeObserver.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme", "class", "style"] });
       }
@@ -233,7 +240,9 @@ window.__ModuleLoader__.load({
         "window.__dshWidgetSize=()=>{const r=document.getElementById(\"__dsh_w_root\");const h=r?Math.ceil(r.getBoundingClientRect().height):Math.ceil(Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0));post({type:\"size\",height:h})};",
         "addEventListener(\"error\",(e)=>post({type:\"error\",message:String(e.message||\"error\").slice(0,300),line:Math.max(0,(e.lineno||0)-__DSH_W_CODE_LINE__)}));",
         "addEventListener(\"unhandledrejection\",(e)=>{const r=e.reason;post({type:\"error\",message:String(r&&r.message?r.message:r).slice(0,300),line:0})});",
-        "addEventListener(\"securitypolicyviolation\",(e)=>post({type:\"blocked\",uri:String(e.blockedURI||\"\").slice(0,200),directive:String(e.effectiveDirective||e.violatedDirective||\"\").slice(0,40)}));})()</script>",
+        "addEventListener(\"securitypolicyviolation\",(e)=>post({type:\"blocked\",uri:String(e.blockedURI||\"\").slice(0,200),directive:String(e.effectiveDirective||e.violatedDirective||\"\").slice(0,40)}));",
+        modal ? "addEventListener(\"keydown\",(e)=>{if(e.key===\"Escape\"){e.preventDefault();post({type:\"close\"})}});" : "",
+        "})()</script>",
         "</head><body>",
       ];
       // El contenido empieza en la línea en la que termina la cabecera: un error del iframe se informa con la
@@ -355,8 +364,9 @@ window.__ModuleLoader__.load({
       try {
         if (value.pane === "browser") {
           if (typeof window === "undefined" || typeof CustomEvent !== "function") return false;
-          window.dispatchEvent(new CustomEvent("dsh:open-browser", { detail: { sessionId, ...(value.url ? { url: value.url, newTab: true } : {}) } }));
-          return true;
+          const detail = { sessionId, presentation: "float", ...(value.url ? { url: value.url, newTab: true } : {}) };
+          window.dispatchEvent(new CustomEvent("dsh:open-browser", { detail }));
+          return detail.handled === true;
         }
         const sidebar = services.sidebar;
         if (!sidebar) return false;
@@ -398,7 +408,7 @@ window.__ModuleLoader__.load({
           model.state === "ok"
             ? h("button", { type: "button", "data-dsh-showpane-open": "", onClick: () => setFailed(!openPane(services, props.sessionId, model.value)) }, "Abrir")
             : null,
-          failed ? h("span", { "data-dsh-showpane-note": "", role: "status" }, "No se pudo abrir el panel acá: prueba con «Abrir» o desde la barra derecha.") : null);
+          failed ? h("span", { "data-dsh-showpane-note": "", role: "status" }, "No se pudo abrir el panel aquí: prueba con «Abrir» o desde la barra derecha.") : null);
       };
     }
 
@@ -653,6 +663,8 @@ window.__ModuleLoader__.load({
                 setHeight(next);
                 setPaint("ready");
               }
+            } else if (data.type === "close" && fromModal) {
+              closeExpanded();
             } else if (data.type === "blocked") {
               setBlocked(blockedNote(data));
             } else if (data.type === "prompt" && typeof data.text === "string") {
@@ -706,8 +718,8 @@ window.__ModuleLoader__.load({
         // El modal abre con el alto que el widget ya midió en el chat: sin salto al ampliar.
         const onExpand = () => { setModalHeight(Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, height))); setExpanded(true); };
         // El modal se anuncia `aria-modal` y tiene que comportarse como tal: al abrir, el foco entra al
-        // botón «Cerrar» (antes se quedaba en «Ampliar», detrás del velo, y cada Tab recorría el chat de
-        // atrás sin llegar nunca a los controles); al cerrar vuelve a «Ampliar».
+        // botón «Cerrar» (si quedara en «Ampliar», detrás del velo, cada Tab recorrería el chat de
+        // atrás sin llegar a los controles); al cerrar vuelve a «Ampliar».
         const modalCloseRef = React.useRef(null);
         React.useEffect(() => {
           if (!expanded) return;
@@ -837,9 +849,9 @@ window.__ModuleLoader__.load({
 /* Al terminar el turno el host pliega sus llamadas (hidden="until-found": content-visibility hidden) y
    el widget desaparecía: en CLDESH la visualización queda a la vista en su lugar del chat. */
 [data-turn-process-member][hidden]:has([data-dsh-widget="ok"]){display:block !important;content-visibility:visible !important}
-/* Aro de foco con 3:1 sobre el fondo claro (el terracota claro quedaba justo debajo); en oscuro, el claro. */
-body{--dsh-widget-ring:var(--cldesh-focus, #B54F2F)}
-body[data-ds-dark-theme]{--dsh-widget-ring:var(--cldesh-focus, #d97757)}
+/* Aro de foco con 3:1 sobre el fondo claro (el acento claro quedaba justo debajo); en oscuro, el claro. */
+body{--dsh-widget-ring:var(--cldesh-focus, #1F6B42)}
+body[data-ds-dark-theme]{--dsh-widget-ring:var(--cldesh-focus, #62BE8A)}
 [data-dsh-widget]{margin:10px 0;max-width:100%;min-width:0;font-size:13px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-layer-1);padding:0;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:opacity 150ms cubic-bezier(0.2, 0, 0, 1)}
 /* Cuando el widget está ok, la fila de encabezado del tool-call del host queda redundante: se oculta.
    En running o error el widget no es ok y la fila del host sigue visible. */
@@ -855,32 +867,24 @@ body[data-ds-dark-theme]{--dsh-widget-ring:var(--cldesh-focus, #d97757)}
 [data-dsh-widget-head]{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb, var(--dsw-alias-bg-layer-2, transparent) 55%, transparent)}
 [data-dsh-widget-dot]{width:7px;height:7px;border-radius:50%;corner-shape:round;flex:0 0 auto;background:var(--dsw-alias-state-success-primary, #5aa469)}
 [data-dsh-widget-dot="ok"]{display:none}
-[data-dsh-widget-dot="running"]{background:var(--cldesh-accent, #d97757)}
+[data-dsh-widget-dot="running"]{background:var(--cldesh-accent, #2F8A57)}
 [data-dsh-widget-dot="error"]{background:var(--cldesh-error, #bf4d43)}
-/* misma animación de marca que dsh-cldesh-ui: si cambia una, cambian todas */
-@keyframes cldesh-ui-mark{
-  0%{opacity:.55;transform:rotate(0) scale(.94)}
-  50%{opacity:1;transform:rotate(180deg) scale(1)}
-  100%{opacity:.55;transform:rotate(360deg) scale(.94)}
-}
+/* La marca y su animación las publica dsh-cldesh-ui (lib/logo.js); sin él queda un punto. */
 .cldesh-ui-spinner{
   display:inline-flex;flex:none;align-items:center;justify-content:center;
-  width:1em;height:1em;font-size:var(--cldesh-spinner-size,13px);line-height:1;
-  color:var(--cldesh-accent-text,#B54F2F);font-style:normal;
+  width:1em;height:1em;font-size:var(--cldesh-spinner-size,15px);line-height:1;
+  color:var(--cldesh-accent-text,#1F6B42);font-style:normal;
 }
 .cldesh-ui-spinner::before{
-  content:"✻";display:block;line-height:1;transform-origin:50% 50%;
-  animation:cldesh-ui-mark 2.4s linear infinite;
+  content:"";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards;
 }
 @media (prefers-reduced-motion:reduce){
-  .cldesh-ui-spinner::before{animation:none;opacity:1;transform:none}
+  .cldesh-ui-spinner::before{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}
 }
 /* 12 px: la marca encabeza un widget o una visualización, junto a texto de 12,5 px. */
 [data-dsh-spinner]{--cldesh-spinner-size:12px}
 [data-dsh-widget-title]{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary);font-size:12.5px;font-weight:600}
 [data-dsh-widget-actions]{display:inline-flex;flex:0 0 auto;gap:4px;align-items:center}
-[data-dsh-widget-code-toggle],[data-dsh-widget-action]{border-color:transparent;background:transparent;color:var(--dsw-alias-label-tertiary)}
-[data-dsh-widget-code-toggle]:hover,[data-dsh-widget-action]:hover{background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.08));color:var(--dsw-alias-label-primary)}
 [data-dsh-widget-code-toggle],[data-dsh-widget-action],[data-dsh-viewer-bar] button,[data-dsh-viewer-bar] a,[data-dsh-viewer-retry]{all:unset;box-sizing:border-box;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:1px 8px;border-radius:6px;border:1px solid var(--dsw-alias-border-l2);font-size:11.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap;transition:transform 100ms cubic-bezier(0.2, 0, 0, 1)}
 [data-dsh-widget-code-toggle]:hover,[data-dsh-widget-action]:hover,[data-dsh-viewer-bar] button:hover:not(:disabled),[data-dsh-viewer-bar] a:hover,[data-dsh-viewer-retry]:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.08))}
 [data-dsh-widget-code-toggle]:active:not(:disabled),[data-dsh-widget-action]:active:not(:disabled),[data-dsh-viewer-bar] button:active:not(:disabled),[data-dsh-showpane-open]:active,[data-dsh-image-retry]:active{transform:scale(.97)}
@@ -898,12 +902,12 @@ body[data-ds-dark-theme]{--dsh-widget-ring:var(--cldesh-focus, #d97757)}
 [data-dsh-widget-note]{margin-top:4px;font-size:12px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 @media (pointer:coarse){[data-dsh-widget-code-toggle],[data-dsh-widget-action],[data-dsh-showpane-open],[data-dsh-image-retry],[data-dsh-viewer-bar] button,[data-dsh-viewer-bar] a,[data-dsh-viewer-bar] input,[data-dsh-viewer-bar] select,[data-dsh-viewer-retry]{min-height:44px;min-width:44px}}
 @media (max-width:760px){[data-dsh-widget-code-toggle],[data-dsh-widget-action],[data-dsh-showpane-open],[data-dsh-image-retry],[data-dsh-viewer-bar] button,[data-dsh-viewer-bar] a,[data-dsh-viewer-bar] input,[data-dsh-viewer-bar] select,[data-dsh-viewer-retry],[data-dsh-pdf-hit]{min-height:44px;min-width:44px}}
-[data-dsh-viewer-bar] button[aria-pressed="true"]{border-color:var(--cldesh-accent, #d97757);color:var(--cldesh-accent-text, #B54F2F);background:var(--dsw-alias-interactive-bg-hover-accent, rgba(217,119,87,.12));font-weight:600}
+[data-dsh-viewer-bar] button[aria-pressed="true"]{border-color:var(--cldesh-accent, #2F8A57);color:var(--cldesh-accent-text, #1F6B42);background:var(--dsw-alias-interactive-bg-hover-accent, rgb(var(--cldesh-accent-rgb,47 138 87)/.12));font-weight:600}
 [data-dsh-pdf-hit]:hover{background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.18))}
-[data-dsh-pdf-hit][aria-current="true"]{background:var(--cldesh-accent-solid, #B54F2F);color:#fff;font-weight:600}
+[data-dsh-pdf-hit][aria-current="true"]{background:var(--cldesh-accent-solid, #1F6B42);color:#fff;font-weight:600}
 [data-dsh-viewer-loading]{display:inline-flex;align-items:center;gap:8px}
-[data-dsh-viewer-loading]::before{content:"✻";display:inline-block;color:var(--cldesh-accent-text,#B54F2F);animation:cldesh-ui-mark 2.4s linear infinite}
-@media (prefers-reduced-motion:reduce){[data-dsh-viewer-loading]::before{animation:none;opacity:1;transform:none}}
+[data-dsh-viewer-loading]::before{content:"";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards;flex:none;color:var(--cldesh-accent-text,#1F6B42)}
+@media (prefers-reduced-motion:reduce){[data-dsh-viewer-loading]::before{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}
 @media (max-width:520px){[data-dsh-widget-head]{flex-wrap:wrap}[data-dsh-widget-title]{flex-basis:calc(100% - 20px)}[data-dsh-widget-actions]{margin-left:15px}}
 [data-dsh-viewer]{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;color:var(--dsw-alias-label-primary);font-size:12.5px}
 [data-dsh-viewer-bar]{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--dsw-alias-border-l2);min-width:0}
@@ -919,7 +923,7 @@ body[data-ds-dark-theme]{--dsh-widget-ring:var(--cldesh-focus, #d97757)}
 [data-dsh-viewer-state] p{margin:0;max-width:420px}
 [data-dsh-pdf-frame]{flex:1 1 auto;width:100%;min-height:320px;border:0;background:var(--dsw-alias-bg-document-preview, #ebeef2)}
 [data-dsh-pdf-hits]{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary)}
-[data-dsh-pdf-hit]{all:unset;cursor:pointer;padding:1px 8px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover-accent, rgba(217,119,87,.14));color:var(--dsw-alias-label-primary);font-size:11.5px}
+[data-dsh-pdf-hit]{all:unset;cursor:pointer;padding:1px 8px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover-accent, rgb(var(--cldesh-accent-rgb,47 138 87)/.14));color:var(--dsw-alias-label-primary);font-size:11.5px}
 @media (pointer:coarse){[data-dsh-pdf-hit]{min-height:44px;display:inline-flex;align-items:center}}
 [data-dsh-image-stage]{flex:1 1 auto;min-height:0;overflow:auto;padding:16px;display:flex;align-items:center;justify-content:center}
 [data-dsh-image-stage][data-zoom=real]{align-items:flex-start;justify-content:flex-start}

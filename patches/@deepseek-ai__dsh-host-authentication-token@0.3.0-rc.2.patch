@@ -1,0 +1,53 @@
+diff --git a/lib/index.js b/lib/index.js
+index 9c5b5b2..2fcdd94 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -300,12 +300,20 @@ var BrowserAuth = class BrowserAuth {
+ 		}
+ 		if (browser?.state === "allowed") {
+ 			if (!tokens.length) return true;
+-			res.writeHead(303, {
++			// Un salto de documento tiene que fijar el origen ANTES de que el navegador mande la cookie Strict.
++			// Los llamadores API/no-documento conservan el 303 original.
++			const documentNavigation = header(req.headers, "sec-fetch-mode") === "navigate" && header(req.headers, "sec-fetch-dest") === "document";
++			const nonce = documentNavigation ? randomBytes(18).toString("base64") : void 0;
++			res.writeHead(documentNavigation ? 200 : 303, {
+ 				"cache-control": "no-store",
+-				"location": "./",
++				...(documentNavigation ? {
++					"content-type": "text/html; charset=utf-8",
++					"content-security-policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
++					"x-content-type-options": "nosniff"
++				} : { "location": "./" }),
+ 				"referrer-policy": "no-referrer"
+ 			});
+-			res.end();
++			res.end(documentNavigation ? '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Abriendo CLDESH</title><p>Abriendo CLDESH…</p><script nonce="' + nonce + '">location.replace("./");</script><noscript><p><a href="./">Continuar a CLDESH</a></p></noscript></html>' : void 0);
+ 			return false;
+ 		}
+ 		this.writeUnauthorized(req, res);
+@@ -328,14 +336,21 @@ var BrowserAuth = class BrowserAuth {
+ 			const name = cookieName(authority);
+ 			const minted = sessionCookie(name, value, payload.expiresAt, Math.floor(this.maxAgeMilliseconds / 1e3), secure);
+ 			const superseded = supersededCookieNames(header(req.headers, "cookie"), name).map((other) => sessionCookie(other, "", 0, 0, secure));
+-			res.writeHead(303, {
++			// Igual que authorizeIndex: el 200+script deja la siguiente navegación same-site con la cookie Strict.
++			const documentNavigation = header(req.headers, "sec-fetch-mode") === "navigate" && header(req.headers, "sec-fetch-dest") === "document";
++			const nonce = documentNavigation ? randomBytes(18).toString("base64") : void 0;
++			res.writeHead(documentNavigation ? 200 : 303, {
+ 				"accept-ch": BROWSER_DEVICE_HINTS,
+ 				"cache-control": "no-store",
+-				"location": "./",
++				...(documentNavigation ? {
++					"content-type": "text/html; charset=utf-8",
++					"content-security-policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
++					"x-content-type-options": "nosniff"
++				} : { "location": "./" }),
+ 				"referrer-policy": "no-referrer",
+ 				"set-cookie": superseded.length === 0 ? minted : [minted, ...superseded]
+ 			});
+-			res.end();
++			res.end(documentNavigation ? '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Abriendo CLDESH</title><p>Abriendo CLDESH…</p><script nonce="' + nonce + '">location.replace("./");</script><noscript><p><a href="./">Continuar a CLDESH</a></p></noscript></html>' : void 0);
+ 			return false;
+ 		};
+ 		const ledger = this.ledger;

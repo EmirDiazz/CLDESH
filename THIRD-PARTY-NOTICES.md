@@ -8,7 +8,7 @@ licencia de cada componente prevalece.
 
 ## Host y paquetes base
 
-- **DeepSeek (`@deepseek-ai/dsh` 0.2.1-rc.5 y familia `@deepseek-ai/*`)**
+- **DeepSeek (`@deepseek-ai/dsh` 0.3.0-rc.2 y familia `@deepseek-ai/*`)**
   (fijados en `package.json`): MIT, Copyright (c) 2026 DeepSeek.
   El aviso MIT completo viaja en `node_modules/@deepseek-ai/dsh/LICENSE` tras
   `pnpm install`. Los parches de `patches/` modifican paquetes MIT; se
@@ -19,10 +19,10 @@ licencia de cada componente prevalece.
 
 ## Dependencias directas de la comunidad
 
-- **Tencent (`@wxg-prc-cpg/browser-skill-dsh-plugin` 0.4.1)** (BrowserSkill,
-  usado por `dsh-browser`): MIT, Copyright (c) 2026 Tencent.
-- **`dsh-better-sidebar` 0.28.2** (dsh-external): MIT; incluye un parche local.
-- **`dsh-codex-subscription` 3.2.5** (WSL043): MIT. Plugin comunitario de
+- **Tencent (`@wxg-prc-cpg/browser-skill-dsh-plugin` 0.7.0)** (BrowserSkill,
+  usado por `dsh-browser`): MIT, Copyright (c) 2026 Tencent. `dsh-browser` incluye además una copia sin cambios del plugin 0.4.1 (mismo upstream, MIT) en `.dsh-local/dsh-browser/lib/upstream-browserskill-041/`, con su `LICENSE` y `NOTICE.md`, porque la 0.7.0 ya no registra las herramientas `bsk_*`.
+- **`dsh-better-sidebar` 0.35.1** (dsh-external): MIT; incluye un parche local.
+- **`dsh-codex-subscription` 3.3.2** (WSL043): MIT. Plugin comunitario de
   terceros; no está respaldado por OpenAI. Ver «Riesgos por proveedor» en el README.
 - **`dsh-thinking-levels`** (drscrewdriver): MIT.
 - **`dshmarket`** (fkysly): MIT.

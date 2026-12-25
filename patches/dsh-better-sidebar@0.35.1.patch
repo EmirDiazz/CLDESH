@@ -1,0 +1,84 @@
+diff --git a/lib/client.js b/lib/client.js
+index 2573009..9b5783e 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -7490,7 +7490,7 @@ window.__ModuleLoader__.load({
+ 		}
+ 		/** Translate a copy key; `{name}` placeholders interpolate from `params`. */
+ 		function t(key, params) {
+-			let text = dictFor(activeLocale())[key] ?? en[key] ?? key;
++			let text = globalThis.__dshSidebarLocaleOverride__?.(key) ?? dictFor(activeLocale())[key] ?? en[key] ?? key;
+ 			if (params !== void 0) for (const [name, value] of Object.entries(params)) text = text.replaceAll(`{${name}}`, String(value));
+ 			return text;
+ 		}
+@@ -28062,14 +28062,14 @@ window.__ModuleLoader__.load({
+ 			* tree reads as a fan of diagonals over the cards between the rows.
+ 			*/
+ 			const edgePath = (from, to) => {
+-				const x1 = from.x + from.w / 2;
+-				const y1 = from.y + from.h;
+-				const x2 = to.x + to.w / 2;
+-				const y2 = to.y;
+-				const span = Math.max(0, y2 - y1);
+-				const stub = Math.min(EDGE_STUB, span / 3);
+-				const dy = Math.max(16, (y2 - y1 - stub * 2) / 2);
+-				return `M ${x1} ${y1} L ${x1} ${y1 + stub} C ${x1} ${y1 + stub + dy} ${x2} ${y2 - stub - dy} ${x2} ${y2 - stub} L ${x2} ${y2}`;
++				const x1 = from.x + from.w / 2, y1 = from.y + from.h, x2 = to.x + to.w / 2, y2 = to.y, span = Math.max(0, y2 - y1), stub = Math.min(EDGE_STUB, span / 3);
++				if (span <= 64) {
++					if (Math.abs(x2 - x1) < 2) return `M ${x1} ${y1} L ${x2} ${y2}`;
++					const by = y1 + Math.round(span / 2), r = Math.min(8, Math.abs(x2 - x1) / 2, span / 4), sx = x2 > x1 ? 1 : -1;
++					return `M ${x1} ${y1} L ${x1} ${by - r} Q ${x1} ${by} ${x1 + sx * r} ${by} L ${x2 - sx * r} ${by} Q ${x2} ${by} ${x2} ${by + r} L ${x2} ${y2}`;
++				}
++				const by = y1 + 18, ey = y2 - stub, gx = x2 < x1 ? to.x + to.w + 14 : to.x - 14, r = Math.min(6, Math.abs(gx - x1) / 2), s1 = gx >= x1 ? 1 : -1, s2 = x2 >= gx ? 1 : -1;
++				return `M ${x1} ${y1} L ${x1} ${by - r} Q ${x1} ${by} ${x1 + s1 * r} ${by} L ${gx - s1 * r} ${by} Q ${gx} ${by} ${gx} ${by + r} L ${gx} ${ey - 6} Q ${gx} ${ey} ${gx + s2 * 6} ${ey} L ${x2 - s2 * 6} ${ey} Q ${x2} ${ey} ${x2} ${ey + 6} L ${x2} ${y2}`;
+ 			};
+ 			return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+ 				className: graph_canvas_module_css_default.graphView,
+@@ -56589,7 +56589,7 @@ window.__ModuleLoader__.load({
+ 							patterns: ["dsh-resource://file/**"],
+ 							canOpen: (address) => {
+ 								const file = parseFileAddress(address);
+-								return file !== void 0 && !hostOwnedPath(file.path);
++								return file !== void 0 && (!hostOwnedPath(file.path) || service.matchFileViewer(file.path) !== void 0);
+ 							}
+ 						} : {},
+ 						priority: "extension",
+diff --git a/lib/client-editor.js b/lib/client-editor.js
+index d08ec56..8d9a397 100644
+--- a/lib/client-editor.js
++++ b/lib/client-editor.js
+@@ -23460,7 +23460,7 @@ globalThis.__dshChunks__["editor"] = (require) => {
+ 	}
+ 	/** Translate a copy key; `{name}` placeholders interpolate from `params`. */
+ 	function t(key, params) {
+-		let text = dictFor(activeLocale())[key] ?? en[key] ?? key;
++		let text = globalThis.__dshSidebarLocaleOverride__?.(key) ?? dictFor(activeLocale())[key] ?? en[key] ?? key;
+ 		if (params !== void 0) for (const [name, value] of Object.entries(params)) text = text.replaceAll(`{${name}}`, String(value));
+ 		return text;
+ 	}
+diff --git a/lib/client-mermaid.js b/lib/client-mermaid.js
+index 8a14b2b..ec0e627 100644
+--- a/lib/client-mermaid.js
++++ b/lib/client-mermaid.js
+@@ -2678,7 +2678,7 @@ globalThis.__dshChunks__["mermaid"] = (require) => {
+ 	}
+ 	/** Translate a copy key; `{name}` placeholders interpolate from `params`. */
+ 	function t(key, params) {
+-		let text = dictFor(activeLocale())[key] ?? en[key] ?? key;
++		let text = globalThis.__dshSidebarLocaleOverride__?.(key) ?? dictFor(activeLocale())[key] ?? en[key] ?? key;
+ 		if (params !== void 0) for (const [name, value] of Object.entries(params)) text = text.replaceAll(`{${name}}`, String(value));
+ 		return text;
+ 	}
+diff --git a/lib/client-terminal.js b/lib/client-terminal.js
+index ea1d21b..f77ed54 100644
+--- a/lib/client-terminal.js
++++ b/lib/client-terminal.js
+@@ -15617,7 +15617,7 @@ globalThis.__dshChunks__["terminal"] = (require) => {
+ 	}
+ 	/** Translate a copy key; `{name}` placeholders interpolate from `params`. */
+ 	function t(key, params) {
+-		let text = dictFor(activeLocale())[key] ?? en[key] ?? key;
++		let text = globalThis.__dshSidebarLocaleOverride__?.(key) ?? dictFor(activeLocale())[key] ?? en[key] ?? key;
+ 		if (params !== void 0) for (const [name, value] of Object.entries(params)) text = text.replaceAll(`{${name}}`, String(value));
+ 		return text;
+ 	}

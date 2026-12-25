@@ -38,8 +38,7 @@ function formatSnippet(flat, match, radius) {
   return `${start > 0 ? '…' : ''}${flat.slice(start, end)}${end < flat.length ? '…' : ''}`;
 }
 
-/** Chats que se leen a la vez: cada uno carga su registro del disco (en vivo, dos búsquedas secuenciales
- *  sobre 40 chats tardaron 32 s). */
+/** Chats que se leen a la vez: cada uno carga su registro del disco y en serie tarda demasiado. */
 export const SCAN_CONCURRENCY = 4;
 
 /** Solo el texto escrito: en `assistant/message` el host también indexa las llamadas a herramientas
@@ -69,7 +68,7 @@ export function createSessionSearch(deps) {
     if (query.length < 2) throw new Error('query: escribe al menos 2 caracteres para buscar.');
     const sq = deps.sessionQuery;
     if (!sq || typeof sq.filterSessions !== 'function' || typeof sq.filterEvents !== 'function') {
-      throw new Error('La búsqueda de chats no está disponible en este DSH (falta el servicio sessionQuery).');
+      throw new Error('La búsqueda de chats no está disponible en este CLDESH (falta el servicio sessionQuery).');
     }
     const signal = exec?.signal;
     const agent = exec?.agent;

@@ -182,7 +182,7 @@ export function readUserBrowserTabs(options = {}) {
       if (!candidates.length) continue;
       sources.add(source);
       // El archivo más nuevo puede estar bloqueado por el navegador en marcha (EBUSY en Windows: Comet
-      // lo tiene abierto). Antes se leía solo ese y el error se tragaba: el perfil quedaba con cero
+      // lo tiene abierto). Leer solo ese y tragar el error dejaría el perfil con cero
       // pestañas en silencio. Si la lectura falla se prueba el siguiente más nuevo; un archivo que sí
       // se lee y decodifica cero pestañas manda (es el estado actual, no un error) y no se resucita nada.
       const readFile = options.readFileSync ?? fs.readFileSync;
@@ -264,8 +264,8 @@ export function pngDimensions(buf) {
 
 /**
  * A qué puede navegar el navegador interno por pedido (agente o panel): solo http/https y la página en
- * blanco. `file:` dejaba leer cualquier archivo local con observe, por fuera de las reglas de lectura del
- * perfil, `chrome:`/`view-source:` mostraban datos internos y `data:`/`javascript:` corrían HTML o
+ * blanco. `file:` dejaría leer cualquier archivo local con observe (por fuera de las reglas de lectura del
+ * perfil), `chrome:`/`view-source:` muestran datos internos y `data:`/`javascript:` corren HTML o
  * código propio en una pestaña. Las páginas web ya no pueden navegar a esos esquemas por su cuenta
  * (Chrome lo impide), así que alcanza con cuidar los pedidos.
  */
@@ -278,7 +278,7 @@ export function navigationBlock(url) {
   }
   if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return null;
   // El rechazo dice qué hacer en su lugar: para un archivo local, el visor de la barra lateral
-  // (`sidebar_open`) o servirlo con un servidor local (carencia del 06/11/2026: «pediste «file:»»).
+  // (`sidebar_open`) o servirlo con un servidor local.
   return `el navegador interno solo abre direcciones http o https (pediste «${parsed.protocol}»): no lee archivos locales ni páginas internas del navegador. `
     + 'Para ver un archivo local, ábrelo con el visor de la barra lateral (sidebar_open) o sírvelo con un servidor local (por ejemplo pwsh: python -m http.server) y navega a http://127.0.0.1:<puerto>/<archivo>';
 }
@@ -762,7 +762,7 @@ export function parseMs(value, fallback) {
   return Number.isFinite(n) ? Math.round(n) : fallback;
 }
 
-/** «ctrl,shift» (como los manda el plugin) → máscara de CDP. Antes `--modifiers` se ignoraba. */
+/** «ctrl,shift» (como los manda el plugin) → máscara de CDP. */
 export function flagModifiers(value) {
   const names = String(value ?? '').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
   return modifierMask(names.map((name) => name.charAt(0).toUpperCase() + name.slice(1)));
@@ -822,8 +822,8 @@ export function keyDefinition(spec) {
 
 /**
  * Perfil del navegador interno. Con un `DSH_HOME` propio (instancias de prueba, homes temporales) va adentro:
- * antes iba siempre a `~/.dsh/…` y una instancia de prueba compartía el perfil (y los inicios de sesión) de la
- * instancia real; dos Chrome con el mismo --user-data-dir se pisan. Sin `DSH_HOME`, el lugar de siempre.
+ * si no, una instancia de prueba compartiría el perfil (y los inicios de sesión) de la instancia real;
+ * dos Chrome con el mismo --user-data-dir se pisan. Sin `DSH_HOME`, el lugar de siempre.
  */
 export function defaultProfileDir(env = process.env, home = os.homedir()) {
   const own = typeof env?.DSH_HOME === 'string' && env.DSH_HOME.trim() !== '' ? env.DSH_HOME : null;

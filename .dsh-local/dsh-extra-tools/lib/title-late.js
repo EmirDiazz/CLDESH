@@ -46,10 +46,10 @@ const NOT_THE_TASK = new Set([
 ]);
 
 export const LATE_SYSTEM_PROMPT = [
-  'Escribí el título de una sesión de un asistente de programación a partir del pedido que recibió.',
-  'Devolvé solo el título en una línea, en texto plano, sin comillas, sin prefijo, sin explicación, sin Markdown y sin código.',
-  'Resumí la tarea en 3 a 6 palabras; no copies el comienzo del pedido ni nombres de herramientas.',
-  'Usá el idioma del pedido: si el pedido está en inglés, el título va en inglés.',
+  'Escribe el título de una sesión de un asistente de programación a partir del pedido que recibió.',
+  'Devuelve solo el título en una línea, en texto plano, sin comillas, sin prefijo, sin explicación, sin Markdown y sin código.',
+  'Resume la tarea en 3 a 6 palabras; no copies el comienzo del pedido ni nombres de herramientas.',
+  'Usa el idioma del pedido: si el pedido está en inglés, el título va en inglés.',
 ].join('\n');
 
 /** Texto de los bloques de un `user/message`; `''` cuando no hay texto (solo adjuntos). */

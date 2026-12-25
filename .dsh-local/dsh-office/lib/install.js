@@ -25,15 +25,36 @@ export function loadInstall({ root = process.env.DSH_CRAFT_ROOT || DEFAULT_CRAFT
   } catch (error) {
     return { root, apps: {}, error: error.code === 'ENOENT' ? `${file} does not exist: run scripts/install-craft.ps1` : `${file}: ${error.message}` };
   }
+  const recordedRoot = typeof doc?.root === 'string' ? doc.root : undefined;
+  /** Prefiere la copia que viaja con el perfil y solo usa la ruta grabada si esa copia no está. */
+  const resolve = (value) => {
+    if (typeof value !== 'string' || value === '') return undefined;
+    if (recordedRoot !== undefined) {
+      const relative = path.relative(recordedRoot, value);
+      if (relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative)) {
+        const local = path.join(root, relative);
+        if (fs.existsSync(local)) return local;
+      }
+    }
+    if (fs.existsSync(value)) return value;
+    if (!path.isAbsolute(value)) {
+      const local = path.join(root, value);
+      if (fs.existsSync(local)) return local;
+    }
+    return undefined;
+  };
   /** @type {Record<string, CraftApp>} */
   const apps = {};
   for (const [id, entry] of Object.entries(doc?.apps ?? {})) {
-    if (typeof entry?.cli !== 'string' || !fs.existsSync(entry.cli)) continue;
+    const cli = resolve(entry?.cli);
+    if (cli === undefined) continue;
+    const app = resolve(entry?.app);
+    const web = resolve(entry?.web);
     apps[id] = {
       version: String(entry.version ?? ''),
-      cli: entry.cli,
-      ...(typeof entry.app === 'string' && fs.existsSync(entry.app) ? { app: entry.app } : {}),
-      ...(typeof entry.web === 'string' && fs.existsSync(path.join(entry.web, 'index.html')) ? { web: entry.web } : {}),
+      cli,
+      ...(app !== undefined ? { app } : {}),
+      ...(web !== undefined && fs.existsSync(path.join(web, 'index.html')) ? { web } : {}),
     };
   }
   return { root, apps };

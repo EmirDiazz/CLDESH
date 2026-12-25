@@ -25,6 +25,7 @@ export const ERROR_ACTIONS = Object.freeze({
   'not-own-delegation': 'Solo puedes cancelar tus propias delegaciones; para otra sesión usa dsh_cancel con autorización.',
   'turn-superseded': 'Otro mensaje ya tomó el turno; consulta la sesión con dsh_session_read antes de decidir.',
   'session-required': 'Indica session_id (lo devolvió dsh_delegate) o usa la misma conexión que delegó.',
+  'foreign-session': 'Pasa cwd con la carpeta de ese chat, o elige uno de este proyecto con dsh_project_sessions; no se envió ni se ejecutó nada.',
   'invalid-argument': 'Revisa los parámetros de la herramienta en tools/list y vuelve a llamarla; no se ejecutó nada.',
   'account-not-found': 'Consulta dsh_codex_accounts con action "status" para ver los id válidos; no se cambió la cuenta.',
   'active-sessions': 'Espera a que cierren las sesiones activas o repite con allow_while_running:true solo si la persona autorizó cambiar la cuenta global en curso.',

@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { profileRoot, runtimePackage, yaml } from './dsh-runtime.mjs';
 
 const cliArgs = process.argv.slice(2);
@@ -76,6 +77,17 @@ source = source.replace(skillRow, yaml.dump([{
   id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem',
   config: { customSkillDirs: [path.join(profileRoot, '.dsh-local', 'skills')] },
 }], { lineWidth: -1 }).trimEnd());
+
+// 0.3.x: el envoltorio local reemplaza al control nativo de subagentes (`list-agents` ya no es un
+// subpath) y la selección de modelo usa `modelSelection` + `modelDiscovery`.
+const subagentControl = /    - id: tool-subagent-control\n      name: '@deepseek-ai\/dsh-tool-subagent-control'\n/;
+if (!subagentControl.test(source)) throw new Error('The installed standard preset changed: tool-subagent-control row not found.');
+source = source.replace(subagentControl, '    - id: tool-subagent-control\n      name: dsh-subagent-routing/subagent-control\n');
+const listAgentsRow = /    - id: tool-subagent-list-agents\n      name: '@deepseek-ai\/dsh-tool-subagent-control\/list-agents'\n\n/;
+if (!listAgentsRow.test(source)) throw new Error('The installed standard preset changed: tool-subagent-list-agents row not found.');
+source = source.replace(listAgentsRow, '');
+if (!source.includes('        modelSelectionSettings: true')) throw new Error('The installed standard preset changed: modelSelectionSettings row not found.');
+source = source.replaceAll('        modelSelectionSettings: true', '        modelSelection: true\n        modelDiscovery: true');
 
 // Shell persistente: el preset estándar trae tool-pwsh de un solo disparo con gate de plataforma y el
 // grupo persistent-shell vivía SOLO en el preset vivo, así que cada reconstrucción perdía la PTY. Se
@@ -182,6 +194,12 @@ const extraRows = [...gemini.filter(row => !overrideIds.has(row.id)), {
   id: 'tool-subagent-opencode', name: 'dsh-extra-tools/subagent',
   config: { summary: 'Delegate to OpenCode over ACP (official CLI with its own login and model, including its free-tier models).', provider: 'opencode', toolName: 'acp_opencode', backgroundMode: 'one-shot', maxDepth: 'provider-managed' },
 }, {
+  id: 'tool-subagent-kiro', name: 'dsh-extra-tools/subagent',
+  config: { summary: 'Delegate to Kiro over ACP (official CLI with its own login — `kiro-cli login` or KIRO_API_KEY on paid plans — and its plan\'s models; no public HTTP model API exists).', provider: 'kiro', toolName: 'acp_kiro', backgroundMode: 'one-shot', maxDepth: 'provider-managed' },
+}, {
+  id: 'tool-subagent-devin', name: 'dsh-extra-tools/subagent',
+  config: { summary: 'Delegate to Devin over ACP (`devin acp`; official CLI with its own login — `devin auth login` or WINDSURF_API_KEY — and its configured model).', provider: 'devin', toolName: 'acp_devin', backgroundMode: 'one-shot', maxDepth: 'provider-managed' },
+}, {
   id: 'tool-subagent-opencode-free', name: 'dsh-extra-tools/subagent',
   config: { summary: 'Delegate to OpenCode pinned to a free model (`opencode/big-pickle`) through the ACP relay.', provider: 'opencode-free', toolName: 'acp_opencode_free', backgroundMode: 'one-shot', maxDepth: 'provider-managed' },
 }, {
@@ -216,7 +234,7 @@ const existingManaged = managedBlockBounds(patch);
 const rows = [{ id: 'llm-pi-ai', disabled: true }, { insert: [{
   id: 'llm-pi-ai-local',
   // El adaptador del host envuelto (ids de llamada únicos); importa la pi-ai parcheada del perfil.
-  name: path.join(profileRoot, '.dsh-local', 'dsh-api-agents', 'lib', 'pi-adapter-ids.mjs'),
+  name: pathToFileURL(path.join(profileRoot, '.dsh-local', 'dsh-api-agents', 'lib', 'pi-adapter-ids.mjs')).href,
   config: { providers: { google: {
     displayName: 'Google Gemini (configuración manual)', apiKeyEnv: 'GEMINI_API_KEY',
     // Omit api: the installed Google catalog owns its native protocol and

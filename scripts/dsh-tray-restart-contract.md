@@ -44,10 +44,11 @@ antes de tomar `Local\DSHWebLauncher-8f473d9a`, así que la bandeja no se apoya 
 
 ## Qué cierra la bandeja
 
-Acción `Cerrar DSH y salir…`:
+Acción `Cerrar CLDESH…` (y `Reiniciar…`, que sigue los mismos pasos y, solo si el cierre salió bien, vuelve a
+correr `launch-dsh.ps1` en el modo en que estaba):
 
 1. Resuelve el objetivo **sin adivinar**:
-   - puerto real = el registrado por el lanzador en `%LOCALAPPDATA%\dsh-web\dsh.log` (o `.err.log`),
+   - puerto real = el registrado por el lanzador en `%LOCALAPPDATA%\dsh-web-next\dsh.log` (o `.err.log`),
      última línea `http://127.0.0.1:<puerto>/?token=…`;
    - candidatos = procesos `node.exe` cuyo argv contiene `@deepseek-ai\dsh\lib\bin.js`
      **y** `--profile` con valor exacto igual al nombre de la carpeta del perfil (`web-next` hoy, `web` tras promover; `Split-Path -Leaf` de la carpeta que contiene a `scripts`);
@@ -67,12 +68,26 @@ Acción `Cerrar DSH y salir…`:
 6. Verifica el resultado: proceso raíz terminado, sin hijos restantes y el puerto registrado libre.
    Si no, informa los pids restantes en vez de reintentar a lo bruto.
 
-Acción `Salir solo del icono (DSH sigue abierto)`: termina únicamente el proceso de la bandeja.
+Acción `Quitar solo este ícono`: termina únicamente el proceso de la bandeja.
 No toca ningún proceso de DSH.
+
+## Qué más hace el menú
+
+- El encabezado dice el estado en una frase («Abierto hace 2 h»); el puerto, el pid y el diagnóstico van en la
+  confirmación de cierre y en `tray.log`. Con CLDESH cerrado no se ofrecen `Reiniciar…` ni `Cerrar CLDESH…`.
+- `Iniciar con Windows` crea o borra `CLDESH.lnk` en la carpeta Inicio de la persona. Abre la bandeja con
+  `-Background`: corre el lanzador con `-NoWindow` y no muestra la ventana. Si ahí hay un `CLDESH.lnk` que no abre
+  esta bandeja, no lo toca.
+- El estado se resuelve entero (procesos y puertos) una vez; mientras viva ese pid con la misma hora de inicio,
+  cada vuelta solo comprueba eso. El cierre nunca usa ese dato: vuelve a resolver y a validar el objetivo.
+- El ícono es el de `<DSH_HOME>\aspecto\icono.ico` (Ajustes → Aspecto) o, sin elección, `assets\dsh.ico`.
+
+- Mientras vive, le pone a la ventana de CLDESH (Chrome o Edge en modo aplicación) su ícono en 256 px
+  (`dsh-window-icon.ps1`). Al salir, la ventana recupera el de Chrome. No cierra ni mueve ninguna ventana.
 
 ## Registro del lanzador
 
-El puerto del objetivo sale de `%LOCALAPPDATA%\dsh-web\dsh.log`, que escribe `launch-dsh.ps1`.
+El puerto del objetivo sale de `%LOCALAPPDATA%\dsh-web-next\dsh.log`, que escribe `launch-dsh.ps1`.
 Quien arranque la instancia del perfil `web` debería dejar ese registro (lo hace el lanzador) o la
 bandeja se negará a cerrarla y explicará que el registro puede estar viejo. La bandeja **solo lee**
 ese archivo y escribe su propio `tray.log` al lado.
@@ -81,8 +96,8 @@ ese archivo y escribe su propio `tray.log` al lado.
 
 | Código | Significado |
 | --- | --- |
-| 0 | `DSH_TRAY_CLOSE_OK`: árbol cerrado, puerto libre |
-| 3 | `DSH_TRAY_CLOSE_REFUSED`: sin objetivo validado (diagnóstico en el log) |
-| 4 | `DSH_TRAY_CLOSE_CANCELLED`: la confirmación no fue afirmativa |
-| 5 | `DSH_TRAY_CLOSE_BLOCKED`: reinicio relacionado en curso o mutex compartido ocupado |
-| 6 | `DSH_TRAY_CLOSE_CHANGED` / `DSH_TRAY_CLOSE_FAILED`: el objetivo cambió o quedó algo vivo |
+| 0 | `DSH_TRAY_CLOSE_OK` — árbol cerrado, puerto libre |
+| 3 | `DSH_TRAY_CLOSE_REFUSED` — sin objetivo validado (diagnóstico en el log) |
+| 4 | `DSH_TRAY_CLOSE_CANCELLED` — la confirmación no fue afirmativa |
+| 5 | `DSH_TRAY_CLOSE_BLOCKED` — reinicio relacionado en curso o mutex compartido ocupado |
+| 6 | `DSH_TRAY_CLOSE_CHANGED` / `DSH_TRAY_CLOSE_FAILED` — el objetivo cambió o quedó algo vivo |

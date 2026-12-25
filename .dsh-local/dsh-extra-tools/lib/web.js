@@ -155,7 +155,7 @@ export function extendFetch(def, ctx, config) {
       return clipPage(pageText(value), settings.maxPageChars).clipped ? { ...meta, truncated: true } : meta;
     };
   }
-  if (hostPresentCall) def.presentCall = args => ({ ...hostPresentCall({ url: args.url }), ...(args.prompt ? { title: `${args.url}: ${args.prompt}` } : {}) });
+  if (hostPresentCall) def.presentCall = args => ({ ...hostPresentCall({ url: args.url }), ...(args.prompt ? { title: `${args.url} · ${args.prompt}` } : {}) });
 
   def.execute = async (args, exec) => {
     // Caché corta por URL y sesión: el modelo suele pedir la misma página otra vez con otro `prompt` (o sin
@@ -163,7 +163,7 @@ export function extendFetch(def, ctx, config) {
     // entre sesiones). Solo respuestas < 400; la entrada vence a los cacheTtlMs.
     const url = typeof args.url === 'string' ? args.url.trim() : '';
     const sessionId = exec?.agent?.session?.header?.id;
-    const key = url === '' ? '' : typeof sessionId === 'string' && sessionId !== '' ? `${sessionId}\u0000${url}` : url;
+    const key = url === '' ? '' : `${typeof sessionId === 'string' && sessionId !== '' ? sessionId : 'no-session'}\u0000${url}`;
     let value = cache.get(key);
     const reused = value !== undefined;
     if (!reused) {
@@ -201,7 +201,7 @@ export function extendFetch(def, ctx, config) {
       return { ...value, ...(reused ? { reused: true } : {}), body: { kind: 'text', content: `${note}\n\n${result.text}` }, truncated: false, extracted: true };
     } catch (error) {
       // Cancelado: el motivo del host puede no ser Error («Error: [object Object]» en el chat).
-      if (exec.signal.aborted) throw readableError(exec.signal.reason, 'web_fetch interrumpido');
+      if (exec?.signal?.aborted) throw readableError(exec.signal.reason, 'web_fetch interrumpido');
       return fallback(error?.message ?? String(error));
     } finally { limit[Symbol.dispose](); }
   };
@@ -209,7 +209,7 @@ export function extendFetch(def, ctx, config) {
 }
 
 /**
- * Errores del buscador que no se arreglan reintentando: sin saldo (402, visto el 21/10/2026), clave rechazada o
+ * Errores del buscador que no se arreglan reintentando: sin saldo (402), clave rechazada o
  * ausente. El modelo recibía «DeepSeek API error (HTTP 402): Insufficient Balance» y no sabía si reintentar ni
  * qué usar en su lugar.
  */
@@ -228,7 +228,7 @@ export function extendSearch(def) {
   def.execute = async (args, exec) => {
     // El host rechaza queries > 4 crudo; se valida acá con el N recibido.
     const queries = args?.queries;
-    if (Array.isArray(queries) && queries.length > 4) throw new Error(`web_search: como mucho 4 queries por llamada (recibí ${queries.length}); dividí en llamadas de ≤4`);
+    if (Array.isArray(queries) && queries.length > 4) throw new Error(`web_search: como mucho 4 queries por llamada (recibí ${queries.length}); divide en llamadas de ≤4`);
     try {
       return await hostExecute(args, exec);
     } catch (error) {
@@ -246,7 +246,23 @@ export function apply(ctx, config = {}) {
   const resolved = webHost.Config(hostConfig);
   const local = { maxPageChars, maxExtractInputChars, extractMaxTokens, extractTimeoutMs, extractModel, cacheTtlMs, cacheEntries, fetchTimeoutMs: resolved.fetchTimeoutMs };
   for (const key of Object.keys(local)) if (local[key] === undefined) delete local[key];
+  // 0.3.x: el host registra en un `AgentToolRegistry` y lo incluye con `ctx.tools.include(registry)`.
+  // Se ajustan las mismas definiciones una sola vez (extendFetch/extendSearch mutan en el sitio).
+  const extended = new WeakSet();
+  const adjust = (def) => {
+    if (!def || extended.has(def)) return def;
+    extended.add(def);
+    return def.name === 'web_fetch' ? extendFetch(def, ctx, local) : def.name === 'web_search' ? extendSearch(def) : def;
+  };
   webHost.apply(wrapContext(ctx, {
-    register: (def, register) => register(def.name === 'web_fetch' ? extendFetch(def, ctx, local) : def.name === 'web_search' ? extendSearch(def) : def),
+    register: (def, register) => register(adjust(def)),
+    include: (registry) => new Proxy(registry, {
+      get(target, key) {
+        if (key === 'get') return (name, scope) => adjust(target.get(name, scope));
+        if (key === 'getAll') return (scope) => target.getAll(scope).map(adjust);
+        const value = Reflect.get(target, key, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    }),
   }), resolved);
 }

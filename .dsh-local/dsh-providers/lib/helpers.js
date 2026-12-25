@@ -13,6 +13,10 @@ export const ENDPOINTS = Object.freeze([
   'catalog',
   'agents/status',
   'agents/refresh',
+  'agents/connect/start',
+  'agents/connect/status',
+  'agents/connect/submit',
+  'agents/connect/cancel',
   'sources/models',
   'provider/connect-key',
   'provider/disconnect',
@@ -68,7 +72,6 @@ export const POPULAR = Object.freeze([
 ]);
 
 export const URL_ALLOWLISTS = Object.freeze({
-  claude: Object.freeze(['https://claude.com', 'https://claude.ai', 'https://platform.claude.com', 'https://console.anthropic.com']),
   codex: Object.freeze(['https://auth.openai.com']),
 });
 
@@ -77,8 +80,11 @@ export const CODEX_SUBSCRIPTION_RECORD = 'codex-subscription/accounts';
 
 export const MESSAGES = Object.freeze({
   anthropicInfo: 'La suscripción Claude Pro/Max sólo se usa a través de Claude Code (tarjeta de arriba). Anthropic no permite usarla como modelo directo en otras herramientas.',
+  anthropicStored: 'Hay una sesión de Claude Pro/Max guardada para Anthropic en Modelos. Anthropic no permite usarla fuera de Claude Code: quítala ahí y usa una clave API.',
   anthropicBlocked: 'Anthropic no permite usar Claude Pro/Max fuera de Claude Code; usa la tarjeta Claude Code o una clave API',
   orgDisabled: 'Tu organización tiene desactivado el acceso de la suscripción a Claude Code (error 403). Revisa claude.ai → Configuración, o vuelve a iniciar sesión.',
+  claudeTerminal: 'Abre una terminal, ejecuta «claude auth login» e inicia sesión ahí. Después vuelve a abrir este panel.',
+  claudeNotFinished: 'La ventana de Claude Code se cerró sin una sesión iniciada. Vuelve a intentarlo.',
   orgNotAllowed: 'Tu organización no permite iniciar sesión en Claude Code con esta cuenta.',
   codexModel: 'Ese modelo no está disponible para el runtime de Codex de CLDESH.',
   rateLimit: 'Límite de uso alcanzado',
@@ -151,6 +157,11 @@ export const SOURCE_FAILURES = Object.freeze({
   REQUEST_FAILED: ['discovery_failed', 'Cline rechazó la consulta del catálogo.'],
   CLOSED: ['discovery_failed', 'Cline cerró la conexión antes de responder.'],
   REFRESH_BUSY: ['busy', 'Ya hay una comprobación de Cline en curso; espera a que termine.'],
+  AGENT_REQUIRED: ['invalid_payload', 'Agente externo no válido para iniciar sesión.'],
+  NO_LOGIN: ['invalid_state', 'No hay un inicio de sesión de agente esperando un código. Pulsa «Conectar» primero.'],
+  NO_INPUT: ['invalid_state', 'Este inicio de sesión no espera un código: sigue las instrucciones de la página oficial.'],
+  INVALID_CODE: ['invalid_payload', 'Pega el código que muestra la página de inicio de sesión.'],
+  LOGIN_FAILED: ['login_failed', 'No se pudo enviar el código al CLI.'],
 });
 
 const KEY_SEGMENT = /^[a-z][a-z0-9-]*$/;

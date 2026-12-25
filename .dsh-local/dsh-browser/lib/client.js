@@ -23,6 +23,8 @@ window.__ModuleLoader__.load({
     const ALIAS_TAB_IDS = ["dsh-better-sidebar:browser", "@wxg-prc-cpg/browser-skill-dsh-plugin/observation", LEGACY_ID];
     const ALIAS_PRIORITY = -100;
     const REQUESTS_KEY = "dsh-browser:handled-requests";
+    const AUTO_OPENED_KEY = "dsh-browser:auto-opened:v1";
+    const FLOAT_PREF_KEY = "dsh-browser:float-pref:v1";
     const FOLDERS_KEY = "dsh-browser:folders:v1";
     // Servidores que la persona ya abrió u ocultó desde la tarjeta del composer («conversación url»).
     const SERVERS_HIDDEN_KEY = "dsh-browser:servers-hidden";
@@ -160,6 +162,419 @@ window.__ModuleLoader__.load({
       return { key: String(tab.id) + "\n" + url, url };
     }
 
+    /** Ventana pequeña del Navegador: abajo a la derecha y sin tapar todo el chat. */
+    /** `avoid` es la caja del composer: la ventana se abre por encima, para no tapar «Enviar». */
+    function smallFloatRect(viewport, avoid) {
+      const width = Number(viewport && viewport.width);
+      const height = Number(viewport && viewport.height);
+      if (!Number.isFinite(width) || !Number.isFinite(height) || width < 720 || height < 560) return null;
+      const boxWidth = Math.min(400, Math.floor(width - 24));
+      const boxHeight = Math.min(560, Math.max(320, Math.round(height * 0.64)));
+      const margin = 20;
+      const rect = {
+        x: Math.max(12, Math.round(width - boxWidth - margin)),
+        y: Math.max(12, Math.round(height - boxHeight - margin)),
+        width: boxWidth,
+        height: boxHeight,
+      };
+      const covers = avoid && avoid.width > 0 && avoid.height > 0 && avoid.left < rect.x + rect.width && avoid.right > rect.x
+        && avoid.top < rect.y + rect.height && avoid.bottom > rect.y;
+      if (!covers) return rect;
+      const top = 56;
+      const free = Math.floor(avoid.top) - 12 - top;
+      if (free < 320) return rect;
+      rect.height = Math.min(boxHeight, free);
+      rect.y = Math.floor(avoid.top) - 12 - rect.height;
+      return rect;
+    }
+
+    function composerBox() {
+      if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return null;
+      const boxes = Array.from(document.querySelectorAll("[data-composer-card]") || [])
+        .map((node) => (typeof node.getBoundingClientRect === "function" ? node.getBoundingClientRect() : null))
+        .filter((box) => box && box.width > 0 && box.height > 0);
+      return boxes.at(-1) || null;
+    }
+
+    function browserViewport() {
+      if (typeof window === "undefined") return null;
+      const width = Number(window.innerWidth || (window.visualViewport && window.visualViewport.width) || 0);
+      const height = Number(window.innerHeight || (window.visualViewport && window.visualViewport.height) || 0);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+
+    /**
+     * Abre la pestaña Navegador y, si se pide, la pasa a una ventana flotante chica.
+     * Devuelve si la pestaña quedó creada o revelada; un no-op de un panel aún no adoptado no cuenta.
+     */
+    function openBrowserTab(sidebar, conversationId, { small = false, viewport = null } = {}) {
+      if (!sidebar || !conversationId || typeof sidebar.openTabIn !== "function") return false;
+      let wasExpanded = false;
+      try { wasExpanded = typeof sidebar.isExpanded === "function" && sidebar.isExpanded() === true; } catch (_) { /* sin estado */ }
+      try { sidebar.openTabIn(conversationId, TAB_KIND); } catch (_) { return false; }
+      if (typeof sidebar.tabsIn !== "function") return true;
+      let tab = null;
+      try {
+        const list = sidebar.tabsIn(conversationId);
+        tab = Array.isArray(list) ? list.find((item) => item && item.kind === TAB_KIND) || null : null;
+      } catch (_) { tab = null; }
+      if (!tab) return false;
+      if (small && typeof sidebar.float === "function") {
+        const rect = smallFloatRect(viewport || browserViewport(), viewport ? null : composerBox());
+        if (rect) {
+          try { sidebar.float(tab.id, rect); } catch (_) { /* si falla, queda acoplado */ }
+          try {
+            if (!wasExpanded && typeof sidebar.isExpanded === "function" && sidebar.isExpanded() === true && typeof sidebar.toggleExpanded === "function") sidebar.toggleExpanded();
+          } catch (_) { /* la columna queda como esté */ }
+        }
+      }
+      return true;
+    }
+
+    const FLOAT_MIN_WIDTH = 220;
+    const FLOAT_MIN_HEIGHT = 140;
+    const RESIZE_CORNERS = Object.freeze(["nw", "ne", "sw", "se"]);
+    const RESIZE_LABELS = Object.freeze({
+      nw: "Redimensionar desde la esquina superior izquierda. Arrastra o usa las flechas; Enter o doble clic restauran el tamaño inicial.",
+      ne: "Redimensionar desde la esquina superior derecha. Arrastra o usa las flechas; Enter o doble clic restauran el tamaño inicial.",
+      sw: "Redimensionar desde la esquina inferior izquierda. Arrastra o usa las flechas; Enter o doble clic restauran el tamaño inicial.",
+      se: "Redimensionar desde la esquina inferior derecha. Arrastra o usa las flechas; Enter o doble clic restauran el tamaño inicial.",
+    });
+
+    /** Nuevo rectángulo al arrastrar una esquina; conserva el borde opuesto y respeta el área visible. */
+    function resizeFloatRect(start, corner, dx, dy, area) {
+      let left = start.x;
+      let top = start.y;
+      let right = start.x + start.width;
+      let bottom = start.y + start.height;
+      if (corner === "nw" || corner === "sw") {
+        left = Math.min(right - FLOAT_MIN_WIDTH, Math.max(area.left, start.x + dx));
+      } else {
+        right = Math.max(left + FLOAT_MIN_WIDTH, Math.min(area.right, start.x + start.width + dx));
+      }
+      if (corner === "nw" || corner === "ne") {
+        top = Math.min(bottom - FLOAT_MIN_HEIGHT, Math.max(area.top, start.y + dy));
+      } else {
+        bottom = Math.max(top + FLOAT_MIN_HEIGHT, Math.min(area.bottom, start.y + start.height + dy));
+      }
+      const x = Math.round(left);
+      const y = Math.round(top);
+      return { x, y, width: Math.max(FLOAT_MIN_WIDTH, Math.round(right) - x), height: Math.max(FLOAT_MIN_HEIGHT, Math.round(bottom) - y) };
+    }
+
+    function floatResizeArea() {
+      if (typeof window === "undefined") return null;
+      const root = typeof document !== "undefined" ? document.documentElement : null;
+      const windows = Boolean(root && typeof root.hasAttribute === "function" && root.hasAttribute("data-windows-titlebar"));
+      let caption = 0;
+      if (windows && root && !(typeof root.hasAttribute === "function" && root.hasAttribute("data-fullscreen")) && root.style && typeof root.style.getPropertyValue === "function") {
+        caption = Number.parseFloat(root.style.getPropertyValue("--dsh-windows-titlebar-height"));
+      }
+      return {
+        left: 0,
+        top: windows ? (Number.isFinite(caption) ? caption : 0) + 20 : 0,
+        right: Number(window.innerWidth) || 0,
+        bottom: Number(window.innerHeight) || 0,
+      };
+    }
+
+    function floatDomRect(element) {
+      const rect = element.getBoundingClientRect();
+      return { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
+    }
+
+    function paintFloatDomRect(element, rect) {
+      if (!element || !element.style || typeof element.style.setProperty !== "function") return;
+      element.style.setProperty("--dsh-dockkit-float-x", rect.x + "px");
+      element.style.setProperty("--dsh-dockkit-float-y", rect.y + "px");
+      element.style.setProperty("--dsh-dockkit-float-width", rect.width + "px");
+      element.style.setProperty("--dsh-dockkit-float-height", rect.height + "px");
+    }
+
+    function sameFloatRect(a, b) {
+      return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+    }
+
+    /** Persiste el rectángulo en el layout de sidebarRight, con reserva por dock+float si no hay store. */
+    function commitFloatRect(sidebar, sessionId, paneId, tabId, rect, previous) {
+      if (!sidebar || !sessionId || !paneId) return false;
+      try {
+        const actions = typeof sidebar.actionsFor === "function" ? sidebar.actionsFor(sessionId) : null;
+        if (actions && typeof actions.resizeFloat === "function") {
+          actions.resizeFloat(sessionId, paneId, rect);
+          return true;
+        }
+      } catch (_) { /* prueba la reserva pública */ }
+      if (typeof sidebar.dock !== "function" || typeof sidebar.float !== "function" || !tabId) return false;
+      let wasExpanded = true;
+      try {
+        wasExpanded = typeof sidebar.isExpanded === "function" ? sidebar.isExpanded() === true : true;
+        sidebar.dock(paneId);
+      } catch (_) { return false; }
+      const collapse = () => {
+        try {
+          if (!wasExpanded && typeof sidebar.isExpanded === "function" && sidebar.isExpanded() === true && typeof sidebar.toggleExpanded === "function") sidebar.toggleExpanded();
+        } catch (_) { /* la columna queda como esté */ }
+      };
+      try {
+        sidebar.float(tabId, rect);
+      } catch (_) {
+        if (previous) {
+          try { sidebar.float(tabId, previous); } catch (_) { /* sin recuperación posible */ }
+        }
+        collapse();
+        return false;
+      }
+      collapse();
+      return true;
+    }
+
+    /**
+     * Cuatro tiradores de esquina para la ventana flotante del Navegador. Van fuera del árbol React
+     * (hijo directo del flotante) para que el recorte del panel no opaque los de arriba; el gesto
+     * pinta en vivo y confirma un solo rectángulo al soltar. También responden a las flechas.
+     */
+    function attachFloatResizeCorners(floatElement, commit) {
+      if (!floatElement || typeof document === "undefined" || typeof window === "undefined") return () => {};
+      if (typeof floatElement.__dshBrowserResizeDetach === "function") {
+        try { floatElement.__dshBrowserResizeDetach(); } catch (_) { /* overlay viejo */ }
+      }
+      const previous = typeof floatElement.querySelector === "function" ? floatElement.querySelector(":scope > [data-dsh-browser-resizes]") : null;
+      if (previous) previous.remove();
+      const overlay = document.createElement("div");
+      overlay.setAttribute("data-dsh-browser-resizes", "");
+      overlay.setAttribute("role", "group");
+      overlay.setAttribute("aria-label", "Cambiar el tamaño de la ventana del Navegador");
+      const status = document.createElement("span");
+      status.setAttribute("data-dsh-browser-resize-status", "");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
+      overlay.appendChild(status);
+      let stopDrag = null;
+      const buttons = [];
+      let keyPending = null;
+      let keyTimer = null;
+      let refitTimer = null;
+      let refitPending = false;
+
+      const announce = (rect) => { status.textContent = "Ventana del Navegador: " + rect.width + " por " + rect.height + " píxeles."; };
+      const save = (next, start) => {
+        let ok = false;
+        try { ok = typeof commit === "function" && commit(next, start) === true; } catch (_) { ok = false; }
+        paintFloatDomRect(floatElement, ok ? next : start);
+        if (!ok) status.textContent = "No se pudo cambiar el tamaño de la ventana.";
+        return ok;
+      };
+      const takeKeyPending = () => {
+        const pending = keyPending;
+        keyPending = null;
+        if (keyTimer !== null) clearTimeout(keyTimer);
+        keyTimer = null;
+        return pending;
+      };
+      const flushKeys = () => {
+        const pending = takeKeyPending();
+        if (!pending) return;
+        if (sameFloatRect(pending.next, pending.start)) paintFloatDomRect(floatElement, pending.start);
+        else if (save(pending.next, pending.start)) announce(pending.next);
+        if (refitPending) scheduleRefit();
+      };
+      const waitKeys = (ms) => {
+        if (keyTimer !== null) clearTimeout(keyTimer);
+        keyTimer = setTimeout(flushKeys, ms);
+      };
+      // El rectángulo guardado es el de las variables; el DOM ya viene recortado por el CSS del host.
+      const storedRect = () => {
+        const read = (name) => Number.parseFloat(floatElement.style && typeof floatElement.style.getPropertyValue === "function" ? floatElement.style.getPropertyValue("--dsh-dockkit-float-" + name) : "");
+        const rect = { x: read("x"), y: read("y"), width: read("width"), height: read("height") };
+        return Object.values(rect).every(Number.isFinite) ? rect : floatDomRect(floatElement);
+      };
+      const fitInArea = (rect, area) => {
+        const width = Math.max(FLOAT_MIN_WIDTH, Math.min(rect.width, area.right - area.left));
+        const height = Math.max(FLOAT_MIN_HEIGHT, Math.min(rect.height, area.bottom - area.top));
+        return {
+          x: Math.max(area.left, Math.min(rect.x, area.right - width)),
+          y: Math.max(area.top, Math.min(rect.y, area.bottom - height)),
+          width,
+          height,
+        };
+      };
+      const refit = () => {
+        refitTimer = null;
+        if (stopDrag || keyPending) { refitPending = true; return; }
+        refitPending = false;
+        const area = floatResizeArea();
+        if (!area || area.right <= 0 || area.bottom <= 0) return;
+        const stored = storedRect();
+        const next = fitInArea(stored, area);
+        if (!sameFloatRect(next, stored)) save(next, stored);
+      };
+      function scheduleRefit() {
+        if (refitTimer !== null) clearTimeout(refitTimer);
+        refitTimer = setTimeout(refit, 150);
+      }
+      const restoreSize = (corner) => {
+        flushKeys();
+        if (stopDrag) stopDrag();
+        const size = smallFloatRect({ width: window.innerWidth, height: window.innerHeight });
+        if (!size) {
+          status.textContent = "La ventana es demasiado chica para restaurar el tamaño inicial.";
+          return;
+        }
+        const start = floatDomRect(floatElement);
+        // Queda fija la esquina opuesta a la usada.
+        const next = fitInArea({
+          x: corner === "nw" || corner === "sw" ? start.x + start.width - size.width : start.x,
+          y: corner === "nw" || corner === "ne" ? start.y + start.height - size.height : start.y,
+          width: size.width,
+          height: size.height,
+        }, floatResizeArea());
+        if (!sameFloatRect(next, start) && save(next, start)) announce(next);
+      };
+      for (const corner of RESIZE_CORNERS) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("data-dsh-browser-resize", corner);
+        button.setAttribute("aria-label", RESIZE_LABELS[corner]);
+        button.title = "Arrastra para cambiar el tamaño. Con el foco, usa las flechas; Mayús da pasos más grandes.";
+        const onPointerDown = (event) => {
+          if (event.button !== undefined && event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          try { if (typeof button.focus === "function") button.focus({ preventScroll: true }); } catch (_) { /* el clic sigue redimensionando */ }
+          flushKeys();
+          if (stopDrag) stopDrag();
+          const start = floatDomRect(floatElement);
+          const area = floatResizeArea();
+          const originX = event.clientX;
+          const originY = event.clientY;
+          const pointerId = event.pointerId;
+          let active = true;
+          let last = start;
+          let frame = null;
+          const paintLive = () => {
+            if (typeof window.requestAnimationFrame !== "function") { paintFloatDomRect(floatElement, last); return; }
+            if (frame !== null) return;
+            frame = window.requestAnimationFrame(() => { frame = null; if (active) paintFloatDomRect(floatElement, last); });
+          };
+          const finish = (endEvent, cancelled) => {
+            if (!active) return;
+            active = false;
+            if (frame !== null && typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(frame);
+            frame = null;
+            if (refitPending) scheduleRefit();
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onCancel);
+            window.removeEventListener("keydown", onEscape);
+            button.removeEventListener("lostpointercapture", onLost);
+            button.removeAttribute("data-dragging");
+            if (stopDrag === cancel) stopDrag = null;
+            try { if (typeof button.releasePointerCapture === "function" && pointerId !== undefined) button.releasePointerCapture(pointerId); } catch (_) { /* sin captura */ }
+            if (cancelled) { paintFloatDomRect(floatElement, start); return; }
+            if (endEvent && typeof endEvent.clientX === "number") last = resizeFloatRect(start, corner, endEvent.clientX - originX, endEvent.clientY - originY, area);
+            if (sameFloatRect(last, start)) { paintFloatDomRect(floatElement, start); return; }
+            if (save(last, start)) announce(last);
+          };
+          const onMove = (moveEvent) => {
+            if (!active) return;
+            if (pointerId !== undefined && moveEvent.pointerId !== undefined && moveEvent.pointerId !== pointerId) return;
+            last = resizeFloatRect(start, corner, moveEvent.clientX - originX, moveEvent.clientY - originY, area);
+            paintLive();
+          };
+          const otherPointer = (pointerEvent) => pointerId !== undefined && pointerEvent && pointerEvent.pointerId !== undefined && pointerEvent.pointerId !== pointerId;
+          const onUp = (upEvent) => { if (otherPointer(upEvent)) return; finish(upEvent, false); };
+          const onCancel = (cancelEvent) => { if (otherPointer(cancelEvent)) return; finish(null, true); };
+          const onLost = (lostEvent) => { if (otherPointer(lostEvent)) return; finish(null, true); };
+          const onEscape = (keyEvent) => {
+            if (!keyEvent || keyEvent.key !== "Escape" || keyEvent.defaultPrevented) return;
+            try { keyEvent.preventDefault(); keyEvent.stopPropagation(); } catch (_) { /* teclas sintéticas */ }
+            finish(null, true);
+          };
+          const cancel = () => finish(null, true);
+          stopDrag = cancel;
+          try { if (typeof button.setPointerCapture === "function" && pointerId !== undefined) button.setPointerCapture(pointerId); } catch (_) { /* usa listeners de window */ }
+          button.setAttribute("data-dragging", "");
+          button.addEventListener("lostpointercapture", onLost);
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onCancel);
+          window.addEventListener("keydown", onEscape);
+        };
+        const onKeyDown = (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) restoreSize(corner);
+            return;
+          }
+          if (event.key === "Escape") {
+            if (!keyPending || event.defaultPrevented) return;
+            event.preventDefault();
+            event.stopPropagation();
+            paintFloatDomRect(floatElement, takeKeyPending().start);
+            return;
+          }
+          const step = event.shiftKey ? 48 : 16;
+          let dx = 0;
+          let dy = 0;
+          if (event.key === "ArrowLeft") dx = -step;
+          else if (event.key === "ArrowRight") dx = step;
+          else if (event.key === "ArrowUp") dy = -step;
+          else if (event.key === "ArrowDown") dy = step;
+          else return;
+          event.preventDefault();
+          event.stopPropagation();
+          const base = keyPending ? keyPending.next : floatDomRect(floatElement);
+          const next = resizeFloatRect(base, corner, dx, dy, floatResizeArea());
+          if (!keyPending && sameFloatRect(next, base)) return;
+          keyPending = { start: keyPending ? keyPending.start : base, next };
+          paintFloatDomRect(floatElement, next);
+          // Margen mayor que la demora de autorrepetición; soltar la tecla lo acorta.
+          waitKeys(1500);
+        };
+        const onKeyUp = (event) => { if (keyPending && String(event.key).startsWith("Arrow")) waitKeys(300); };
+        const onDoubleClick = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          restoreSize(corner);
+        };
+        button.addEventListener("pointerdown", onPointerDown);
+        button.addEventListener("keydown", onKeyDown);
+        button.addEventListener("keyup", onKeyUp);
+        button.addEventListener("blur", flushKeys);
+        button.addEventListener("dblclick", onDoubleClick);
+        buttons.push({ button, onPointerDown, onKeyDown, onKeyUp, onDoubleClick });
+        overlay.appendChild(button);
+      }
+      floatElement.appendChild(overlay);
+      floatElement.setAttribute("data-dsh-browser-float", "");
+      const viewports = [window, window.visualViewport].filter((target) => target && typeof target.addEventListener === "function");
+      for (const target of viewports) target.addEventListener("resize", scheduleRefit);
+      const detach = () => {
+        if (stopDrag) stopDrag();
+        // Sin confirmar aquí: al desacoplar, la reserva dock+float volvería a flotar la ventana.
+        takeKeyPending();
+        if (refitTimer !== null) clearTimeout(refitTimer);
+        for (const target of viewports) target.removeEventListener("resize", scheduleRefit);
+        for (const item of buttons) {
+          item.button.removeEventListener("pointerdown", item.onPointerDown);
+          item.button.removeEventListener("keydown", item.onKeyDown);
+          item.button.removeEventListener("keyup", item.onKeyUp);
+          item.button.removeEventListener("blur", flushKeys);
+          item.button.removeEventListener("dblclick", item.onDoubleClick);
+        }
+        overlay.remove();
+        if (floatElement.getAttribute("data-dsh-browser-float") !== null) floatElement.removeAttribute("data-dsh-browser-float");
+        if (floatElement.__dshBrowserResizeDetach === detach) {
+          try { delete floatElement.__dshBrowserResizeDetach; } catch (_) { floatElement.__dshBrowserResizeDetach = null; }
+        }
+      };
+      floatElement.__dshBrowserResizeDetach = detach;
+      return detach;
+    }
+
     /**
      * Pedidos ya atendidos (pestaña + URL), guardados en sessionStorage: al recargar, una pestaña
      * vieja no vuelve a mandar el navegador a la URL con la que se abrió.
@@ -173,6 +588,26 @@ window.__ModuleLoader__.load({
         add(key) {
           seen.add(key);
           try { if (storage) storage.setItem(storageKey, JSON.stringify([...seen].slice(-50))); } catch (_) { /* sin almacenamiento: solo en memoria */ }
+        },
+      };
+    }
+
+    /** Elección manual «acoplado» o «flotante» por conversación; las 50 más recientes. */
+    function createFloatPrefStore(storage) {
+      let entries = [];
+      try {
+        const raw = JSON.parse((storage && storage.getItem(FLOAT_PREF_KEY)) || "[]");
+        if (Array.isArray(raw)) entries = raw.filter(Array.isArray);
+      } catch (_) { entries = []; }
+      const map = new Map(entries);
+      return {
+        get: (conversationId) => map.get(conversationId) || null,
+        set(conversationId, mode) {
+          if (!conversationId) return;
+          map.delete(conversationId);
+          map.set(conversationId, mode === "dock" ? "dock" : "float");
+          while (map.size > 50) map.delete(map.keys().next().value);
+          try { if (storage) storage.setItem(FLOAT_PREF_KEY, JSON.stringify([...map])); } catch (_) { /* solo en memoria */ }
         },
       };
     }
@@ -624,7 +1059,7 @@ window.__ModuleLoader__.load({
       return { dx: (event.deltaX || 0) * unit, dy: (event.deltaY || 0) * unit };
     }
 
-    // --- Vista en vivo (navegador interno headless) ----------------------------------------------
+    // Vista en vivo (navegador interno headless)
 
     /**
      * Área de página a pedir para una vista de `width`×`height` px. «panel»: la página se dibuja al ancho
@@ -1078,30 +1513,39 @@ window.__ModuleLoader__.load({
       const state = { visibilityListener: null };
       const notify = (entry) => { for (const l of [...entry.listeners]) { try { l(); } catch (_) { /* nada */ } } };
       const same = (a, b) => a.length === b.length && a.every((s, i) => s.url === b[i].url && s.label === b[i].label && s.origin === b[i].origin && (!s.project || JSON.stringify(s.pages) === JSON.stringify(b[i].pages)));
-      /** Intervalo siguiente: base mientras hay servidores (o cambió algo), espaciado con vueltas idénticas. */
+      /** Intervalo siguiente: base mientras hay servidores reales (o cambió algo), espaciado con vueltas idénticas. */
       const pace = (entry, changed) => {
-        entry.streak = changed || entry.servers.length > 0 ? 0 : (entry.streak || 0) + 1;
+        const hasServer = entry.servers.some((server) => !server.project);
+        entry.streak = changed || hasServer ? 0 : (entry.streak || 0) + 1;
         return Math.min(SERVERS_IDLE_POLL_MS, SERVERS_POLL_MS * 2 ** Math.max(0, entry.streak - 1));
       };
       const poll = async (conversationId, entry) => {
         entry.timer = null;
         if (!entry.listeners.size) return;
+        if (entry.pending) { entry.again = true; return; }
+        // Oculta no se consulta ni se programa: visibilitychange despierta con wakeAll al volver.
+        if (!visible()) return;
+        entry.pending = true;
         let delay = SERVERS_POLL_MS;
-        if (visible()) {
-          try {
-            const value = await deps.rpc("servers", { conversationId });
-            let list = Array.isArray(value && value.servers) ? value.servers.filter((s) => s && typeof s.url === "string") : NO_SERVERS;
-            // Un servidor del chat también puede ser una API sin página de inicio.
-            const pages = value && value.project && Array.isArray(value.project.entries) ? value.project.entries.filter((p) => typeof p === "string" && p) : [];
-            const main = pages.find((page) => /(?:^|\/)index\.html?$/iu.test(page));
-            if (main) list = [projectItem(pages, main, value.project), ...list];
-            const changed = !same(list, entry.servers);
-            if (changed) { entry.servers = list.length ? list : NO_SERVERS; }
-            delay = pace(entry, changed);
-            if (changed) notify(entry);
-          } catch (_) { /* servidor viejo o reiniciando: se reintenta en la próxima vuelta */ }
+        try {
+          const value = await deps.rpc("servers", { conversationId });
+          let list = Array.isArray(value && value.servers) ? value.servers.filter((s) => s && typeof s.url === "string") : NO_SERVERS;
+          // Un servidor del chat también puede ser una API sin página de inicio.
+          const pages = value && value.project && Array.isArray(value.project.entries) ? value.project.entries.filter((p) => typeof p === "string" && p) : [];
+          const main = pages.find((page) => /(?:^|\/)index\.html?$/iu.test(page));
+          if (main) list = [projectItem(pages, main, value.project), ...list];
+          const changed = !same(list, entry.servers);
+          if (changed) { entry.servers = list.length ? list : NO_SERVERS; }
+          delay = pace(entry, changed);
+          if (changed) notify(entry);
+        } catch (_) { /* servidor viejo o reiniciando: se reintenta en la próxima vuelta */ }
+        entry.pending = false;
+        if (!entry.listeners.size) { entry.again = false; return; }
+        if (entry.again) {
+          entry.again = false;
+          if (visible()) return poll(conversationId, entry);
         }
-        if (entry.listeners.size && entry.timer === null) entry.timer = deps.setTimeout(() => poll(conversationId, entry), delay);
+        if (visible() && entry.timer === null) entry.timer = deps.setTimeout(() => poll(conversationId, entry), delay);
       };
       const wake = (conversationId, entry) => {
         if (!entry.listeners.size || !visible()) return;
@@ -1120,11 +1564,17 @@ window.__ModuleLoader__.load({
         subscribe(conversationId, listener) {
           if (!conversationId) return () => {};
           let entry = entries.get(conversationId);
-          if (!entry) { entry = { listeners: new Set(), servers: NO_SERVERS, timer: null, streak: 0 }; entries.set(conversationId, entry); }
+          if (!entry) { entry = { listeners: new Set(), servers: NO_SERVERS, timer: null, streak: 0, pending: false, again: false }; entries.set(conversationId, entry); }
           entry.listeners.add(listener);
           // Al volver a la pestaña, lo que quedó esperando vuelve a consultarse en el acto (una vez por store).
           if (!state.visibilityListener && typeof document !== "undefined" && typeof document.addEventListener === "function") {
-            state.visibilityListener = () => { if (visible()) store.wakeAll(); };
+            state.visibilityListener = () => {
+              if (visible()) { store.wakeAll(); return; }
+              // Oculta: se cancelan las vueltas ya programadas; al volver wakeAll consulta en el acto.
+              for (const entry of entries.values()) {
+                if (entry.timer !== null) { if (deps.clearTimeout) deps.clearTimeout(entry.timer); entry.timer = null; }
+              }
+            };
             document.addEventListener("visibilitychange", state.visibilityListener);
           }
           if (entry.timer === null && entry.listeners.size === 1) poll(conversationId, entry);
@@ -1349,7 +1799,7 @@ window.__ModuleLoader__.load({
     // «Abrir en mi navegador»: el nombre no cambia con el estado (uno que cambia no se anuncia de forma
     // confiable), y el aviso del pedido en curso va al pie, que es la única región de estado del panel.
     const OPEN_PERSONAL_LABEL = "Abrir en mi navegador";
-    const OPEN_PERSONAL_BUSY = "Abriendo en tu navegador personal...";
+    const OPEN_PERSONAL_BUSY = "Abriendo en tu navegador personal…";
 
     /**
      * Estado del botón mientras el pedido viaja. No se deshabilita: `disabled` lo saca del orden de
@@ -1469,6 +1919,7 @@ window.__ModuleLoader__.load({
         propsRef.current = props;
         const [status, setStatus] = React.useState("connecting");
         const [hasFrame, setHasFrame] = React.useState(false);
+        const [pageVisible, setPageVisible] = React.useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
         const [loading, setLoading] = React.useState(false);
         const [dialog, setDialog] = React.useState(null);
         const [promptText, setPromptText] = React.useState("");
@@ -1479,6 +1930,7 @@ window.__ModuleLoader__.load({
          const [agentAction, setAgentAction] = React.useState(null);
          const [helpClock, setHelpClock] = React.useState(Date.now);
          const pickingPointer = React.useRef(null);
+         const diagnosticsRef = React.useRef("");
          React.useEffect(() => {
            if (!agentAction) return undefined;
            const timer = deps.setTimeout(() => setAgentAction(null), 1800);
@@ -1486,9 +1938,36 @@ window.__ModuleLoader__.load({
          }, [agentAction]);
          React.useEffect(() => {
            if (helpSeconds(help, Date.now()) === null) return undefined;
-           setHelpClock(Date.now());
-           const timer = setInterval(() => setHelpClock(Date.now()), 250);
-           return () => clearInterval(timer);
+           // El contador solo cambia una vez por segundo: se programa al borde de ese cambio (no cada 250 ms),
+           // se pausa con la pestaña oculta y se corta al vencer, en vez de repintar para siempre.
+           const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
+           let timer = null;
+           const stop = () => { if (timer !== null) { deps.clearTimeout(timer); timer = null; } };
+           const schedule = () => {
+             stop();
+             if (hidden()) return;
+             const wait = helpTickDelay(help, Date.now());
+             if (wait === null) return;
+             timer = deps.setTimeout(() => {
+               timer = null;
+               if (hidden()) return;
+               setHelpClock(Date.now());
+               schedule();
+             }, wait);
+           };
+           if (!hidden() && helpTickDelay(help, Date.now()) !== null) setHelpClock(Date.now());
+           schedule();
+           const onVisibility = () => {
+             if (hidden()) { stop(); return; }
+             if (helpTickDelay(help, Date.now()) === null) return;
+             setHelpClock(Date.now());
+             schedule();
+           };
+           if (typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", onVisibility);
+           return () => {
+             stop();
+             if (typeof document !== "undefined" && typeof document.removeEventListener === "function") document.removeEventListener("visibilitychange", onVisibility);
+           };
          }, [help]);
         const [typing, setTyping] = React.useState(false);
         const [notice, setNotice] = React.useState("");
@@ -1501,6 +1980,11 @@ window.__ModuleLoader__.load({
         const retryRef = React.useRef(null);
         const noticeTimer = React.useRef(null);
         const queueRef = React.useRef(null);
+        const imeRef = React.useRef(null);
+        const keyStateRef = React.useRef({ dead: false, composing: false });
+        // Un textarea siempre cumple :focus-visible: el anillo se decide acá para que no salga con cada clic.
+        const pointerFocusRef = React.useRef(false);
+        const [keyFocus, setKeyFocus] = React.useState(false);
         const activeTabRef = React.useRef(null);
         const pointerRef = React.useRef({ down: false, inside: false });
         const wheelRef = React.useRef({ dx: 0, dy: 0, x: 0.5, y: 0.5, timer: null });
@@ -1515,12 +1999,26 @@ window.__ModuleLoader__.load({
           return () => { queue.close(); if (queueRef.current === queue) queueRef.current = null; };
         }, [sessionId]);
 
-        React.useEffect(() => () => { if (pulseTimer.current !== null) deps.clearTimeout(pulseTimer.current); if (noticeTimer.current !== null) deps.clearTimeout(noticeTimer.current); }, []);
+        React.useEffect(() => {
+          if (typeof document === "undefined" || typeof document.addEventListener !== "function") return undefined;
+          const onVisibility = () => setPageVisible(document.visibilityState !== "hidden");
+          document.addEventListener("visibilitychange", onVisibility);
+          onVisibility();
+          return () => document.removeEventListener("visibilitychange", onVisibility);
+        }, []);
+
+        React.useEffect(() => () => {
+          if (pulseTimer.current !== null) deps.clearTimeout(pulseTimer.current);
+          if (noticeTimer.current !== null) deps.clearTimeout(noticeTimer.current);
+          const touch = pointerRef.current.touch;
+          if (touch && touch.timer !== null) deps.clearTimeout(touch.timer);
+          pointerRef.current.touch = null;
+        }, []);
 
         // Cuadros, pestañas, carga y diálogos. Solo mientras la pestaña del panel está a la vista: oculta,
         // el navegador deja de mandar cuadros.
         React.useEffect(() => {
-          if (!visible || !sessionId) return undefined;
+          if (!visible || !pageVisible || !sessionId) return undefined;
           let stopped = false;
           let close = null;
           let retry = 0;
@@ -1555,6 +2053,11 @@ window.__ModuleLoader__.load({
                   if (header.active === false) setHelp((current) => current?.requestId === header.requestId ? null : current);
                   else { setHelpNote(''); setHelp(header); }
                 } else if (header.type === 'diagnostics') {
+                  // El servidor repite los mismos contadores tras cada cambio de pestañas: solo se avisa
+                  // cuando cambian, para no releer consola/red del Inspector en cada evento.
+                  const key = JSON.stringify(header);
+                  if (key === diagnosticsRef.current) return;
+                  diagnosticsRef.current = key;
                   propsRef.current.onDiagnostics?.(header);
                 } else if (header.type === "agent-action") {
                   if (header.tabId === activeTabRef.current) setAgentAction(header);
@@ -1597,6 +2100,7 @@ window.__ModuleLoader__.load({
           const onVisible = () => { if (typeof document === "undefined" || document.visibilityState === "visible") now(); };
           if (typeof window !== "undefined" && typeof window.addEventListener === "function") window.addEventListener("online", now);
           if (typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", onVisible);
+          diagnosticsRef.current = "";
           setStatus("connecting");
           connect();
           return () => {
@@ -1606,15 +2110,18 @@ window.__ModuleLoader__.load({
             if (typeof document !== "undefined" && typeof document.removeEventListener === "function") document.removeEventListener("visibilitychange", onVisible);
             if (timer !== null) deps.clearTimeout(timer);
             if (close) close();
+            const touch = pointerRef.current.touch;
+            if (touch && touch.timer !== null) deps.clearTimeout(touch.timer);
+            pointerRef.current.touch = null;
             painter.dispose();
           };
-        }, [sessionId, visible]);
+        }, [sessionId, visible, pageVisible]);
 
         // La página se dibuja al tamaño de la vista: al abrir, al cambiar de modo y cada vez que el panel
         // cambia de tamaño (con una espera corta para no pedir uno por cada píxel de arrastre).
         React.useEffect(() => {
           const view = viewRef.current;
-          if (!visible || !sessionId || !view) return undefined;
+          if (!visible || !pageVisible || !sessionId || !view) return undefined;
           let timer = null;
           let last = "";
           const sync = () => {
@@ -1637,12 +2144,38 @@ window.__ModuleLoader__.load({
             if (observer) observer.disconnect();
             if (timer !== null) deps.clearTimeout(timer);
           };
-        }, [sessionId, visible, mode, props.zoom]);
+        }, [sessionId, visible, pageVisible, mode, props.zoom]);
 
         // El panel muestra «Detener» en vez de «Recargar» mientras la pestaña activa carga.
         React.useEffect(() => { if (propsRef.current.onLoading) propsRef.current.onLoading(loading); }, [loading]);
 
-        const push = (event) => { if (queueRef.current) queueRef.current.push(event); };
+        const push = (event) => {
+          if (!queueRef.current || !event) return;
+          if (!(event.type === "mouse" && event.action === "move")) propsRef.current.onUserInput?.();
+          queueRef.current.push(event);
+        };
+        const focusTyping = (byPointer = false) => {
+          const target = imeRef.current || viewRef.current;
+          if (target && typeof target.focus === "function") {
+            pointerFocusRef.current = byPointer === true;
+            try { target.focus({ preventScroll: true }); } catch (_) { /* sin foco disponible */ }
+            pointerFocusRef.current = false;
+          }
+        };
+        const clearIme = () => { if (imeRef.current) imeRef.current.value = ""; };
+        const commitIme = (text) => {
+          clearIme();
+          if (typeof text === "string" && text) push({ type: "text", text: text.slice(0, 20000) });
+        };
+        const onImeInput = (event) => {
+          const state = keyStateRef.current;
+          if (state.composing || (event && event.nativeEvent && event.nativeEvent.isComposing)) return;
+          const el = imeRef.current;
+          const text = el && typeof el.value === "string" ? el.value : (event && typeof event.data === "string" ? event.data : "");
+          if (!text) return;
+          state.dead = false;
+          commitIme(text);
+        };
         const pointAt = (event) => clampedFraction(canvasRef.current && canvasRef.current.getBoundingClientRect ? canvasRef.current.getBoundingClientRect() : null, event.clientX, event.clientY);
         const mouse = (action, event) => {
           const point = pointAt(event);
@@ -1655,7 +2188,7 @@ window.__ModuleLoader__.load({
             if (event.button === 0 || event.button === undefined) {
               pickingPointer.current = event.pointerId ?? 0;
               if (event.isTrusted && event.pointerId !== undefined) event.currentTarget?.setPointerCapture?.(event.pointerId);
-              viewRef.current?.focus?.({ preventScroll: true });
+              focusTyping(true);
             }
             return;
           }
@@ -1665,10 +2198,31 @@ window.__ModuleLoader__.load({
             event.preventDefault();
             if (typeof event.stopPropagation === "function") event.stopPropagation();
             setContextMenu(null);
+            focusTyping(true);
             return;
           }
           event.preventDefault();
-          if (viewRef.current && typeof viewRef.current.focus === "function") viewRef.current.focus({ preventScroll: true });
+          focusTyping(true);
+          if (event.pointerType === "touch") {
+            const current = pointerRef.current.touch;
+            if (current) {
+              current.cancelled = true;
+              if (current.timer !== null) { deps.clearTimeout(current.timer); current.timer = null; }
+            } else {
+              const t = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, cancelled: false, longPressed: false, timer: null };
+              pointerRef.current.touch = t;
+              t.timer = deps.setTimeout(() => {
+                t.timer = null;
+                if (pointerRef.current.touch !== t || t.cancelled || t.moved || t.longPressed) return;
+                t.longPressed = true;
+                openContextMenu({ clientX: t.x, clientY: t.y, shiftKey: false, preventDefault() {}, stopPropagation() {} });
+              }, 500);
+            }
+            if (event.currentTarget && typeof event.currentTarget.setPointerCapture === "function") {
+              try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_) { /* nada */ }
+            }
+            return;
+          }
           // Clic derecho normal: NO se manda un `mouse down` huérfano que quede colgado al abrirse el
           // menú; lo abre `onContextMenu`. Con Shift, sí pasa el clic derecho real a la página.
           if (event.pointerType === "mouse" && event.button === 2 && !event.shiftKey) return;
@@ -1691,6 +2245,22 @@ window.__ModuleLoader__.load({
         };
         const onPointerMove = (event) => {
           if (propsRef.current.picking || pickingPointer.current !== null) return;
+          if (event.pointerType === "touch") {
+            const t = pointerRef.current.touch;
+            if (!t || t.id !== event.pointerId || t.cancelled || t.longPressed) return;
+            const dx = t.x - event.clientX;
+            const dy = t.y - event.clientY;
+            if (!t.moved && Math.hypot(dx, dy) < 6) return;
+            if (!t.moved) {
+              t.moved = true;
+              if (t.timer !== null) { deps.clearTimeout(t.timer); t.timer = null; }
+            }
+            t.x = event.clientX;
+            t.y = event.clientY;
+            const point = pointAt(event);
+            if (point) push({ type: "wheel", x: point.x, y: point.y, dx, dy });
+            return;
+          }
           const point = pointAt(event);
           if (!point) return;
           push({ type: "mouse", action: "move", x: point.x, y: point.y, modifiers: modifierList(event) });
@@ -1703,6 +2273,16 @@ window.__ModuleLoader__.load({
               const point = pointAt(event);
               if (point) propsRef.current.onInspect?.(point);
             }
+            return;
+          }
+          if (event.pointerType === "touch") {
+            const t = pointerRef.current.touch;
+            if (!t || t.id !== event.pointerId) return;
+            pointerRef.current.touch = null;
+            if (t.timer !== null) { deps.clearTimeout(t.timer); t.timer = null; }
+            if (t.cancelled || t.longPressed || t.moved || event.type === "pointercancel") return;
+            mouse("down", event);
+            mouse("up", event);
             return;
           }
           setPressed(false);
@@ -1760,6 +2340,7 @@ window.__ModuleLoader__.load({
           // «Enviar clic derecho a la página»: press+release derecho en el punto (el servidor además
           // despacha el evento `contextmenu` en la página remota).
           if (point && (action === 'inspect-element' || action === 'cite-element')) return propsRef.current.onInspect?.(point, action === 'cite-element');
+          focusTyping();
           if (action === "send-right-click" && point) {
             push({ type: "mouse", action: "down", x: point.x, y: point.y, button: "right", clickCount: 1, modifiers: [] });
             push({ type: "mouse", action: "up", x: point.x, y: point.y, button: "right", clickCount: 1, modifiers: [] });
@@ -1768,9 +2349,9 @@ window.__ModuleLoader__.load({
           if (propsRef.current.onMenuAction) propsRef.current.onMenuAction(action, url || null);
         };
         const onKeyDown = (event) => {
-          // Las teclas de un botón propio (diálogo, ayuda, reintentar) son de ese botón: antes Enter o Espacio
-          // iban a la página y el botón no se podía usar con el teclado.
-          if (event.target !== event.currentTarget) return;
+          // Las teclas de un botón propio (diálogo, ayuda, reintentar) son de ese botón: si no, Enter o Espacio
+          // irían a la página y el botón no se podría usar con el teclado.
+          if (event.target !== event.currentTarget && event.target !== imeRef.current) return;
           if (propsRef.current.picking && event.key === 'Escape') {
             event.preventDefault(); event.stopPropagation(); propsRef.current.onCancelPick?.(); return;
           }
@@ -1778,6 +2359,7 @@ window.__ModuleLoader__.load({
             event.preventDefault();
             event.stopPropagation();
             setContextMenu(null);
+            focusTyping();
             return;
           }
           // El diálogo nativo detiene la página; ninguna tecla debe enviarse al canvas detrás.
@@ -1786,6 +2368,21 @@ window.__ModuleLoader__.load({
               event.preventDefault(); event.stopPropagation(); answer(event.key === "Enter");
             }
             return;
+          }
+          const keys = keyStateRef.current;
+          // IME y teclas muertas necesitan el textarea editable: aquí solo se suelta la tecla al navegador.
+          if (event.isComposing || keys.composing || event.key === "Process") return;
+          if (event.key === "Dead") {
+            keys.dead = true;
+            return;
+          }
+          // ´ y después Shift+A: apretar Shift no cancela la tilde que espera la letra.
+          if (keys.dead && ["Shift", "CapsLock", "AltGraph"].includes(event.key)) return;
+          if (keys.dead) {
+            const printable = typeof event.key === "string" && [...event.key].length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+            if (printable) { keys.dead = false; return; }
+            keys.dead = false;
+            clearIme();
           }
           const intent = liveKey(event);
           if (!intent) return;
@@ -1798,9 +2395,11 @@ window.__ModuleLoader__.load({
           push(intent);
         };
         const onPaste = (event) => {
+          if (event.target !== event.currentTarget && event.target !== imeRef.current) return;
           const text = event.clipboardData && typeof event.clipboardData.getData === "function" ? event.clipboardData.getData("text") : "";
           if (!text) return;
           event.preventDefault();
+          clearIme();
           push({ type: "text", text: text.slice(0, 20000) });
         };
         const answerHelp = (done) => {
@@ -1814,7 +2413,7 @@ window.__ModuleLoader__.load({
           const current = dialog;
           setDialog(null);
           if (!current) return;
-          if (viewRef.current && typeof viewRef.current.focus === "function") viewRef.current.focus({ preventScroll: true });
+          focusTyping();
           deps.rpc("dialog", { session: sessionId, accept, ...(current.dialog === "prompt" && accept ? { text: promptText } : {}) })
             .catch((e) => { if (propsRef.current.onError) propsRef.current.onError(String((e && e.message) || e)); });
         };
@@ -1839,16 +2438,35 @@ window.__ModuleLoader__.load({
           "data-mode": mode,
           "data-closed": status === "closed" ? "true" : undefined,
           "data-typing": typing ? "true" : undefined,
+          "data-key-focus": keyFocus ? "true" : undefined,
           "aria-busy": loading ? "true" : undefined,
-          tabIndex: 0,
+          tabIndex: -1,
           role: "application",
           "aria-label": "Vista del navegador: el puntero, la rueda y el teclado van a la página. F6 o Ctrl+L vuelven a la barra de dirección. Ctrl+F busca en la página",
           onKeyDown,
           onPaste,
-          onFocus: () => setTyping(true),
-          onBlur: () => setTyping(false),
+          onFocus: () => { setTyping(true); setKeyFocus(!pointerFocusRef.current); },
+          onBlur: () => { setTyping(false); setKeyFocus(false); keyStateRef.current.dead = false; keyStateRef.current.composing = false; clearIme(); },
           onContextMenu: openContextMenu,
         },
+          h("textarea", {
+            ref: imeRef,
+            "data-dsh-browser-ime": "",
+            tabIndex: 0,
+            "aria-label": "Entrada de teclado para la página",
+            autoComplete: "off",
+            autoCorrect: "off",
+            autoCapitalize: "off",
+            spellCheck: false,
+            style: { position: "absolute", width: 1, height: 1, margin: -1, padding: 0, border: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", opacity: 0, pointerEvents: "none", resize: "none", fontSize: 16 },
+            onInput: onImeInput,
+            onCompositionStart: () => { keyStateRef.current.composing = true; keyStateRef.current.dead = false; },
+            onCompositionEnd: (event) => {
+              keyStateRef.current.composing = false;
+              keyStateRef.current.dead = false;
+              commitIme(event && typeof event.data === "string" ? event.data : "");
+            },
+          }),
           h("canvas", {
             ref: canvasRef,
             "data-dsh-browser-canvas": "",
@@ -1874,10 +2492,11 @@ window.__ModuleLoader__.load({
           // Sin valor numérico (no se sabe cuánto falta): el lector de pantalla oye qué se está cargando.
           loading ? h("div", { "data-dsh-browser-progress": "", role: "progressbar", "aria-label": "Cargando la página", "aria-valuetext": "Cargando " + (props.pageLabel || "la página") }) : null,
           help
-            ? h("div", { "data-dsh-browser-help": "", role: "alert", "aria-label": "El agente pide tu ayuda" },
+            ? h("div", { "data-dsh-browser-help": "", role: "region", "aria-label": "El agente pide tu ayuda" },
                 h("div", { "data-dsh-browser-help-text": "" },
-                  h("strong", null, help.title || "El agente pide tu ayuda"),
-                  h("span", null, help.prompt || "Haz el paso en la página y avisa."),
+                  h("div", { "data-dsh-browser-help-msg": "", role: "alert" },
+                    h("strong", null, help.title || "El agente pide tu ayuda"),
+                    h("span", null, help.prompt || "Haz el paso en la página y avisa.")),
                    h("label", null, "Nota para el agente (opcional, sin contraseñas ni códigos)",
                      h("input", { type: "text", maxLength: 500, value: helpNote, autoComplete: "off", onChange: (event) => setHelpNote(event.currentTarget.value),
                        onKeyDown: (event) => event.stopPropagation(), onPaste: (event) => event.stopPropagation() }))),
@@ -1931,7 +2550,10 @@ window.__ModuleLoader__.load({
             canGoBack: props.canGoBack,
             canGoForward: props.canGoForward,
             onAction: runContextAction,
-            onClose: () => setContextMenu(null),
+            onClose: () => {
+              setContextMenu(null);
+              focusTyping();
+            },
           }));
       };
     }
@@ -1976,9 +2598,9 @@ window.__ModuleLoader__.load({
         };
         const onlyProject = shown.every((server) => server.project);
         const title = onlyProject ? "Vista del proyecto" : shown.length === 1 ? "Servidor local listo" : "Servidores locales listos";
-        return h("div", { "data-dsh-servers-dock": "", role: "status", "aria-label": title },
+        return h("div", { "data-dsh-servers-dock": "", role: "region", "aria-label": title },
           h("span", { "data-dsh-servers-dock-dot": "", "aria-hidden": "true" }),
-          h("span", { "data-dsh-servers-dock-title": "" }, title),
+          h("span", { "data-dsh-servers-dock-title": "", role: "status" }, title),
           h("span", { "data-dsh-servers-dock-list": "" },
             shown.slice(0, 3).flatMap((server) => {
               const button = h("button", {
@@ -1991,7 +2613,7 @@ window.__ModuleLoader__.load({
               },
                 h("span", { "data-dsh-servers-dock-url": "" }, serverLabel(server)),
                 h("span", { "data-dsh-servers-dock-cta": "" }, openingUrl === server.url ? "Abriendo…" : "Abrir", h(Icon.external)));
-              // Con varias páginas se elige cuál abrir: antes solo existía la primera del escaneo.
+              // Con varias páginas se elige cuál abrir.
               const pages = server.project && Array.isArray(server.pages) ? server.pages : [];
               if (pages.length < 2) return [button];
               return [button, h("select", {
@@ -2026,6 +2648,13 @@ window.__ModuleLoader__.load({
     const boxStyle = (box) => box && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(box[key]) && box[key] >= 0 && box[key] <= 1)
       ? { left: box.x * 100 + '%', top: box.y * 100 + '%', width: box.width * 100 + '%', height: box.height * 100 + '%' } : null;
     const helpSeconds = (help, now) => Number.isFinite(help?.startedAt) && Number.isFinite(help?.timeoutMs) ? Math.max(0, Math.ceil((help.startedAt + help.timeoutMs - now) / 1000)) : null;
+    /** Espera hasta que cambia el segundo mostrado del contador de ayuda; null si no hay cuenta o ya venció. */
+    const helpTickDelay = (help, now) => {
+      if (!Number.isFinite(help?.startedAt) || !Number.isFinite(help?.timeoutMs)) return null;
+      const remaining = help.startedAt + help.timeoutMs - now;
+      if (!(remaining > 0)) return null;
+      return Math.max(1, remaining - (Math.ceil(remaining / 1000) - 1) * 1000);
+    };
     const helpPayload = (session, requestId, done, note) => ({ session, requestId, done, ...(note.trim() ? { note: note.trim().slice(0, 500) } : {}) });
 
     function makeInspector(deps) {
@@ -2139,6 +2768,7 @@ window.__ModuleLoader__.load({
       return function BrowserPanel(props) {
         const conversationId = props.conversationId;
         const visible = props.visible !== false;
+        const floating = props.floating === true;
         const snapshot = useStore(deps.store);
         useStore(folderStore);
         const folderState = folderStore.forConversation(conversationId);
@@ -2231,8 +2861,23 @@ window.__ModuleLoader__.load({
         }, [menuOpen]);
         const [confirmClear, setConfirmClear] = React.useState(false);
         const menuRef = React.useRef(null);
+        const securityButtonRef = React.useRef(null);
+        const securityTriggerRef = React.useRef(null);
+        const tabMenuTriggerRef = React.useRef(null);
         const viewRef = React.useRef(null);
         const rootRef = React.useRef(null);
+        const resizeRef = React.useRef(props.onResize);
+        resizeRef.current = props.onResize;
+        React.useEffect(() => {
+          if (!floating || typeof resizeRef.current !== "function") return undefined;
+          const root = rootRef.current;
+          const floatElement = root && typeof root.closest === "function" ? root.closest("[data-dockkit-float]") : null;
+          if (!floatElement) return undefined;
+          return attachFloatResizeCorners(floatElement, (rect, previous) => {
+            const commit = resizeRef.current;
+            return typeof commit === "function" ? commit(rect, previous) : false;
+          });
+        }, [floating]);
         const findRef = React.useRef(null);
         const searchedQuery = React.useRef("");
         const [findOpen, setFindOpen] = React.useState(false);
@@ -2248,6 +2893,11 @@ window.__ModuleLoader__.load({
         const sessionRef = React.useRef(sessionId);
         sessionRef.current = sessionId;
         const lastUserAt = React.useRef(0);
+        const mountedRef = React.useRef(true);
+        React.useEffect(() => {
+          mountedRef.current = true;
+          return () => { mountedRef.current = false; };
+        }, []);
         // Con la vista en vivo no se piden capturas: el plugin dejaba de sacar una por segundo, que además
         // hacía fila con los comandos del agente.
         const frame = useFrame(session && live === false ? session.thumbnailAttachmentId : null);
@@ -2255,23 +2905,28 @@ window.__ModuleLoader__.load({
         React.useEffect(() => (visible && live !== null ? deps.store.acquire({ thumbnails: live === false }) : undefined), [visible, live]);
         React.useEffect(() => {
           if (!visible || !session || !isBusyAction(session.action)) return undefined;
-          // Con la pestaña oculta nadie ve el contador de «hace N s»: se dibuja menos y no se repinta tan seguido.
+          // Con la pestaña oculta nadie ve el contador de «hace N s»: se pausa y se retoma al volver.
           const tick = () => setNow(Date.now());
           const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
-          let id = setInterval(tick, hidden() ? 5000 : 1000);
+          let id = null;
+          const stop = () => { if (id !== null) { clearInterval(id); id = null; } };
+          const start = () => { stop(); if (!hidden()) id = setInterval(tick, 1000); };
+          start();
           const onVisibility = () => {
-            clearInterval(id);
-            id = setInterval(tick, hidden() ? 5000 : 1000);
+            if (hidden()) { stop(); return; }
+            start();
             tick();
           };
           if (typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", onVisibility);
           return () => {
-            clearInterval(id);
+            stop();
             if (typeof document !== "undefined" && typeof document.removeEventListener === "function") document.removeEventListener("visibilitychange", onVisibility);
           };
         }, [visible, session && session.action]);
 
         const refreshTabsRef = React.useRef(null);
+        const tabsInFlightRef = React.useRef(null);
+        const tabsRetryRef = React.useRef(null);
         // Lo último que falló al abrir o navegar: el aviso del pie ofrece «Reintentar» con lo mismo.
         const retryRunRef = React.useRef(null);
         const run = React.useCallback(async (label, method, payload) => {
@@ -2294,19 +2949,38 @@ window.__ModuleLoader__.load({
           }
         }, []);
 
-        const refreshTabs = React.useCallback(async (id) => {
-          if (!id) { setTabs([]); return; }
-          // Recién abierta, la sesión responde «not ready» un momento: se reintenta un par de veces.
-          for (let attempt = 0; attempt < 4; attempt += 1) {
-            try {
-              const value = await deps.rpc("tabs", { session: id });
-              if (sessionRef.current === id) setTabs((prev) => keepTabHistory(prev, Array.isArray(value && value.tabs) ? value.tabs : []));
-              return;
-            } catch (_) {
-              await new Promise((resolve) => setTimeout(resolve, 1200));
-              if (sessionRef.current !== id) return;
+        const refreshTabs = React.useCallback((id) => {
+          if (!id) { setTabs([]); return Promise.resolve(); }
+          const inFlight = tabsInFlightRef.current;
+          if (inFlight && inFlight.id === id) { inFlight.again = true; return inFlight.promise; }
+          const task = (async () => {
+            // Recién abierta, la sesión responde «not ready» un momento: se reintenta un par de veces.
+            for (let attempt = 0; attempt < 4; attempt += 1) {
+              try {
+                const value = await deps.rpc("tabs", { session: id });
+                if (!mountedRef.current) return;
+                if (sessionRef.current === id) setTabs((prev) => keepTabHistory(prev, Array.isArray(value && value.tabs) ? value.tabs : []));
+                return;
+              } catch (_) {
+                if (!mountedRef.current || sessionRef.current !== id) return;
+                await new Promise((resolve) => {
+                  const timer = setTimeout(() => { tabsRetryRef.current = null; resolve(); }, 1200);
+                  tabsRetryRef.current = { cancel: () => { clearTimeout(timer); tabsRetryRef.current = null; resolve(); } };
+                });
+                if (!mountedRef.current || sessionRef.current !== id) return;
+              }
             }
-          }
+          })();
+          const entry = { id, again: false, promise: null };
+          entry.promise = task.then(() => {
+            if (tabsInFlightRef.current !== entry) return undefined;
+            tabsInFlightRef.current = null;
+            // Si otra lectura pidió la lista mientras esta viajaba, se hace una sola vuelta más con lo último.
+            if (entry.again && mountedRef.current && sessionRef.current === id) return refreshTabs(id);
+            return undefined;
+          });
+          tabsInFlightRef.current = entry;
+          return entry.promise;
         }, []);
         refreshTabsRef.current = refreshTabs;
         // La observación solo anota la URL de las navegaciones explícitas; la pestaña activa sabe la real.
@@ -2376,12 +3050,14 @@ window.__ModuleLoader__.load({
             // El foco estaba en el menú que desaparece: vuelve al botón «⋯» en vez de perderse.
             if (inside) focusMenuTrigger(menuRef.current);
           };
-          const first = menuRef.current && menuRef.current.querySelector('[role="menuitem"]');
-          if (first && typeof first.focus === "function") first.focus();
+          if (!confirmClear) {
+            const first = menuRef.current && menuRef.current.querySelector('[role="menuitem"]');
+            if (first && typeof first.focus === "function") first.focus();
+          }
           document.addEventListener("mousedown", onDown);
           document.addEventListener("keydown", onKey);
           return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
-        }, [menuOpen]);
+        }, [menuOpen, confirmClear]);
         React.useEffect(() => { if (!editing) setAddress(url); }, [url, editing, sessionId]);
 
         // Ajustar la ventana del agente al panel: la página se dibuja a este ancho y se lee a tamaño real
@@ -2605,7 +3281,7 @@ window.__ModuleLoader__.load({
             await startedHere(await run(label, "start", { conversationId, url: target }));
             return;
           }
-          // Con la pestaña activa en blanco se abre ahí: antes quedaba una «Pestaña nueva» huérfana.
+          // Con la pestaña activa en blanco se abre ahí, para no dejar una «Pestaña nueva» huérfana.
           if (plan === "navigate") {
             await run(label, "navigate", { session: sessionId, url: target });
             return;
@@ -2857,6 +3533,7 @@ window.__ModuleLoader__.load({
         React.useEffect(() => () => {
           if (textTimer.current !== null) clearTimeout(textTimer.current);
           if (statusNoticeTimer.current !== null) clearTimeout(statusNoticeTimer.current);
+          if (tabsRetryRef.current) tabsRetryRef.current.cancel();
         }, []);
 
         const interrupt = () => {
@@ -2906,8 +3583,18 @@ window.__ModuleLoader__.load({
             setOpeningPersonal(false);
           }
         };
-        const showSecurityDetails = async (forceOpen) => {
-          if (securityOpen && !forceOpen) { securityRequest.current += 1; setSecurityOpen(false); return; }
+        const closeSecurityDetails = () => {
+          setSecurityOpen(false);
+          const trigger = securityTriggerRef.current;
+          securityTriggerRef.current = null;
+          if (trigger && trigger.isConnected !== false && typeof trigger.focus === "function") trigger.focus();
+          else focusMenuTrigger(menuRef.current);
+        };
+        const showSecurityDetails = async (forceOpen, source) => {
+          if (securityOpen && !forceOpen) { securityRequest.current += 1; closeSecurityDetails(); return; }
+          securityTriggerRef.current = source === "security"
+            ? securityButtonRef.current
+            : (menuRef.current?.querySelector?.("button") || null);
           const request = ++securityRequest.current;
           setSecurityOpen(true);
           setSecurityDetails(null);
@@ -3014,7 +3701,7 @@ window.__ModuleLoader__.load({
           ? "El navegador interno de CLDESH no está disponible"
           : !session ? ""
           : busy ? actionText(session.action) + " · " + elapsedText(session.since, now)
-          // Quieto: «Listo», como un navegador (antes decía «inactivo», que parecía un error).
+          // Quieto: «Listo», como un navegador («inactivo» parece un error).
           : !session.action || session.action === "idle" ? "Listo" : actionText(session.action);
 
         const handleMenuAction = (action, linkUrl) => {
@@ -3030,9 +3717,18 @@ window.__ModuleLoader__.load({
             write.call(navigator.clipboard, text).then(() => flashNotice("Copiado.")).catch(() => setError("No se pudo copiar."));
           }
         };
+        const focusTabMenuTrigger = () => {
+          const trigger = tabMenuTriggerRef.current;
+          tabMenuTriggerRef.current = null;
+          if (trigger && trigger.isConnected !== false && typeof trigger.focus === "function") trigger.focus();
+        };
         const openTabMenu = (event, tab) => {
           event.preventDefault();
           if (typeof event.stopPropagation === "function") event.stopPropagation();
+          const target = event.currentTarget;
+          tabMenuTriggerRef.current = (target && typeof target.getAttribute === "function" && target.getAttribute("role") === "tab")
+            ? target
+            : (target?.querySelector?.('[role="tab"]') || (typeof document !== "undefined" ? document.activeElement : null));
           const root = rootRef.current;
           const rect = root && typeof root.getBoundingClientRect === "function" ? root.getBoundingClientRect() : null;
           const placed = placeContextMenu(rect, event.clientX, event.clientY);
@@ -3041,6 +3737,8 @@ window.__ModuleLoader__.load({
         const runTabMenuAction = (action) => {
           const entry = tabMenu && tabMenu.tab;
           setTabMenu(null);
+          if (action !== "close-tab") focusTabMenuTrigger();
+          else tabMenuTriggerRef.current = null;
           if (!entry) return;
           if (action === "reload-tab") {
             (async () => { if (!entry.active) await activateTab(entry); step("reload", "Recargando…")(); })();
@@ -3074,7 +3772,7 @@ window.__ModuleLoader__.load({
             setShotMenu((current) => current && current.token === token ? { ...current, url: value && typeof value.url === "string" ? value.url : null } : current);
           }).catch((e) => setError(String((e && e.message) || e)));
         };
-        return h("div", { "data-dsh-browser": "", ref: rootRef, onKeyDownCapture: onPanelKey, onClick: () => { if (tabMenu) setTabMenu(null); } },
+        return h("div", { "data-dsh-browser": "", ref: rootRef, onKeyDownCapture: onPanelKey, onClick: () => { if (tabMenu) { setTabMenu(null); tabMenuTriggerRef.current = null; } } },
           h("form", { "data-dsh-browser-bar": "", onSubmit: go },
             // Atrás/adelante se apagan cuando el historial de la pestaña no tiene a dónde ir (como un navegador);
             // sin ese dato (vista sin conexión en vivo) quedan como antes. El atajo va en el título.
@@ -3085,7 +3783,7 @@ window.__ModuleLoader__.load({
               : h("button", { type: "button", title: "Recargar (F5)", "aria-label": "Recargar", "aria-keyshortcuts": "F5 Control+R", disabled: !sessionId, onClick: step("reload", "Recargando…") }, h(Icon.reload)),
             sessionId && url && connection.kind !== "none"
               ? /^https:/iu.test(url)
-                ? h("button", { type: "button", "data-dsh-browser-security": connection.kind, title: connection.label, "aria-label": connection.label, "aria-expanded": securityOpen ? "true" : "false", onClick: showSecurityDetails },
+                ? h("button", { ref: securityButtonRef, type: "button", "data-dsh-browser-security": connection.kind, title: connection.label, "aria-label": connection.label, "aria-expanded": securityOpen ? "true" : "false", onClick: () => showSecurityDetails(false, "security") },
                     connection.kind === "secure" ? h(Icon.lock) : h(Icon.warn),
                     connection.kind === "insecure" ? h("span", { "data-dsh-browser-security-text": "" }, "Revisar") : null)
                 : h("span", { "data-dsh-browser-security": connection.kind, title: connection.label, "aria-label": connection.label, role: "img" },
@@ -3107,6 +3805,12 @@ window.__ModuleLoader__.load({
               onChange: (event) => setAddress(event.target.value),
               onKeyDown: (event) => { if (event.key === "Escape") { setEditing(false); setAddress(url); event.target.blur(); } },
             }),
+            floating && typeof props.onExpand === "function"
+              ? h("button", { type: "button", "data-dsh-browser-expand": "", title: "Ampliar el navegador al panel lateral", "aria-label": "Ampliar el navegador al panel lateral", onClick: () => props.onExpand() }, "Ampliar")
+              : null,
+            !floating && typeof props.onShrink === "function"
+              ? h("button", { type: "button", "data-dsh-browser-shrink": "", title: "Pasar el navegador a una ventana pequeña", "aria-label": "Pasar el navegador a una ventana pequeña", onClick: () => props.onShrink() }, "Ventana pequeña")
+              : null,
             // Como la lupa de Chrome: con un zoom distinto de 100 % queda a la vista y un clic lo restablece.
             live === true && sessionId && Math.abs(zoom - 1) > 0.001
               ? h("button", { type: "button", "data-dsh-browser-zoom-badge": "", title: "Zoom " + zoomLabel(zoom) + ": volver a 100 % (Ctrl 0)", "aria-label": "Zoom " + zoomLabel(zoom) + ", volver a 100 %", onClick: () => changeZoom(0) }, zoomLabel(zoom))
@@ -3155,7 +3859,7 @@ window.__ModuleLoader__.load({
                 "aria-expanded": menuOpen ? "true" : "false",
                 onClick: () => { setMenuOpen(!menuOpen); setConfirmClear(false); },
               }, h(Icon.more)),
-              menuOpen
+              menuOpen && !confirmClear
                 ? h("div", { "data-dsh-browser-menu": "", role: "menu", "aria-label": "Opciones del navegador", onKeyDown: menuArrowKeys },
                      personalTarget && personalBrowsers.length > 1 ? h('div', { role: 'group', 'aria-label': 'Abrir en otro navegador', 'data-dsh-personal-choices': '' },
                        h('span', null, 'Abrir en otro navegador'), personalBrowsers.slice(1).map((browser) => h('button', { type: 'button', key: browser, role: 'menuitem', onClick: () => {
@@ -3164,7 +3868,7 @@ window.__ModuleLoader__.load({
                        } }, personalNames[browser]))) : null,
                     h("button", {
                       type: "button", role: "menuitem",
-                      onClick: () => { setMenuOpen(false); showSecurityDetails(true); },
+                      onClick: () => { setMenuOpen(false); showSecurityDetails(true, "menu"); },
                     }, h(Icon.lock), h("span", null, "Revisar conexión y permisos")),
                     h("div", { "data-dsh-browser-menu-label": "", id: "dsh-browser-view-size" }, "Tamaño de la página"),
                     h("div", { role: "group", "aria-labelledby": "dsh-browser-view-size", "data-dsh-browser-menu-group": "" },
@@ -3187,13 +3891,20 @@ window.__ModuleLoader__.load({
                           h("button", { type: "button", "data-dsh-browser-zoom-value": "", "aria-label": "Restablecer el zoom a 100 % (Ctrl 0)", title: "Restablecer (Ctrl 0)", onClick: () => changeZoom(0) }, zoomLabel(mode === "panel" ? zoom : 1)),
                           h("button", { type: "button", "aria-label": "Acercar (Ctrl +)", title: "Acercar (Ctrl +)", disabled: zoom >= 2, onClick: () => changeZoom(1) }, "+"))
                       : null,
-                    confirmClear
-                      ? h("div", { "data-dsh-browser-menu-confirm": "", role: "alertdialog", "aria-label": "Confirmar el borrado" },
-                          h("p", null, "Se cierra el navegador interno y se borran cookies, inicios de sesión, historial y caché. Lo que el agente esté haciendo en él se corta."),
-                          h("div", null,
-                            h("button", { type: "button", onClick: () => setConfirmClear(false) }, "Cancelar"),
-                            h("button", { type: "button", "data-danger": "true", onClick: clearData }, "Borrar")))
-                      : h("button", { type: "button", role: "menuitem", "data-danger": "true", onClick: () => setConfirmClear(true) }, h(Icon.trash), h("span", null, "Borrar datos de navegación…")))
+                    h("button", { type: "button", role: "menuitem", "data-danger": "true", onClick: () => setConfirmClear(true) }, h(Icon.trash), h("span", null, "Borrar datos de navegación…")))
+                : null,
+              menuOpen && confirmClear
+                ? h("div", {
+                    "data-dsh-browser-menu": "",
+                    "data-dsh-browser-menu-confirm": "",
+                    role: "alertdialog",
+                    "aria-label": "Confirmar el borrado",
+                    "aria-describedby": "dsh-browser-clear-desc-" + (sessionId || "default"),
+                  },
+                    h("p", { id: "dsh-browser-clear-desc-" + (sessionId || "default") }, "Se cierra el navegador interno y se borran cookies, inicios de sesión, historial y caché. Lo que el agente esté haciendo en él se corta."),
+                    h("div", null,
+                      h("button", { type: "button", autoFocus: true, onClick: () => setConfirmClear(false) }, "Cancelar"),
+                      h("button", { type: "button", "data-danger": "true", onClick: clearData }, "Borrar")))
                 : null),
             live === true && sessionId ? h('button', { ref: inspectorButton, type: 'button', 'data-dsh-inspector-toggle': '', 'aria-expanded': inspectorOpen, 'aria-keyshortcuts': 'Control+Shift+I', onClick: () => setInspectorOpen(!inspectorOpen) },
                'Inspector', currentDiagnostics && (currentDiagnostics.consoleErrors || currentDiagnostics.networkFailed) ? h('span', { 'data-dsh-inspector-count': '', 'aria-label': `${currentDiagnostics.consoleErrors} errores de consola y ${currentDiagnostics.networkFailed} fallos de red` }, `${currentDiagnostics.consoleErrors}/${currentDiagnostics.networkFailed}`) : null) : null,
@@ -3240,9 +3951,9 @@ window.__ModuleLoader__.load({
           securityOpen
             ? h("section", {
                 "data-dsh-browser-security-details": "", role: "dialog", "aria-label": "Conexión y permisos del sitio",
-                onKeyDown: (event) => { if (event.key === "Escape") { event.stopPropagation(); setSecurityOpen(false); focusMenuTrigger(menuRef.current); } },
+                onKeyDown: (event) => { if (event.key === "Escape") { event.stopPropagation(); closeSecurityDetails(); } },
               },
-                h("button", { type: "button", "data-dsh-browser-security-close": "", "aria-label": "Cerrar diagnóstico", title: "Cerrar (Esc)", autoFocus: true, onClick: () => { setSecurityOpen(false); focusMenuTrigger(menuRef.current); } }, "×"),
+                h("button", { type: "button", "data-dsh-browser-security-close": "", "aria-label": "Cerrar diagnóstico", title: "Cerrar (Esc)", autoFocus: true, onClick: closeSecurityDetails }, "×"),
                 h("strong", null, connection.label || "Seguridad de la conexión"),
                 securityDetails?.error
                   ? h("p", null, securityDetails.error)
@@ -3301,110 +4012,147 @@ window.__ModuleLoader__.load({
                 }, sessionLabel(s, sessions.length - index))))
             : null,
           folderState.folders.length > 0 || (sessionId && allTabs.length > 1)
-            ? h("div", { "data-dsh-browser-folders": "", role: "tablist", "aria-label": "Carpetas de pestañas" },
-                h("button", {
-                  type: "button",
-                  "data-dsh-browser-folder-chip": "all",
-                  "aria-selected": folderState.activeFolder === "all" ? "true" : "false",
-                  onClick: () => folderStore.setActive(conversationId, "all"),
-                }, `Todas (${folderCounts.all || 0})`),
-                folderState.folders.map((folder) => {
-                  const count = folderCounts[folder.id] || 0;
-                  const isActive = folderState.activeFolder === folder.id;
-                  return h("span", { key: folder.id, "data-dsh-browser-folder-item": "", "data-active": isActive ? "true" : undefined },
-                    h("button", {
-                      type: "button",
-                      "data-dsh-browser-folder-chip": folder.id,
-                      "aria-selected": isActive ? "true" : "false",
-                      title: `Carpeta «${folder.name}» (${count} pestañas)`,
-                      onClick: () => {
-                        folderStore.setActive(conversationId, folder.id);
-                        const inFolder = folderStore.filterTabs(conversationId, allTabs, folder.id);
-                        if (inFolder.length && !inFolder.some((t) => t.active)) {
-                          activateTab(inFolder[0]);
-                        }
-                      },
-                    }, h(Icon.folder), " ", folder.name, ` (${count})`),
-                    h("button", {
-                      type: "button",
-                      "data-dsh-browser-folder-remove": folder.id,
-                      title: `Quitar carpeta «${folder.name}»`,
-                      "aria-label": `Quitar carpeta ${folder.name}`,
-                      onClick: () => folderStore.removeFolder(conversationId, folder.id),
-                    }, "×"));
-                }),
-                folderState.activeFolder !== "all" && filteredTabs.length > 0
-                  ? h("button", {
-                      type: "button",
-                      "data-dsh-browser-folder-cite": "",
-                      title: "Citar todas las pestañas de esta carpeta en el chat",
-                      onClick: citeActiveFolder,
-                    }, "Citar carpeta")
-                  : null,
-                newFolderInput !== null
-                  ? h("form", {
-                      "data-dsh-browser-folder-form": "",
-                      onSubmit: (e) => {
-                        if (e && typeof e.preventDefault === "function") e.preventDefault();
-                        const clean = String(newFolderInput || "").trim();
-                        setNewFolderInput(null);
-                        if (!clean) return;
-                        if (activeTab) folderStore.assignTabs(conversationId, clean, [activeTab]);
-                        else folderStore.ensureFolder(conversationId, clean);
-                      },
-                    },
-                      h("input", {
-                        type: "text",
-                        "data-dsh-browser-folder-input": "",
-                        value: newFolderInput,
-                        placeholder: "Nombre de carpeta…",
-                        "aria-label": "Nombre de la nueva carpeta",
-                        autoFocus: true,
-                        onChange: (e) => setNewFolderInput(e.target.value),
-                        onKeyDown: (e) => { if (e.key === "Escape") setNewFolderInput(null); },
-                      }),
-                      h("button", { type: "submit", "data-dsh-browser-folder-save": "", disabled: !String(newFolderInput || "").trim() }, "Crear"),
-                      h("button", { type: "button", "data-dsh-browser-folder-cancel": "", "aria-label": "Cancelar nueva carpeta", title: "Cancelar (Esc)", onClick: () => setNewFolderInput(null) }, "×"))
-                  : h("button", {
-                      type: "button",
-                      "data-dsh-browser-folder-add": "",
-                      title: "Crear carpeta (asigna la pestaña activa)",
-                      onClick: () => setNewFolderInput(""),
-                    }, "+ Carpeta"))
-            : null,
-          allTabs.length > 1 || (sessionId && allTabs.length)
-            ? h("div", { "data-dsh-browser-tabs": "", role: "tablist", "aria-label": "Pestañas" },
-                visibleTabs.map((tab) => {
-                  const tabFolder = folderState.activeFolder === "all" ? folderStore.folderOfTab(conversationId, tab) : null;
-                  return h("div", { key: tab.tabId, "data-dsh-browser-tab": "", "data-active": tab.active ? "true" : undefined, onContextMenu: (event) => openTabMenu(event, tab) },
+            ? (() => {
+                const folderTabItems = [{ tabId: "all" }, ...folderState.folders.map((folder) => ({ tabId: folder.id }))];
+                const activeFolderObj = folderState.folders.find((f) => f.id === folderState.activeFolder) || null;
+                const selectFolderTab = (folderId) => {
+                  folderStore.setActive(conversationId, folderId);
+                  if (folderId === "all") return;
+                  const inFolder = folderStore.filterTabs(conversationId, allTabs, folderId);
+                  if (inFolder.length && !inFolder.some((t) => t.active)) activateTab(inFolder[0]);
+                };
+                const onFolderKeyDown = (event, currentId) => {
+                  const nextId = tabKeyboardTarget(folderTabItems, currentId, event.key);
+                  if (nextId === null) return;
+                  event.preventDefault();
+                  const nextIndex = folderTabItems.findIndex((item) => String(item.tabId) === String(nextId));
+                  const buttons = event.currentTarget.closest("[data-dsh-browser-folders-list]")?.querySelectorAll('[role="tab"]');
+                  if (buttons && buttons[nextIndex]) buttons[nextIndex].focus();
+                  selectFolderTab(nextId);
+                };
+                return h("div", { "data-dsh-browser-folders": "" },
+                  h("div", { "data-dsh-browser-folders-list": "", role: "tablist", "aria-label": "Carpetas de pestañas" },
                     h("button", {
                       type: "button",
                       role: "tab",
-                      tabIndex: tab.active ? 0 : -1,
-                      "aria-selected": tab.active ? "true" : "false",
-                      title: (tabFolder ? `[${tabFolder.name}] ` : "") + (tab.title && tab.title !== tab.url ? tab.title + "\n" : "") + (tab.url || ""),
-                      onClick: tab.active ? undefined : () => activateTab(tab),
-                      onKeyDown: (event) => {
-                        const nextId = tabKeyboardTarget(visibleTabs, tab.tabId, event.key);
-                        if (nextId === null) return;
-                        event.preventDefault();
-                        const nextIndex = visibleTabs.findIndex((item) => String(item.tabId) === String(nextId));
-                        const buttons = event.currentTarget.closest("[data-dsh-browser-tabs]")?.querySelectorAll('[role="tab"]');
-                        if (buttons && buttons[nextIndex]) buttons[nextIndex].focus();
-                        activateTab(visibleTabs[nextIndex]);
+                      tabIndex: folderState.activeFolder === "all" ? 0 : -1,
+                      "data-dsh-browser-folder-chip": "all",
+                      "aria-selected": folderState.activeFolder === "all" ? "true" : "false",
+                      onClick: () => selectFolderTab("all"),
+                      onKeyDown: (event) => onFolderKeyDown(event, "all"),
+                    }, `Todas (${folderCounts.all || 0})`),
+                    folderState.folders.map((folder) => {
+                      const count = folderCounts[folder.id] || 0;
+                      const isActive = folderState.activeFolder === folder.id;
+                      return h("button", {
+                        key: folder.id,
+                        type: "button",
+                        role: "tab",
+                        tabIndex: isActive ? 0 : -1,
+                        "data-dsh-browser-folder-chip": folder.id,
+                        "aria-selected": isActive ? "true" : "false",
+                        title: `Carpeta «${folder.name}» (${count} pestañas)`,
+                        onClick: () => selectFolderTab(folder.id),
+                        onKeyDown: (event) => onFolderKeyDown(event, folder.id),
+                      }, h(Icon.folder), " ", folder.name, ` (${count})`);
+                    })),
+                  activeFolderObj
+                    ? h("button", {
+                        type: "button",
+                        "data-dsh-browser-folder-remove": activeFolderObj.id,
+                        title: `Quitar carpeta «${activeFolderObj.name}»`,
+                        "aria-label": `Quitar carpeta ${activeFolderObj.name}`,
+                        onClick: () => folderStore.removeFolder(conversationId, activeFolderObj.id),
+                      }, "×")
+                    : null,
+                  folderState.activeFolder !== "all" && filteredTabs.length > 0
+                    ? h("button", {
+                        type: "button",
+                        "data-dsh-browser-folder-cite": "",
+                        title: "Citar todas las pestañas de esta carpeta en el chat",
+                        onClick: citeActiveFolder,
+                      }, "Citar carpeta")
+                    : null,
+                  newFolderInput !== null
+                    ? h("form", {
+                        "data-dsh-browser-folder-form": "",
+                        onSubmit: (e) => {
+                          if (e && typeof e.preventDefault === "function") e.preventDefault();
+                          const clean = String(newFolderInput || "").trim();
+                          setNewFolderInput(null);
+                          if (!clean) return;
+                          if (activeTab) folderStore.assignTabs(conversationId, clean, [activeTab]);
+                          else folderStore.ensureFolder(conversationId, clean);
+                        },
                       },
-                    },
-                      tab.loading ? h("span", { className: "cldesh-ui-spinner", "data-dsh-browser-tab-spinner": "", "aria-label": "Cargando" }) : null,
-                      tabFolder ? h("span", { "data-dsh-browser-tab-badge": "" }, tabFolder.name) : null,
-                      h("span", { "data-dsh-browser-tab-title": "" }, tabLabel(tab))),
-                    allTabs.length > 1 ? h("button", { type: "button", "data-dsh-browser-tab-close": "", title: "Cerrar pestaña", "aria-label": "Cerrar pestaña", onClick: () => closeTab(tab) }, "×") : null);
-                }),
-                h("button", { type: "button", "data-dsh-browser-tab-new": "", title: "Nueva pestaña del navegador", "aria-label": "Nueva pestaña del navegador", onClick: tabOp("create", {}) }, h(Icon.plus)))
+                        h("input", {
+                          type: "text",
+                          "data-dsh-browser-folder-input": "",
+                          value: newFolderInput,
+                          placeholder: "Nombre de carpeta…",
+                          "aria-label": "Nombre de la nueva carpeta",
+                          autoFocus: true,
+                          onChange: (e) => setNewFolderInput(e.target.value),
+                          onKeyDown: (e) => { if (e.key === "Escape") setNewFolderInput(null); },
+                        }),
+                        h("button", { type: "submit", "data-dsh-browser-folder-save": "", disabled: !String(newFolderInput || "").trim() }, "Crear"),
+                        h("button", { type: "button", "data-dsh-browser-folder-cancel": "", "aria-label": "Cancelar nueva carpeta", title: "Cancelar (Esc)", onClick: () => setNewFolderInput(null) }, "×"))
+                    : h("button", {
+                        type: "button",
+                        "data-dsh-browser-folder-add": "",
+                        title: "Crear carpeta (asigna la pestaña activa)",
+                        onClick: () => setNewFolderInput(""),
+                      }, "+ Carpeta"));
+              })()
+            : null,
+          allTabs.length > 1 || (sessionId && allTabs.length)
+            ? (() => {
+                const closableTab = activeTab || allTabs.find((tab) => tab.active) || null;
+                return h("div", { "data-dsh-browser-tabs": "" },
+                  h("div", { "data-dsh-browser-tabs-list": "", role: "tablist", "aria-label": "Pestañas" },
+                    visibleTabs.map((tab) => {
+                      const tabFolder = folderState.activeFolder === "all" ? folderStore.folderOfTab(conversationId, tab) : null;
+                      return h("button", {
+                        key: tab.tabId,
+                        type: "button",
+                        role: "tab",
+                        "data-dsh-browser-tab": "",
+                        "data-active": tab.active ? "true" : undefined,
+                        tabIndex: tab.active ? 0 : -1,
+                        "aria-selected": tab.active ? "true" : "false",
+                        title: (tabFolder ? `[${tabFolder.name}] ` : "") + (tab.title && tab.title !== tab.url ? tab.title + "\n" : "") + (tab.url || ""),
+                        onContextMenu: (event) => openTabMenu(event, tab),
+                        onClick: tab.active ? undefined : () => activateTab(tab),
+                        onKeyDown: (event) => {
+                          const nextId = tabKeyboardTarget(visibleTabs, tab.tabId, event.key);
+                          if (nextId === null) return;
+                          event.preventDefault();
+                          const nextIndex = visibleTabs.findIndex((item) => String(item.tabId) === String(nextId));
+                          const buttons = event.currentTarget.closest("[data-dsh-browser-tabs-list]")?.querySelectorAll('[role="tab"]');
+                          if (buttons && buttons[nextIndex]) buttons[nextIndex].focus();
+                          activateTab(visibleTabs[nextIndex]);
+                        },
+                      },
+                        tab.loading ? h("span", { className: "cldesh-ui-spinner", "data-dsh-browser-tab-spinner": "", "aria-label": "Cargando" }) : null,
+                        tabFolder ? h("span", { "data-dsh-browser-tab-badge": "" }, tabFolder.name) : null,
+                        h("span", { "data-dsh-browser-tab-title": "" }, tabLabel(tab)));
+                    })),
+                  allTabs.length > 1 && closableTab
+                    ? h("button", {
+                        type: "button",
+                        "data-dsh-browser-tab-close": "",
+                        title: `Cerrar pestaña «${tabLabel(closableTab)}»`,
+                        "aria-label": `Cerrar pestaña ${tabLabel(closableTab)}`,
+                        onClick: () => closeTab(closableTab),
+                      }, "×")
+                    : null,
+                  h("button", { type: "button", "data-dsh-browser-tab-new": "", title: "Nueva pestaña del navegador", "aria-label": "Nueva pestaña del navegador", onClick: tabOp("create", {}) }, h(Icon.plus)));
+              })()
             : null,
           tabContextMenu(tabMenu, {
             canClose: allTabs.length > 1,
             onAction: runTabMenuAction,
-            onClose: () => setTabMenu(null),
+            onClose: () => { setTabMenu(null); focusTabMenuTrigger(); },
           }),
           importOpen
             ? h("div", { "data-dsh-browser-import": "", role: "region", "aria-label": "Importar pestañas del navegador principal" },
@@ -3567,6 +4315,8 @@ window.__ModuleLoader__.load({
                 onTabs: onLiveTabs,
                 onSecurity: onLiveSecurity,
                  onDiagnostics: (value) => setDiagnostics({ sessionId, value }), picking,
+                 // Llega con cada tecla y cada paso de rueda: se redibuja el panel a lo sumo una vez por segundo.
+                 onUserInput: () => { const at = Date.now(); if (at - lastUserAt.current > 1000) setNow(at); lastUserAt.current = at; },
                  elementRect: selectedElement?.rect, onInspect: inspectAt,
                  onCancelPick: () => { setPicking(false); pickerButton.current?.focus(); },
                  onHelpTab: (tabId) => tabOp('select', { tabId })(), personalTarget, onOpenPersonal: openInPersonalBrowser,
@@ -3606,8 +4356,15 @@ window.__ModuleLoader__.load({
                 pageContextMenu(shotMenu, {
                   canGoBack: !(activeTab && activeTab.canGoBack === false),
                   canGoForward: !(activeTab && activeTab.canGoForward === false),
-                  onAction: handleMenuAction,
-                  onClose: () => setShotMenu(null),
+                  onAction: (action, linkUrl) => {
+                    setShotMenu(null);
+                    handleMenuAction(action, linkUrl);
+                    if (viewRef.current && typeof viewRef.current.focus === "function") viewRef.current.focus({ preventScroll: true });
+                  },
+                  onClose: () => {
+                    setShotMenu(null);
+                    if (viewRef.current && typeof viewRef.current.focus === "function") viewRef.current.focus({ preventScroll: true });
+                  },
                 }))
             : h("div", { "data-dsh-browser-empty": "" },
                 h(Icon.globe, { size: 28 }),
@@ -3647,7 +4404,7 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // --- Tarjeta de bsk_inspect en el chat -------------------------------------------------
+    // Tarjeta de bsk_inspect en el chat
     // Sin la fila `browserskill` su cliente no se carga, y la tarjeta genérica mostraba la captura como
     // JSON ({"type":"image","attachment":…}). Esta la dibuja como imagen.
     const INSPECT_TITLES = { screenshot: "Captura de la página", observe: "Lectura de la página", snapshot: "Árbol de accesibilidad", html: "HTML de la página", console: "Consola", network: "Red", debug: "Depuración", eval: 'Evaluación de JavaScript', cookies: 'Cookies', pdf: 'PDF de la página', security: 'Certificado', permissions: 'Permisos', upload: 'Carga de archivos', 'wait-for-text': 'Espera de texto', 'stop-loading': 'Detención de carga', 'dialog-status': 'Diálogos', 'dialog-arm': 'Preparación del diálogo', 'dialog-handle': 'Respuesta al diálogo', frames: 'Marcos', storage: 'Almacenamiento', element: 'Elemento', forms: 'Formularios', meta: 'Metadatos' };
@@ -3655,12 +4412,12 @@ window.__ModuleLoader__.load({
     // La respuesta del host es inglés con el id de sesión («[session ab] screenshot of tab 1 (948x854px)»).
     // El rótulo dice qué se hizo; ese texto queda como `title` y en el detalle desplegado.
     const INSPECT_SUMMARIES = {
-      screenshot: "Capturó la página", observe: "Leyó la página", snapshot: "Leyó el árbol de la página",
-      html: "Leyó el HTML de la página", console: "Revisó la consola", network: "Revisó la red de la página",
-      debug: "Revisó los pedidos de la página", eval: "Ejecutó una lectura en la página",
-      extract: "Extrajo datos de la página", pdf: "Guardó la página en PDF",
-      security: "Revisó la seguridad de la página", permissions: "Revisó los permisos de la página",
-      cookies: "Revisó las cookies de la página", accessibility: "Revisó la accesibilidad de la página",
+      screenshot: "Capturar la página", observe: "Leer la página", snapshot: "Leer el árbol de la página",
+      html: "Leer el HTML de la página", console: "Revisar la consola", network: "Revisar la red de la página",
+      debug: "Revisar los pedidos de la página", eval: "Ejecutar una lectura en la página",
+      extract: "Extraer datos de la página", pdf: "Guardar la página en PDF",
+      security: "Revisar la seguridad de la página", permissions: "Revisar los permisos de la página",
+      cookies: "Revisar las cookies de la página", accessibility: "Revisar la accesibilidad de la página",
     };
 
     function firstLineOf(text) {
@@ -3671,7 +4428,7 @@ window.__ModuleLoader__.load({
     /** Frase del rótulo: sale de la acción conocida, nunca del texto del host ni de los ids. */
     function inspectSummary(action, isError) {
       if (isError) return "no se pudo completar";
-      return INSPECT_SUMMARIES[action] || "Inspeccionó la página";
+      return INSPECT_SUMMARIES[action] || "Inspeccionar la página";
     }
 
     /** Modelo de la tarjeta a partir del bloque congelado (en curso o terminado). */
@@ -3743,7 +4500,15 @@ window.__ModuleLoader__.load({
     function makeInspectToolView(sessions) {
       return function BrowserInspectView(props) {
         const model = inspectModel(props.block);
-        const [open, setOpen] = React.useState(model.image !== null || model.thumbnail !== null);
+        const hasMedia = model.image != null || model.thumbnail != null;
+        // En vivo la captura llega después de «en curso»: abrir cuando aparece, sin volver a abrir si la persona la cierra.
+        const [requested, setRequested] = React.useState(hasMedia);
+        const [closed, setClosed] = React.useState(false);
+        const open = !closed && (requested || hasMedia);
+        const toggle = () => {
+          if (open) setClosed(true);
+          else { setClosed(false); setRequested(true); }
+        };
         const preview = React.useRef(null);
         const [thumbFailed, setThumbFailed] = React.useState(false);
         const attached = useAttachmentUrl(sessions, props.sessionId, open ? model.image : null);
@@ -3751,7 +4516,7 @@ window.__ModuleLoader__.load({
         const shown = model.image || (model.thumbnail ? { name: "Captura del navegador interno" } : null);
         const expandable = model.output !== null || shown !== null;
         return h("div", { "data-dsh-inspect": model.state },
-          h("button", { type: "button", "data-dsh-inspect-head": "", "aria-expanded": open ? "true" : "false", disabled: !expandable, onClick: () => setOpen(!open) },
+          h("button", { type: "button", "data-dsh-inspect-head": "", "aria-expanded": open ? "true" : "false", disabled: !expandable, onClick: toggle },
             model.state === "running"
               ? h("span", { className: "cldesh-ui-spinner", "data-dsh-inspect-spin": "", "aria-hidden": "true" })
               : h("span", { "data-dsh-inspect-dot": model.state, "aria-hidden": "true" }),
@@ -3780,21 +4545,41 @@ window.__ModuleLoader__.load({
 [data-sidebar-right-guide-entry="browserskill-observation"]{display:none !important}
 /* Ícono y nombre en la pestaña del panel (el lugar para la cruz lo reserva dsh-cldesh-ui, regla h). */
 [data-dockkit-tab-title] [data-dsh-browser-title]{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-[data-dsh-browser]{--dsh-browser-accent-text:#A8392F;display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;max-width:100%;overflow:hidden;container-type:inline-size;container-name:dsh-browser;background:var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-primary));color:var(--dsw-alias-label-primary);font-size:13px}
+[data-dsh-browser]{--dsh-browser-accent-text:var(--cldesh-accent-text, #1F6B42);display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;max-width:100%;overflow:hidden;container-type:inline-size;container-name:dsh-browser;background:var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-primary));color:var(--dsw-alias-label-primary);font-size:13px}
 [data-dsh-browser] *{box-sizing:border-box}
 [data-dsh-browser-bar]{display:flex;align-items:center;gap:2px;padding:6px 8px;min-width:0;border-bottom:1px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2))}
 [data-dsh-browser-bar] > button{all:unset;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;color:var(--dsw-alias-label-secondary);cursor:pointer;flex:0 0 auto}
 [data-dsh-browser-bar] > [data-dsh-browser-open-user]{width:auto;gap:5px;padding:0 8px;white-space:nowrap;font-size:11px}
+[data-dsh-browser-bar] > [data-dsh-browser-expand],
+[data-dsh-browser-bar] > [data-dsh-browser-shrink]{width:auto;min-width:0;gap:4px;padding:0 8px;white-space:nowrap;font-size:11.5px;color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l2)}
+[data-dsh-browser-float] [data-dockkit-float-grip]{padding-left:20px;padding-right:24px}
+[data-dsh-browser-float] > [data-dockkit-float-resize]{pointer-events:none;opacity:0}
+[data-dsh-browser-resizes]{position:absolute;inset:0;z-index:8;pointer-events:none;border-radius:inherit}
+[data-dsh-browser-resize]{position:absolute;appearance:none;-webkit-appearance:none;box-sizing:border-box;display:block;width:18px;height:18px;margin:0;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-secondary);pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;cursor:nwse-resize}
+[data-dsh-browser-resize="ne"],[data-dsh-browser-resize="sw"]{cursor:nesw-resize}
+[data-dsh-browser-resize="nw"]{left:0;top:0}
+[data-dsh-browser-resize="ne"]{right:0;top:0}
+[data-dsh-browser-resize="sw"]{left:0;bottom:0}
+[data-dsh-browser-resize="se"]{right:0;bottom:0}
+[data-dsh-browser-resize]::after{content:"";position:absolute;width:8px;height:8px;opacity:.82;filter:drop-shadow(0 0 1px var(--dsw-alias-bg-layer-2));transition:opacity 120ms ease-out,color 120ms ease-out}
+[data-dsh-browser-resize="nw"]::after{left:4px;top:4px;border-left:2px solid currentColor;border-top:2px solid currentColor;border-top-left-radius:3px}
+[data-dsh-browser-resize="ne"]::after{right:4px;top:4px;border-right:2px solid currentColor;border-top:2px solid currentColor;border-top-right-radius:3px}
+[data-dsh-browser-resize="sw"]::after{left:4px;bottom:4px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;border-bottom-left-radius:3px}
+[data-dsh-browser-resize="se"]::after{right:4px;bottom:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;border-bottom-right-radius:3px}
+[data-dsh-browser-resize]:hover,[data-dsh-browser-resize][data-dragging]{color:var(--dsw-alias-label-primary)}
+[data-dsh-browser-resize]:hover::after,[data-dsh-browser-resize][data-dragging]::after{opacity:1}
+[data-dsh-browser-resize]:focus-visible{outline:2px solid var(--cldesh-focus,#1F6B42);outline-offset:-2px;border-radius:6px}
+@media (pointer:coarse){[data-dsh-browser-float] [data-dockkit-float-grip]{padding-left:44px;padding-right:32px}[data-dsh-browser-resize]{width:44px;height:44px}[data-dsh-browser-resize="ne"]{width:32px}}
 /* Mientras el pedido viaja el botón queda enfocable y operable: el puntero dice «en curso» y no se le baja
    la opacidad, porque eso bajaría el contraste del rótulo por debajo de AA. */
 [data-dsh-browser-bar] > [data-dsh-browser-open-user][aria-busy="true"]:not(:disabled){cursor:progress}
 [data-dsh-browser-bar] > button:hover:not(:disabled),[data-dsh-browser-bar] > button[data-open="true"]{background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.12));color:var(--dsw-alias-label-primary)}
 [data-dsh-browser-bar] > button:disabled{opacity:.35;cursor:not-allowed}
-[data-dsh-browser-bar] > button:focus-visible{outline:2px solid var(--cldesh-accent-solid, #B54F2F);outline-offset:1px}
+[data-dsh-browser-bar] > button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 [data-dsh-browser-address]{flex:1 1 auto;min-width:0;height:28px;margin-left:4px;padding:0 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-specific-menu, transparent);color:inherit;font:inherit;font-size:12.5px;outline:none}
-[data-dsh-browser-address]:focus{border-color:var(--cldesh-accent-solid, #B54F2F)}
-[data-dsh-browser-address]:focus-visible,[data-dsh-browser-folder-input]:focus-visible,[data-dsh-browser-import-search]:focus-visible,[data-dsh-browser-import-folder-name]:focus-visible,[data-dsh-browser-dialog-input]:focus-visible{border-color:var(--cldesh-focus, #B54F2F);box-shadow:0 0 0 2px var(--cldesh-focus, #B54F2F)}
-[data-dsh-browser-find] > button:focus-visible,[data-dsh-browser-sessions] > button:focus-visible,[data-dsh-browser-folder-chip]:focus-visible,[data-dsh-browser-folder-remove]:focus-visible,[data-dsh-browser-folder-cite]:focus-visible,[data-dsh-browser-folder-add]:focus-visible,[data-dsh-browser-tab] > button:focus-visible,[data-dsh-browser-tab-new]:focus-visible,[data-dsh-browser-group-btn]:focus-visible,[data-dsh-browser-import-refresh]:focus-visible,[data-dsh-browser-import-close]:focus-visible,[data-dsh-browser-import-folder-toggle]:focus-visible,[data-dsh-browser-import-folder-btn]:focus-visible,[data-dsh-browser-import-tab-actions] > button:focus-visible,[data-dsh-browser-import-foot] > button:focus-visible,[data-dsh-browser-open-import]:focus-visible,[data-dsh-browser-start-blank]:focus-visible,[data-dsh-browser-error] > button:focus-visible,[data-dsh-browser-interrupt]:focus-visible,[data-dsh-browser-menu-confirm] button:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:1px}
+[data-dsh-browser-address]:focus{border-color:var(--cldesh-accent-solid, #1F6B42)}
+[data-dsh-browser-address]:focus-visible,[data-dsh-browser-folder-input]:focus-visible,[data-dsh-browser-import-search]:focus-visible,[data-dsh-browser-import-folder-name]:focus-visible,[data-dsh-browser-dialog-input]:focus-visible{border-color:var(--cldesh-focus, #1F6B42);box-shadow:0 0 0 2px var(--cldesh-focus, #1F6B42)}
+[data-dsh-browser-find] > button:focus-visible,[data-dsh-browser-sessions] > button:focus-visible,[data-dsh-browser-folder-chip]:focus-visible,[data-dsh-browser-folder-remove]:focus-visible,[data-dsh-browser-folder-cite]:focus-visible,[data-dsh-browser-folder-add]:focus-visible,[data-dsh-browser-tab]:focus-visible,[data-dsh-browser-tab-close]:focus-visible,[data-dsh-browser-tab-new]:focus-visible,[data-dsh-browser-group-btn]:focus-visible,[data-dsh-browser-import-refresh]:focus-visible,[data-dsh-browser-import-close]:focus-visible,[data-dsh-browser-import-folder-toggle]:focus-visible,[data-dsh-browser-import-folder-btn]:focus-visible,[data-dsh-browser-import-tab-actions] > button:focus-visible,[data-dsh-browser-import-foot] > button:focus-visible,[data-dsh-browser-open-import]:focus-visible,[data-dsh-browser-start-blank]:focus-visible,[data-dsh-browser-error] > button:focus-visible,[data-dsh-browser-interrupt]:focus-visible,[data-dsh-browser-menu-confirm] button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 [data-dsh-browser-find]{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 8px 6px;min-width:0}
 [data-dsh-browser-find-input]{flex:1 1 8rem;min-width:0;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-specific-menu, transparent);color:inherit;font:inherit;font-size:12.5px}
 [data-dsh-browser-find] > button{all:unset;height:28px;padding:0 8px;border-radius:7px;color:var(--dsw-alias-label-secondary);cursor:pointer;font-size:12px}
@@ -3802,26 +4587,25 @@ window.__ModuleLoader__.load({
 [data-dsh-browser-find] > button:disabled{opacity:.35;cursor:default}
 [data-dsh-browser-find-status]{flex:1 1 8rem;min-width:0;font-size:12px;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-dsh-browser-sessions],[data-dsh-browser-folders],[data-dsh-browser-tabs]{display:flex;align-items:center;gap:4px;padding:5px 8px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2))}
+[data-dsh-browser-folders-list],[data-dsh-browser-tabs-list]{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto}
 [data-dsh-browser-sessions] > button{all:unset;padding:2px 8px;border-radius:6px;font-family:var(--cldesh-mono, ui-monospace, monospace);font-size:11px;color:var(--dsw-alias-label-secondary);cursor:pointer}
 [data-dsh-browser-sessions] > button[aria-selected="true"]{background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.14));color:var(--dsw-alias-label-primary)}
 [data-dsh-browser-folder-item]{display:inline-flex;align-items:center;border-radius:6px;background:rgba(127,127,127,.07)}
 [data-dsh-browser-folder-item][data-active="true"]{background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.16))}
-[data-dsh-browser-folder-chip]{all:unset;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap}
+[data-dsh-browser-folder-chip]{all:unset;position:relative;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;white-space:nowrap;flex:0 0 auto}
 [data-dsh-browser-folder-chip][aria-selected="true"]{background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.16));color:var(--dsw-alias-label-primary);font-weight:500}
-[data-dsh-browser-folder-remove]{all:unset;padding:0 5px;font-size:11px;color:var(--dsw-alias-label-tertiary);cursor:pointer}
+[data-dsh-browser-folder-chip][aria-selected="true"]::after,[data-dsh-browser-tab][aria-selected="true"]::after{content:"";position:absolute;inset:auto 4px 0;border-block-end:2px solid var(--cldesh-accent-solid, #1F6B42)}
+[data-dsh-browser-folder-remove]{all:unset;flex:0 0 auto;padding:0 5px;font-size:11px;color:var(--dsw-alias-label-tertiary);cursor:pointer}
 [data-dsh-browser-folder-remove]:hover{color:var(--dsw-alias-label-primary)}
-[data-dsh-browser-folder-cite],[data-dsh-browser-folder-add]{all:unset;padding:2px 7px;border-radius:6px;font-size:11px;color:var(--dsw-alias-label-tertiary);border:1px dashed var(--dsw-alias-border-l2);cursor:pointer;white-space:nowrap}
+[data-dsh-browser-folder-cite],[data-dsh-browser-folder-add]{all:unset;padding:2px 7px;border-radius:6px;font-size:11px;color:var(--dsw-alias-label-tertiary);border:1px dashed var(--dsw-alias-border-l2);cursor:pointer;white-space:nowrap;flex:0 0 auto}
 [data-dsh-browser-folder-cite]:hover,[data-dsh-browser-folder-add]:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-secondary)}
-[data-dsh-browser-folder-input]{height:22px;padding:0 6px;border-radius:5px;border:1px solid var(--cldesh-accent-solid, #B54F2F);background:transparent;color:inherit;font-size:11.5px;outline:none;width:120px}
-[data-dsh-browser-tab]{display:flex;align-items:center;max-width:190px;min-width:0;border-radius:7px;flex:0 1 auto}
-[data-dsh-browser-tab][data-active="true"]{background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.14))}
-[data-dsh-browser-tab] > button{all:unset;cursor:pointer;font-size:12px;color:var(--dsw-alias-label-secondary)}
-[data-dsh-browser-tab] > button[role="tab"]{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 4px 3px 8px}
-[data-dsh-browser-tab][data-active="true"] > button[role="tab"]{color:var(--dsw-alias-label-primary)}
-[data-dsh-browser-tab-badge]{font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(217,119,87,.15);color:var(--dsh-browser-accent-text);flex:0 0 auto}
-[data-dsh-browser-tab-close]{padding:0 6px}
+[data-dsh-browser-folder-input]{height:22px;padding:0 6px;border-radius:5px;border:1px solid var(--cldesh-accent-solid, #1F6B42);background:transparent;color:inherit;font-size:11.5px;outline:none;width:120px}
+[data-dsh-browser-tab]{all:unset;position:relative;display:inline-flex;align-items:center;gap:4px;max-width:190px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px;border-radius:7px;flex:0 1 auto;cursor:pointer;font-size:12px;color:var(--dsw-alias-label-secondary)}
+[data-dsh-browser-tab][data-active="true"]{background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.14));color:var(--dsw-alias-label-primary)}
+[data-dsh-browser-tab-badge]{font-size:10px;padding:1px 5px;border-radius:4px;background:rgb(var(--cldesh-accent-rgb,47 138 87)/.15);color:var(--dsh-browser-accent-text);flex:0 0 auto}
+[data-dsh-browser-tab-close]{all:unset;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:6px;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer}
 [data-dsh-browser-tab-close]:hover{color:var(--dsw-alias-label-primary)}
-[data-dsh-browser-tab-new]{all:unset;display:inline-flex;padding:4px;border-radius:6px;color:var(--dsw-alias-label-tertiary);cursor:pointer}
+[data-dsh-browser-tab-new]{all:unset;flex:0 0 auto;display:inline-flex;padding:4px;border-radius:6px;color:var(--dsw-alias-label-tertiary);cursor:pointer}
 [data-dsh-browser-tab-new]:hover{color:var(--dsw-alias-label-primary)}
 [data-dsh-browser-import]{display:flex;flex-direction:column;max-height:62%;border-bottom:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-secondary, rgba(127,127,127,.05))}
 [data-dsh-browser-import-head]{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2))}
@@ -3841,8 +4625,8 @@ window.__ModuleLoader__.load({
 [data-dsh-browser-import-folder-name]{min-width:80px;max-width:130px;height:22px;padding:0 6px;border-radius:5px;border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-primary);font-weight:600;font-size:12px}
 [data-dsh-browser-import-folder-name]:hover,[data-dsh-browser-import-folder-name]:focus:not(:focus-visible){border-color:var(--dsw-alias-border-l2);outline:none}
 [data-dsh-browser-import-folder-meta]{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--dsw-alias-label-tertiary)}
-[data-dsh-browser-import-folder-btn]{all:unset;flex:0 0 auto;padding:3px 8px;border-radius:6px;background:rgba(217,119,87,.14);color:var(--dsh-browser-accent-text);font-size:11.5px;font-weight:500;cursor:pointer}
-[data-dsh-browser-import-folder-btn]:hover{background:rgba(217,119,87,.24)}
+[data-dsh-browser-import-folder-btn]{all:unset;flex:0 0 auto;padding:3px 8px;border-radius:6px;background:rgb(var(--cldesh-accent-rgb,47 138 87)/.14);color:var(--dsh-browser-accent-text);font-size:11.5px;font-weight:500;cursor:pointer}
+[data-dsh-browser-import-folder-btn]:hover{background:rgb(var(--cldesh-accent-rgb,47 138 87)/.24)}
 [data-dsh-browser-import-tab-list]{display:flex;flex-direction:column}
 [data-dsh-browser-import-tab]{display:flex;align-items:center;gap:6px;padding:4px 8px;font-size:12px;border-top:1px solid var(--dsw-alias-border-l4, rgba(127,127,127,.1))}
 [data-dsh-browser-import-tab-label]{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;cursor:pointer}
@@ -3853,16 +4637,16 @@ window.__ModuleLoader__.load({
 [data-dsh-browser-import-tab-actions] > button:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-secondary)}
 [data-dsh-browser-import-foot]{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:6px 10px;border-top:1px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2))}
 [data-dsh-browser-import-foot] > button{all:unset;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--dsw-alias-border-l2)}
-[data-dsh-browser-import-selected]{background:var(--cldesh-accent-solid, #B54F2F);color:#fff;border-color:var(--cldesh-accent-solid, #B54F2F) !important}
+[data-dsh-browser-import-selected]{background:var(--cldesh-accent-solid, #1F6B42);color:#fff;border-color:var(--cldesh-accent-solid, #1F6B42) !important}
 [data-dsh-browser-import-foot] > button:disabled{opacity:.4;cursor:default}
 [data-dsh-browser-import-empty]{padding:16px;text-align:center;color:var(--dsw-alias-label-tertiary);font-size:12px}
-[data-dsh-browser-import-error]{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px 16px;color:var(--dsh-browser-accent-text);font-size:12px;border-top:1px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2))}
+[data-dsh-browser-import-error]{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px 16px;color:var(--cldesh-error, #B3403A);font-size:12px;border-top:1px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2))}
 [data-dsh-browser-import-error] > button{all:unset;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary)}
 [data-dsh-browser-view]{position:relative;flex:1 1 auto;min-height:0;overflow:auto;outline:none;cursor:pointer;background:var(--dsw-alias-bg-secondary, rgba(127,127,127,.06))}
-[data-dsh-browser-view]:focus-visible{outline:2px solid var(--cldesh-focus,#B54F2F);outline-offset:-2px}
-[data-dsh-browser-view][data-typing="true"]{box-shadow:inset 0 0 0 2px var(--cldesh-accent-solid, #B54F2F)}
+[data-dsh-browser-view][data-key-focus]{outline:2px solid var(--cldesh-focus,#1F6B42);outline-offset:-2px}
+[data-dsh-browser-view][data-typing="true"]{box-shadow:inset 0 0 0 2px var(--cldesh-focus, #1F6B42)}
 [data-dsh-browser-view] > img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
-[data-dsh-browser-view][data-live="true"]{cursor:auto;overflow:hidden;background:var(--dsw-alias-bg-primary, #fff)}
+[data-dsh-browser-view][data-live="true"]{cursor:auto;overflow:hidden;background:var(--dsw-alias-bg-base, var(--dsw-specific-sidebar-fill))}
 [data-dsh-browser-press]{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;corner-shape:round;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none;z-index:1;animation:dsh-browser-press 160ms ease-out forwards}
 @keyframes dsh-browser-press{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.5);opacity:0}}
 @media (prefers-reduced-motion: reduce){[data-dsh-browser-press]{animation:none;opacity:.6}}
@@ -3874,57 +4658,58 @@ window.__ModuleLoader__.load({
 [data-dsh-browser-agent] > span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 [data-dsh-browser-agent]{bottom:8px;position:absolute}
 [data-dsh-browser-typing]{bottom:8px;position:absolute;right:8px;left:auto;animation:dsh-browser-fade 2.6s ease forwards}
-[data-dsh-browser-agent] ~ [data-dsh-browser-typing]{display:none}
+[data-dsh-browser-agent] ~ [data-dsh-browser-typing]{bottom:40px}
 @keyframes dsh-browser-fade{0%,70%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){[data-dsh-browser-typing]{animation:none}}
 [data-dsh-browser-progress]{position:absolute;left:0;top:0;width:100%;height:2px;overflow:hidden;pointer-events:none}
-[data-dsh-browser-progress]::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:var(--cldesh-accent, #D97757);animation:dsh-browser-progress 2.4s linear infinite}
+[data-dsh-browser-progress]::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:var(--cldesh-accent, #2F8A57);animation:dsh-browser-progress 2.4s linear infinite}
 @keyframes dsh-browser-progress{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
 @media (prefers-reduced-motion: reduce){[data-dsh-browser-progress]::before{animation:none;width:100%;opacity:.75}}
 [data-dsh-browser-dialog]{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:2;width:min(320px, calc(100% - 20px));padding:12px;border-radius:10px;cursor:auto;background:var(--dsw-specific-menu, var(--dsw-alias-bg-primary, #fff));border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 24px rgba(0,0,0,.22)}
-[data-dsh-browser-help]{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;cursor:auto;background:var(--dsw-specific-menu, #fff);color:var(--dsw-alias-label-primary);border:1px solid var(--cldesh-accent, #d97757);box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.4}
+[data-dsh-browser-help]{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;cursor:auto;background:var(--dsw-specific-menu, #fff);color:var(--dsw-alias-label-primary);border:1px solid var(--cldesh-accent, #2F8A57);box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.4}
 [data-dsh-browser-help-text]{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
 [data-dsh-browser-agent-action]{position:absolute;left:8px;bottom:8px;pointer-events:none;padding:4px 8px;background:var(--dsw-specific-menu,#fff);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l2);border-radius:6px;font-size:.8rem}
 [data-dsh-browser-help-text] label{display:grid;gap:3px}
 [data-dsh-browser-help-text] input{width:100%;box-sizing:border-box;color:inherit;background:inherit;font:inherit}
-[data-dsh-browser-help-text] > span{color:var(--dsw-alias-label-secondary);white-space:pre-wrap;max-height:30vh;overflow:auto}
+[data-dsh-browser-help-msg]{display:flex;flex-direction:column;gap:2px}
+[data-dsh-browser-help-msg] > span{color:var(--dsw-alias-label-secondary);white-space:pre-wrap;max-height:30vh;overflow:auto}
 [data-dsh-browser-help-actions]{display:flex;gap:6px;flex:0 0 auto;margin-left:auto}
 [data-dsh-browser-help-actions] > button{all:unset;padding:5px 12px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2);font-size:12.5px;cursor:pointer}
-[data-dsh-browser-help-actions] > button[data-primary="true"]{background:var(--cldesh-accent-solid, #b54f2f);border-color:var(--cldesh-accent-solid, #b54f2f);color:#fff}
-[data-dsh-browser-help-actions] > button:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:1px}
+[data-dsh-browser-help-actions] > button[data-primary="true"]{background:var(--cldesh-accent-solid, #1F6B42);border-color:var(--cldesh-accent-solid, #1F6B42);color:#fff}
+[data-dsh-browser-help-actions] > button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 [data-dsh-browser-dialog-text]{margin:0 0 10px;font-size:13px;line-height:1.45;max-height:40vh;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
 [data-dsh-browser-dialog-input]{display:block;width:100%;height:28px;margin:0 0 10px;padding:0 8px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:inherit;font:inherit;outline:none}
-[data-dsh-browser-dialog-input]:focus{border-color:var(--cldesh-accent-solid, #B54F2F)}
+[data-dsh-browser-dialog-input]:focus{border-color:var(--cldesh-accent-solid, #1F6B42)}
 [data-dsh-browser-dialog-actions]{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
 [data-dsh-browser-dialog-actions] > button{all:unset;padding:4px 12px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2);font-size:12.5px;cursor:pointer}
-[data-dsh-browser-dialog-actions] > button[data-primary="true"]{background:var(--cldesh-accent-solid, #B54F2F);border-color:var(--cldesh-accent-solid, #B54F2F);color:#fff}
-[data-dsh-browser-dialog-actions] > button:focus-visible{outline:2px solid var(--cldesh-accent-solid, #B54F2F);outline-offset:1px}
+[data-dsh-browser-dialog-actions] > button[data-primary="true"]{background:var(--cldesh-accent-solid, #1F6B42);border-color:var(--cldesh-accent-solid, #1F6B42);color:#fff}
+[data-dsh-browser-dialog-actions] > button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 [data-dsh-browser-empty]{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:var(--dsw-alias-label-secondary);line-height:1.5}
 [data-dsh-browser-empty] > svg{color:var(--dsw-alias-label-tertiary)}
 [data-dsh-browser-empty] > p{margin:0;max-width:310px}
 [data-dsh-browser-empty-title]{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary)}
 [data-dsh-browser-empty-actions]{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0}
 [data-dsh-browser-open-import],[data-dsh-browser-start-blank]{all:unset;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:500;cursor:pointer;border:1px solid var(--dsw-alias-border-l2)}
-[data-dsh-browser-open-import]{background:rgba(217,119,87,.14);color:var(--dsh-browser-accent-text);border-color:rgba(217,119,87,.35)}
-[data-dsh-browser-open-import]:hover:not(:disabled){background:rgba(217,119,87,.22)}
+[data-dsh-browser-open-import]{background:rgb(var(--cldesh-accent-rgb,47 138 87)/.14);color:var(--dsh-browser-accent-text);border-color:rgb(var(--cldesh-accent-rgb,47 138 87)/.35)}
+[data-dsh-browser-open-import]:hover:not(:disabled){background:rgb(var(--cldesh-accent-rgb,47 138 87)/.22)}
 [data-dsh-browser-start-blank]:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.12));color:var(--dsw-alias-label-primary)}
 [data-dsh-browser-open-import]:disabled,[data-dsh-browser-start-blank]:disabled{opacity:.4;cursor:default}
 [data-dsh-browser-empty-hint]{font-size:12px;color:var(--dsw-alias-label-tertiary)}
 [data-dsh-browser-foot]{display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 10px;border-top:1px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2));font-size:12px;color:var(--dsw-alias-label-tertiary)}
 [data-dsh-browser-foot] > span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-dsh-browser-state="busy"]{color:var(--dsw-alias-label-secondary)}
-[data-dsh-browser-error]{color:var(--dsh-browser-accent-text);display:flex;align-items:center;gap:6px}
+[data-dsh-browser-error]{color:var(--cldesh-error, #B3403A);display:flex;align-items:center;gap:6px}
 [data-dsh-browser-error] > button{all:unset;cursor:pointer;padding:0 4px}
 [data-dsh-browser-interrupt]{all:unset;flex:0 0 auto;padding:2px 10px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);cursor:pointer}
-[data-dsh-browser-interrupt]:hover:not(:disabled){border-color:var(--cldesh-accent, #D97757);color:var(--dsh-browser-accent-text)}
+[data-dsh-browser-interrupt]:hover:not(:disabled){border-color:var(--cldesh-accent, #2F8A57);color:var(--dsh-browser-accent-text)}
 [data-dsh-inspect]{margin:2px 0;font-size:13px;color:var(--dsw-alias-label-secondary)}
 [data-dsh-inspect-head]{all:unset;display:flex;align-items:center;gap:8px;max-width:100%;padding:3px 0;cursor:pointer}
 [data-dsh-inspect-head]:disabled{cursor:default}
-[data-dsh-inspect-head]:focus-visible{outline:2px solid var(--cldesh-accent-solid, #B54F2F);outline-offset:2px;border-radius:4px}
+[data-dsh-inspect-head]:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:2px;border-radius:4px}
 [data-dsh-inspect-dot]{width:7px;height:7px;border-radius:50%;corner-shape:round;flex:0 0 auto;background:var(--dsw-alias-label-tertiary)}
 [data-dsh-inspect-dot="ok"]{background:var(--dsw-alias-state-success-primary, #5AA469)}
 [data-dsh-inspect-dot="error"]{background:var(--cldesh-error, #BF4D43)}
-[data-dsh-inspect-dot="running"]{background:var(--cldesh-accent, #D97757)}
+[data-dsh-inspect-dot="running"]{background:var(--cldesh-accent, #2F8A57)}
 [data-dsh-inspect-title]{color:var(--dsw-alias-label-primary);font-weight:500;flex:0 0 auto}
 [data-dsh-inspect-summary]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:12px}
 [data-dsh-inspect-image]{margin:6px 0 4px 15px;color:var(--dsw-alias-label-tertiary);font-size:12px}
@@ -3937,7 +4722,7 @@ window.__ModuleLoader__.load({
 [data-dsh-inspect-preview] button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #fff;border-radius:50%;corner-shape:round;background:#222;color:#fff;cursor:pointer}
 [data-dsh-inspect-preview] button:focus-visible{outline:2px solid #fff;outline-offset:-5px}
 [data-dsh-inspect-zoom]{all:unset;display:block;max-width:100%;border-radius:8px;cursor:zoom-in}
-[data-dsh-inspect-zoom]:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:2px}
+[data-dsh-inspect-zoom]:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:2px}
 [data-dsh-inspect-output]{margin:6px 0 4px 15px;max-height:260px;overflow:auto;padding:8px 10px;border-radius:8px;background:var(--dsw-alias-bg-secondary, rgba(127,127,127,.08));font:12px/1.45 var(--cldesh-mono, ui-monospace, monospace);white-space:pre-wrap;word-break:break-word}
 [data-dsh-inspect]{min-width:0;max-width:100%}
 [data-dsh-browser-security]{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:26px;margin:0 0 0 4px;padding:0 5px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}
@@ -3957,12 +4742,12 @@ window.__ModuleLoader__.load({
 [data-dsh-browser-menu-wrap]{flex:0 0 auto;display:inline-flex}
 [data-dsh-browser-menu-wrap] > button{all:unset;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;color:var(--dsw-alias-label-secondary);cursor:pointer}
 [data-dsh-browser-menu-wrap] > button:hover,[data-dsh-browser-menu-wrap] > button[data-open="true"]{background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.12));color:var(--dsw-alias-label-primary)}
-[data-dsh-browser-menu-wrap] > button:focus-visible{outline:2px solid var(--cldesh-accent-solid, #B54F2F);outline-offset:1px}
+[data-dsh-browser-menu-wrap] > button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 [data-dsh-browser-menu]{position:absolute;right:8px;top:calc(100% - 2px);z-index:5;display:flex;flex-direction:column;min-width:220px;max-width:min(300px, calc(100cqw - 16px));padding:4px;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-specific-menu, var(--dsw-alias-bg-primary, #fff));box-shadow:0 8px 24px rgba(0,0,0,.18)}
 [data-dsh-browser-context]{right:auto;top:auto;z-index:7;min-width:200px;max-width:min(280px, calc(100% - 8px))}
 [data-dsh-browser-menu] > button{all:unset;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;font-size:12.5px;color:var(--dsw-alias-label-primary);cursor:pointer}
 [data-dsh-browser-menu] > button:hover:not(:disabled),[data-dsh-browser-menu] > button:focus-visible{background:var(--dsw-alias-interactive-bg-hover-accent, rgba(127,127,127,.12))}
-[data-dsh-browser-menu] > button:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:-1px}
+[data-dsh-browser-menu] > button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:-1px}
 [data-dsh-browser-menu] > button:disabled{opacity:.42;cursor:default}
 [data-dsh-browser-menu] > button[data-danger="true"]{color:var(--dsh-browser-danger-text)}
 [data-dsh-browser-menu-check]{margin-left:auto;color:var(--dsw-alias-label-secondary)}
@@ -3971,23 +4756,17 @@ window.__ModuleLoader__.load({
 [data-dsh-browser-menu-confirm] > div{display:flex;justify-content:flex-end;gap:6px}
 [data-dsh-browser-menu-confirm] button{all:unset;padding:4px 11px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2);font-size:12px;cursor:pointer}
 [data-dsh-browser-menu-confirm] button[data-danger="true"]{background:var(--dsw-alias-state-error-primary, #c0392b);border-color:var(--dsw-alias-state-error-primary, #c0392b);color:#fff}
-/* misma animación de marca que dsh-cldesh-ui: si cambia una, cambian todas */
-@keyframes cldesh-ui-mark{
-  0%{opacity:.55;transform:rotate(0) scale(.94)}
-  50%{opacity:1;transform:rotate(180deg) scale(1)}
-  100%{opacity:.55;transform:rotate(360deg) scale(.94)}
-}
+/* La marca y su animación las publica dsh-cldesh-ui (lib/logo.js); sin él queda un punto. */
 .cldesh-ui-spinner{
   display:inline-flex;flex:none;align-items:center;justify-content:center;
-  width:1em;height:1em;font-size:var(--cldesh-spinner-size,13px);line-height:1;
-  color:var(--cldesh-accent-text,#B54F2F);font-style:normal;
+  width:1em;height:1em;font-size:var(--cldesh-spinner-size,15px);line-height:1;
+  color:var(--cldesh-accent-text,#1F6B42);font-style:normal;
 }
 .cldesh-ui-spinner::before{
-  content:"✻";display:block;line-height:1;transform-origin:50% 50%;
-  animation:cldesh-ui-mark 2.4s linear infinite;
+  content:"";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards;
 }
 @media (prefers-reduced-motion:reduce){
-  .cldesh-ui-spinner::before{animation:none;opacity:1;transform:none}
+  .cldesh-ui-spinner::before{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}
 }
 /* Tamaños: 14 px cuando la marca es el indicador (espera, barra, captura) y 11 px dentro de una pestaña
    o de una píldora, donde comparte renglón con texto de 12 px. */
@@ -4002,11 +4781,11 @@ button[data-dsh-browser-notice]{pointer-events:auto;cursor:pointer;border:0;font
 [data-dsh-browser-servers-title]{flex:0 0 auto;font-size:11px;color:var(--dsw-alias-label-tertiary)}
 [data-dsh-browser-server]{all:unset;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);font:12px var(--cldesh-mono, ui-monospace, monospace);color:var(--dsw-alias-label-primary);cursor:pointer;white-space:nowrap}
 [data-dsh-browser-server]:hover{border-color:#5aa469;background:rgba(90,164,105,.1)}
-[data-dsh-browser-server]:focus-visible,[data-dsh-servers-dock] button:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:1px}
+[data-dsh-browser-server]:focus-visible,[data-dsh-servers-dock] button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 [data-dsh-browser-server-dot],[data-dsh-servers-dock-dot]{width:7px;height:7px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-state-success-primary, #5aa469);flex:0 0 auto}
 [data-dsh-browser-server-group]{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;min-width:0}
 [data-dsh-browser-server-page],[data-dsh-servers-dock-pages]{flex:0 1 auto;min-width:0;max-width:200px;padding:2px 6px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-secondary);font:11px var(--cldesh-mono, ui-monospace, monospace);cursor:pointer}
-[data-dsh-browser-server-page]:focus-visible,[data-dsh-servers-dock-pages]:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:1px}
+[data-dsh-browser-server-page]:focus-visible,[data-dsh-servers-dock-pages]:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 /* El panel en modo externo maneja el navegador personal: sin screencast ni captura, se explica. */
 [data-dsh-browser-external]{padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-l2));color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:1.4}
 /* Línea fina sobre el composer, sin tarjeta: era la primera de tres tarjetas apiladas (con tareas y el
@@ -4018,12 +4797,12 @@ button[data-dsh-browser-notice]{pointer-events:auto;cursor:pointer;border:0;font
 [data-dsh-servers-dock-open]{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;height:22px;padding:0 6px;border-radius:6px;cursor:pointer;transition:background-color .15s ease}
 [data-dsh-servers-dock-open]:hover{background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.08))}
 [data-dsh-servers-dock-url]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px/20px var(--cldesh-mono, ui-monospace, monospace);color:var(--dsw-alias-label-primary)}
-[data-dsh-servers-dock-cta]{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;height:20px;padding:0;border-radius:0;background:none;color:var(--cldesh-accent-text, #B54F2F);font-size:12px;font-weight:500}
-[data-dsh-servers-dock-open]:hover [data-dsh-servers-dock-cta]{color:var(--cldesh-accent-hover, #9E4326)}
+[data-dsh-servers-dock-cta]{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;height:20px;padding:0;border-radius:0;background:none;color:var(--cldesh-accent-text, #1F6B42);font-size:12px;font-weight:500}
+[data-dsh-servers-dock-open]:hover [data-dsh-servers-dock-cta]{color:var(--cldesh-accent-hover, #175334)}
 [data-dsh-servers-dock-close]{all:unset;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:auto;border-radius:7px;color:var(--dsw-alias-label-tertiary);cursor:pointer}
 [data-dsh-servers-dock-close]:hover{background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.08));color:var(--dsw-alias-label-primary)}
 @container dsh-servers-dock (max-width: 420px){
-  [data-dsh-servers-dock-title]{display:none}
+  [data-dsh-servers-dock-title]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media (prefers-reduced-motion: reduce){[data-dsh-servers-dock-dot]{animation:none}}
 [data-dsh-browser-import-title] > span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4032,14 +4811,13 @@ button[data-dsh-browser-notice]{pointer-events:auto;cursor:pointer;border:0;font
 [data-dsh-browser-import-foot] > button{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* Cargador redondo (barra, reconexión, captura), reintento, captura del panel, tamaños y zoom. */
 [data-dsh-browser]{position:relative}
-body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-accent-text:#D97757}
 /* Textos de estado con contraste AA (4,5:1) en los dos temas: #c4692e, #5aa469 y #c0392b daban 3,9, 3,0 y,
    en oscuro, 2,6. */
 [data-dsh-browser]{--dsh-browser-warn-text:#9A4A12;--dsh-browser-ok-text:#2E7D3E;--dsh-browser-danger-text:#c0392b}
 body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--dsh-browser-ok-text:#7CC48A;--dsh-browser-danger-text:#FF8A80}
 /* Foco visible en los campos de texto: el buscador del importador no tenía ninguno y los demás solo
    cambiaban el borde de 1 px. */
-[data-dsh-browser-address]:focus-visible,[data-dsh-browser-find-input]:focus-visible,[data-dsh-browser-import-search]:focus-visible,[data-dsh-browser-import-folder-name]:focus-visible,[data-dsh-browser-folder-input]:focus-visible,[data-dsh-browser-dialog-input]:focus-visible{border-color:var(--cldesh-accent-solid, #B54F2F);box-shadow:0 0 0 2px var(--cldesh-focus, var(--cldesh-accent-solid, #B54F2F))}
+[data-dsh-browser-address]:focus-visible,[data-dsh-browser-find-input]:focus-visible,[data-dsh-browser-import-search]:focus-visible,[data-dsh-browser-import-folder-name]:focus-visible,[data-dsh-browser-folder-input]:focus-visible,[data-dsh-browser-dialog-input]:focus-visible{border-color:var(--cldesh-accent-solid, #1F6B42);box-shadow:0 0 0 2px var(--cldesh-focus, var(--cldesh-accent-solid, #1F6B42))}
 [data-dsh-browser-error-text]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-dsh-browser-error] > button{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border-radius:6px}
 /* Zoom a la vista (como la lupa de Chrome) y «Reintentar» del aviso: botones con texto, no íconos de 26 px. */
@@ -4049,14 +4827,14 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
 /* Modo de alto contraste de Windows: los botones sin borde (all:unset) desaparecían y el elegido no se
    distinguía. */
 @media (forced-colors: active){
-  [data-dsh-browser] button:focus-visible,[data-dsh-browser] input:focus-visible,[data-dsh-browser-view]:focus-visible{outline:2px solid Highlight;outline-offset:1px;box-shadow:none}
+  [data-dsh-browser] button:focus-visible,[data-dsh-browser] input:focus-visible,[data-dsh-browser-view][data-key-focus]{outline:2px solid Highlight;outline-offset:1px;box-shadow:none}
   [data-dsh-browser] [aria-selected="true"],[data-dsh-browser] [aria-pressed="true"],[data-dsh-browser] [aria-checked="true"],[data-dsh-browser-tab][data-active="true"]{outline:1px solid Highlight}
   [data-dsh-browser-bar] > button,[data-dsh-browser-menu-wrap] > button,[data-dsh-browser-tab-new],[data-dsh-browser-interrupt],[data-dsh-browser-find] > button,[data-dsh-browser-menu] > button,button[data-dsh-browser-notice]{border:1px solid ButtonText}
   [data-dsh-browser-progress]::before{background:Highlight}
 }
 [data-dsh-browser-wait]{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 [data-dsh-browser-retry]{all:unset;padding:4px 12px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);font-size:12.5px;cursor:pointer}
-[data-dsh-browser-retry]:hover{border-color:var(--cldesh-accent, #d97757)}
+[data-dsh-browser-retry]:hover{border-color:var(--cldesh-accent, #2F8A57)}
 [data-dsh-browser-reconnect]{position:absolute;left:8px;right:8px;top:8px;z-index:2;border-radius:10px;background:var(--dsw-specific-menu, var(--dsw-alias-bg-primary, #fff));border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 24px rgba(0,0,0,.18)}
 [data-dsh-browser-reconnect] > [data-dsh-browser-wait]{padding:8px 12px;color:var(--dsw-alias-label-secondary)}
 [data-dsh-browser-view][data-live="true"][data-mode="phone"]{overflow-y:auto;background:var(--dsw-alias-bg-secondary, rgba(127,127,127,.08))}
@@ -4079,11 +4857,12 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
 [data-dsh-browser-shot-image]{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-secondary, rgba(127,127,127,.06))}
 [data-dsh-browser-shot-actions]{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
 [data-dsh-browser-shot-actions] > button{all:unset;padding:6px 14px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);font-size:12.5px;cursor:pointer}
-[data-dsh-browser-shot-actions] > button[data-primary="true"]{background:var(--cldesh-accent-solid, #b54f2f);border-color:var(--cldesh-accent-solid, #b54f2f);color:#fff}
-[data-dsh-browser] button:focus-visible,[data-dsh-browser-shot] button:focus-visible,[data-dsh-browser-zoom] > button:focus-visible{outline:2px solid var(--cldesh-accent-solid, #B54F2F);outline-offset:1px}
+[data-dsh-browser-shot-actions] > button[data-primary="true"]{background:var(--cldesh-accent-solid, #1F6B42);border-color:var(--cldesh-accent-solid, #1F6B42);color:#fff}
+[data-dsh-browser] button:focus-visible,[data-dsh-browser-shot] button:focus-visible,[data-dsh-browser-zoom] > button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 /* Pantallas táctiles: blancos de al menos 44 px en la barra, el menú y las pestañas. */
 @media (pointer: coarse){
   [data-dsh-browser-bar] > button,[data-dsh-browser-menu-wrap] > button{width:44px;height:44px}
+  [data-dsh-browser-bar] > [data-dsh-browser-expand],[data-dsh-browser-bar] > [data-dsh-browser-shrink]{width:auto;min-width:44px;padding-inline:10px}
   [data-dsh-browser-bar] > [data-dsh-browser-zoom-badge]{width:auto;min-width:44px}
   [data-dsh-browser-address]{height:44px}
   [data-dsh-browser-find] > button,[data-dsh-browser-find-input]{min-height:44px}
@@ -4091,7 +4870,7 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
   [data-dsh-browser-menu] > button,[data-dsh-browser-menu-group] > button{min-height:44px}
   [data-dsh-browser-zoom] > button,[data-dsh-browser-shot-close],[data-dsh-browser-retry],[data-dsh-browser-folder-save],[data-dsh-browser-folder-cancel],[data-dsh-browser-import-clear],[data-dsh-inspect-retry]{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   [data-dsh-browser-shot-actions] > button,[data-dsh-browser-dialog-actions] > button,[data-dsh-browser-help-actions] > button{min-height:44px;display:inline-flex;align-items:center}
-  [data-dsh-browser-tab] > button{min-height:44px}
+  [data-dsh-browser-tab]{min-height:44px}
   [data-dsh-browser-tab-close]{min-width:44px;display:inline-flex;align-items:center;justify-content:center}
   [data-dsh-browser-tab-new],[data-dsh-browser-security-close]{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   /* Lo que faltaba: navegadores, carpetas, servidores, importador, estado vacío, pie y candado. */
@@ -4140,8 +4919,12 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
 @container dsh-browser (max-width: 280px){
   /* Solo con puntero fino: con tacto esta regla, posterior, le ganaba a los 44 px de (pointer: coarse). */
   @media (pointer: fine){[data-dsh-browser-bar] > button{width:24px;height:24px}}
+  @media (pointer: fine){[data-dsh-browser-menu-wrap] > button{width:24px;height:24px}}
   [data-dsh-browser-import-tab]{flex-wrap:wrap}
   [data-dsh-browser-foot]{padding:4px 8px}
+  [data-dsh-browser-open-user-label]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [data-dsh-browser-bar]{column-gap:1px}
+  @media (pointer: fine){[data-dsh-browser-bar] > :is([data-dsh-browser-open-user],[data-dsh-browser-expand]){padding:0 5px}}
 }
 /* Entrada suave MOTION 2: diálogos, menús y avisos aparecen con desvanecimiento de 150 ms. */
 [data-dsh-browser-dialog]{transition:opacity 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1)}
@@ -4179,7 +4962,7 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
 [data-dsh-browser-inspector] :is(button,input,select),[data-dsh-import-options] select,[data-dsh-help-meta] button,[data-dsh-personal-choices] button{font:inherit;color:inherit;background:var(--dsw-specific-menu,Canvas);border:1px solid var(--dsw-alias-border-l2,ButtonText);border-radius:5px;padding:3px 6px;max-width:100%;box-sizing:border-box}
 [data-dsh-browser-inspector] button,[data-dsh-help-meta] button,[data-dsh-personal-choices] button{cursor:pointer;white-space:normal;overflow-wrap:anywhere;text-align:start}
 [data-dsh-browser-inspector] [aria-selected="true"],[data-dsh-inspector-toggle][aria-pressed="true"]{font-weight:650;text-decoration:underline;text-underline-offset:3px}
-:is([data-dsh-browser-inspector],[data-dsh-import-options],[data-dsh-help-meta],[data-dsh-personal-choices]) :focus-visible,[data-dsh-browser-inspector] [role="tabpanel"]:focus-visible,[data-dsh-browser-bar] > button[data-dsh-inspector-toggle]:focus-visible,[data-dsh-browser-help-text] input:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:1px}
+:is([data-dsh-browser-inspector],[data-dsh-import-options],[data-dsh-help-meta],[data-dsh-personal-choices]) :focus-visible,[data-dsh-browser-inspector] [role="tabpanel"]:focus-visible,[data-dsh-browser-bar] > button[data-dsh-inspector-toggle]:focus-visible,[data-dsh-browser-help-text] input:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:1px}
 [data-dsh-browser-agent-overlay]{position:absolute;inset:0;z-index:2;pointer-events:none;animation:dsh-agent-fade 1800ms linear both}
 [data-dsh-picker-overlay]{position:absolute;inset:0;pointer-events:none;z-index:2}
 [data-dsh-browser-view][data-mode="phone"] :is([data-dsh-browser-agent-overlay],[data-dsh-picker-overlay]){width:min(100%,390px);margin-inline:auto}
@@ -4193,8 +4976,8 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
 @keyframes dsh-agent-fade{0%,78%{opacity:1}100%{opacity:0}}
 @media (max-width:600px){[data-dsh-browser-bar]{flex-wrap:wrap}[data-dsh-browser-inspector]{flex-basis:40%;padding-inline:6px}}
 @media (pointer: coarse){[data-dsh-browser-bar] > button[data-dsh-inspector-toggle],:is([data-dsh-browser-inspector],[data-dsh-help-meta],[data-dsh-import-options],[data-dsh-personal-choices],[data-dsh-browser-help-text]) :is(button,select,input:not([type=checkbox])){min-height:44px;min-width:44px}[data-dsh-inspector-tools] label:has(input[type=checkbox]){display:flex;align-items:center;min-height:44px;padding-inline:6px}}
-@media (prefers-reduced-motion: reduce){[data-dsh-browser-agent-overlay],[data-dsh-inspector-box],[data-dsh-inspector-toggle]{animation:none;transition:none;transform:none}}
-@media (forced-colors: active){[data-dsh-inspector-box]{border-color:Highlight;box-shadow:none}[data-dsh-inspector-toggle],[data-dsh-inspector-count]{border:1px solid ButtonText}[data-dsh-browser-inspector] :focus-visible,[data-dsh-inspector-toggle]:focus-visible,[data-dsh-import-options] :focus-visible,[data-dsh-help-meta] :focus-visible{outline-color:Highlight}}
+@media (prefers-reduced-motion: reduce){[data-dsh-browser-agent-overlay],[data-dsh-inspector-box],[data-dsh-inspector-toggle],[data-dsh-browser-resize]::after{animation:none;transition:none;transform:none}}
+@media (forced-colors: active){[data-dsh-inspector-box]{border-color:Highlight;box-shadow:none}[data-dsh-inspector-toggle],[data-dsh-inspector-count]{border:1px solid ButtonText}[data-dsh-browser-inspector] :focus-visible,[data-dsh-inspector-toggle]:focus-visible,[data-dsh-import-options] :focus-visible,[data-dsh-help-meta] :focus-visible{outline-color:Highlight}[data-dsh-browser-resize]::after{border-color:ButtonText}}
 `;
 
     function installCss(ctx) {
@@ -4208,38 +4991,81 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
       }, "dsh-browser: estilos");
     }
 
+    /** Servicio opcional de Cordis: undefined si no está activo o el contexto lo niega por falta de inject. */
+    function optionalService(scope, name) {
+      if (!scope || typeof scope.get !== "function") return undefined;
+      try { return scope.get(name); } catch (_) { return undefined; }
+    }
+
     /**
      * Pestaña «Navegador» en la barra derecha nativa y apertura automática la primera vez que esta
      * conversación tiene un navegador (como hacía Browser Skill), sin reabrirla si la cerraste.
      */
     function registerTab(host, deps) {
-      const sidebar = host.get("sidebarRight");
-      const tabs = host.get("sidebarRightTabs");
-      const sessions = host.get("sessions") && host.get("sessions").list;
+      const sidebar = optionalService(host, "sidebarRight");
+      const tabs = optionalService(host, "sidebarRightTabs");
+      const sessionService = optionalService(host, "sessions");
+      const sessions = sessionService && sessionService.list;
       if (!sidebar || typeof tabs?.register !== "function") return () => {};
       const Panel = makeBrowserPanel(deps);
       const disposers = [];
-      // Apertura automática: cada navegador nuevo de la conversación abre el panel una vez. Cuenta como
-      // atendido recién cuando el panel confirma que se montó (la barra puede tardar en montarse), con
-      // hasta 4 intentos; si lo cerrás, no se reabre por ese mismo navegador.
+      // Apertura automática: cada navegador nuevo de la conversación abre una ventanita flotante chica
+      // (o el panel normal en pantallas angostas). Si ya está montado o la pestaña se cerró, no se
+      // reabre por ese mismo navegador; la barra puede tardar en adoptar la sesión y se reintenta.
       const mounted = new Map();
-      const handled = new Set();
+      // Los ya atendidos sobreviven a una recarga: si la persona cerró la pestaña del Navegador,
+      // el mismo navegador vivo no debe reaparecer solo. Un navegador nuevo sí se abre una vez.
+      const handled = deps.openedMemory || createRequestMemory(null);
       const attempts = new Map();
+      const floatPrefs = deps.floatPrefs || createFloatPrefStore(null);
+      const lastFloating = new Map();
       let retryTimer = null;
+      let opening = false;
       const keyOf = (conversation, session) => conversation + "\u0000" + session;
+      // La lista de sesiones no publica `.current`: la sesión en pantalla la sabe sidebarRight.mounted.
+      const currentConversation = () => {
+        if (sidebar.mounted && typeof sidebar.mounted.getSnapshot === "function") {
+          try { return sidebar.mounted.getSnapshot(); } catch (_) { return undefined; }
+        }
+        try { return sessions && typeof sessions.getSnapshot === "function" ? sessions.getSnapshot().current : undefined; } catch (_) { return undefined; }
+      };
       const evaluate = () => {
-        const current = sessions && typeof sessions.getSnapshot === "function" ? sessions.getSnapshot().current : undefined;
+        if (opening) return;
+        const current = currentConversation();
         if (!current || typeof sidebar.openTabIn !== "function") return;
         const fresh = sessionsFor(deps.store.getSnapshot(), current).filter((s) => !handled.has(keyOf(current, s.sessionId)));
         if (!fresh.length) { attempts.delete(current); return; }
-        const tries = attempts.get(current) || 0;
-        if (mounted.has(current) || tries >= 4) {
+        if (mounted.has(current)) {
           for (const s of fresh) handled.add(keyOf(current, s.sessionId));
           attempts.delete(current);
           return;
         }
+        const tries = attempts.get(current) || 0;
+        if (typeof sidebar.tabsIn !== "function") {
+          if (tries >= 4) {
+            for (const s of fresh) handled.add(keyOf(current, s.sessionId));
+            attempts.delete(current);
+            return;
+          }
+          attempts.set(current, tries + 1);
+          try { sidebar.openTabIn(current, TAB_KIND); } catch (_) { /* sin barra lateral: queda en la guía */ }
+          if (retryTimer === null) retryTimer = setTimeout(() => { retryTimer = null; evaluate(); }, 300);
+          return;
+        }
+        if (tries >= 8) {
+          // No damos por atendido algo que nunca apareció; el próximo aviso lo vuelve a intentar.
+          attempts.delete(current);
+          return;
+        }
         attempts.set(current, tries + 1);
-        try { sidebar.openTabIn(current, TAB_KIND); } catch (_) { /* sin barra lateral: queda en la guía */ }
+        opening = true;
+        let opened = false;
+        try { opened = openBrowserTab(sidebar, current, { small: floatPrefs.get(current) !== "dock", viewport: browserViewport() }); } catch (_) { opened = false; } finally { opening = false; }
+        if (opened) {
+          for (const s of fresh) handled.add(keyOf(current, s.sessionId));
+          attempts.delete(current);
+          return;
+        }
         if (retryTimer === null) retryTimer = setTimeout(() => { retryTimer = null; evaluate(); }, 300);
       };
       const acknowledge = (conversationId) => {
@@ -4255,12 +5081,17 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
       if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
         const onOpenBrowser = (event) => {
           const detail = (event && event.detail) || {};
-          const current = detail.sessionId || (sessions && typeof sessions.getSnapshot === "function" ? sessions.getSnapshot().current : undefined);
+          const current = detail.sessionId || currentConversation();
+          let opened = false;
           if (current && typeof sidebar.openTabIn === "function") {
-            try { sidebar.openTabIn(current, TAB_KIND); } catch (_) { /* nada */ }
+            const small = detail.presentation === "float";
+            opening = true;
+            try { opened = openBrowserTab(sidebar, current, { small, viewport: browserViewport() }); } catch (_) { opened = false; } finally { opening = false; }
           } else if (typeof sidebar.openTab === "function") {
             try { sidebar.openTab(TAB_KIND); } catch (_) { /* nada */ }
+            opened = true;
           }
+          if (opened) detail.handled = true;
           if (deps.commands && (detail.mode || detail.url)) {
             deps.commands.dispatch({ conversationId: current, mode: detail.mode, url: detail.url, newTab: detail.newTab === true });
           }
@@ -4272,8 +5103,29 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
         const info = typeof props.useTabInfo === "function" ? props.useTabInfo() : null;
         const tab = info && info.tab;
         const visible = !tab || tab.visible !== false;
+        const floating = Boolean(info && info.panel && info.panel.isFloating);
+        const paneId = info && info.panel ? info.panel.id : undefined;
+        const tabId = tab ? tab.id : undefined;
+        const onExpand = floating && paneId && typeof sidebar.dock === "function"
+          ? () => { try { sidebar.dock(paneId); floatPrefs.set(props.sessionId, "dock"); } catch (_) { /* el panel nativo sigue disponible */ } }
+          : undefined;
+        const shrinkRect = floating ? null : smallFloatRect(browserViewport());
+        const onShrink = !floating && tabId && shrinkRect && typeof sidebar.float === "function"
+          ? () => { try { sidebar.float(tabId, smallFloatRect(browserViewport(), composerBox()) || shrinkRect); floatPrefs.set(props.sessionId, "float"); } catch (_) { /* el panel nativo sigue disponible */ } }
+          : undefined;
+        const onResize = floating && paneId && tabId
+          ? (rect, previous) => commitFloatRect(sidebar, props.sessionId, paneId, tabId, rect, previous)
+          : undefined;
+        // También cuentan los controles propios del host: se recuerda cada cambio, no el estado inicial.
+        React.useEffect(() => {
+          if (!info || !info.panel) return;
+          const before = lastFloating.get(props.sessionId);
+          lastFloating.set(props.sessionId, floating);
+          // En pantallas angostas el cambio puede no venir de la persona.
+          if (before !== undefined && before !== floating && smallFloatRect(browserViewport())) floatPrefs.set(props.sessionId, floating ? "float" : "dock");
+        }, [props.sessionId, floating]);
         React.useEffect(() => acknowledge(props.sessionId), [props.sessionId]);
-        return h(Panel, { conversationId: props.sessionId, visible, request: tabRequest(tab) });
+        return h(Panel, { conversationId: props.sessionId, visible, request: tabRequest(tab), floating, onExpand, onShrink, onResize });
       }
       function NavegadorTitle(props) {
         const snapshot = useStore(deps.store);
@@ -4304,6 +5156,15 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
       if (sessions && typeof sessions.getSnapshot === "function" && typeof sessions.subscribe === "function" && typeof sidebar.openTabIn === "function") {
         disposers.push(deps.store.subscribe(evaluate));
         disposers.push(sessions.subscribe(evaluate));
+        if (sidebar.mounted && typeof sidebar.mounted.subscribe === "function") {
+          disposers.push(sidebar.mounted.subscribe(() => { attempts.clear(); evaluate(); }));
+        }
+        // La adopción de la sesión por la barra derecha no cambia `mounted` (ya había una sesión en
+        // pantalla), pero sí publica el inventario de pestañas. Sin este aviso, el primer openTabIn
+        // podía perderse y no se reintentaba cuando la barra quedaba lista.
+        if (sidebar.openTabs && typeof sidebar.openTabs.subscribe === "function") {
+          disposers.push(sidebar.openTabs.subscribe(() => { attempts.clear(); evaluate(); }));
+        }
         // Aunque no haya un panel a la vista, hace falta saber cuándo aparece un navegador (sin capturas).
         disposers.push(deps.store.acquire({ thumbnails: false }));
       }
@@ -4373,9 +5234,11 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
         requests: createRequestMemory(storage),
         serversHidden: createRequestMemory(storage, SERVERS_HIDDEN_KEY),
         folders: createFolderStore(folderStorage),
+        openedMemory: createRequestMemory(folderStorage, AUTO_OPENED_KEY),
         commands: createCommandBus(),
         liveSupport: createLiveSupport(call),
         viewMode: createViewModeStore(folderStorage),
+        floatPrefs: createFloatPrefStore(folderStorage),
         openStream: (session, handlers) => {
           const stream = (s, h) => openLiveStream((url, init) => fetch(url, init), s, h);
           if (typeof WebSocket !== "function" || typeof location === "undefined") return stream(session, handlers);
@@ -4390,7 +5253,7 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
       deps.servers = createServersStore(deps);
       ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({ name: "conversation.input.dock", id: "dsh-browser-servers", order: -2 }, makeServersDock(deps)));
       installCss(ctx);
-      const sessions = typeof ctx.get === "function" ? ctx.get("sessions") : undefined;
+      const sessions = optionalService(ctx, "sessions");
       // El plugin BrowserSkill registra su propia tarjeta de bsk_inspect con prioridad 0: la misma
       // prioridad hace fallar la carga de plugins; con una más baja la nuestra la tapa (gana la menor).
       ctx.slots.inject("tool.call.toolview", () => ctx.slots.register({ name: "tool.call.toolview", key: "bsk_inspect", priority: ALIAS_PRIORITY }, makeInspectToolView(sessions)));
@@ -4410,6 +5273,13 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
       TAB_ID,
       HIDDEN_GUIDE_KINDS,
       actionText,
+      smallFloatRect,
+      openBrowserTab,
+      resizeFloatRect,
+      commitFloatRect,
+      attachFloatResizeCorners,
+      paintFloatDomRect,
+      createFloatPrefStore,
       isBusyAction,
       sessionsFor,
       pickSession,
@@ -4456,7 +5326,7 @@ body[data-ds-dark-theme] [data-dsh-browser]{--dsh-browser-warn-text:#F08A5D;--ds
       SERVERS_IDLE_POLL_MS,
       makeServersDock,
       makeLiveView,
-      makeInspector, browserChoices, helpPayload, helpSeconds, boxStyle, INSPECT_TITLES, INSPECTOR_CSS,
+      makeInspector, browserChoices, helpPayload, helpSeconds, helpTickDelay, boxStyle, INSPECT_TITLES, INSPECTOR_CSS,
       connectionInfo,
       certificateDate,
       personalBrowserTarget,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dsh-agy-bridge: servidor MCP (stdio) para usar DSH desde Antigravity CLI (agy).
+ * dsh-agy-bridge — servidor MCP (stdio) para usar DSH desde Antigravity CLI (agy).
  *
  * La dirección es siempre Antigravity → DSH: agy (oficial, con tu cuenta) llama a estas
  * herramientas; DSH nunca toca la cuenta ni el servicio de Google.
@@ -28,19 +28,20 @@ import { contextHandlers } from './lib/handlers/context.mjs';
 import { noticeHandlers } from './lib/handlers/notices.mjs';
 import { createDelegationRegistry, sessionHandlers } from './lib/handlers/sessions.mjs';
 import { statusHandlers } from './lib/handlers/status.mjs';
+import { commandHandlers, createCommandRunner } from './lib/handlers/commands.mjs';
 import { resolveDshBase } from './lib/base-url.mjs';
 
 export { AGENT_HINTS, TOOLS, argumentProblem, RESULT_MAX_CHARS } from './lib/tools-schema.mjs';
 export { MAX_STDIO_LINE, runStdio } from './lib/stdio.mjs';
 
 const SERVER_NAME = 'dsh';
-// dsh-cldesh-ui (texto de /agent-access) dice «se identifica como 0.7.0»: subirlo exige cambiar ese texto a la vez.
-const SERVER_VERSION = '0.7.0';
+// dsh-cldesh-ui (texto de /agent-access) dice «se identifica como 0.8.0»: subirlo exige cambiar ese texto a la vez.
+const SERVER_VERSION = '0.8.0';
 const DEFAULT_PROTOCOL_VERSION = '2025-06-18';
 const POLL_MS = 2000;
 
 /** Herramientas de solo estado: no se les agrega el lote de avisos al final. */
-const STATUS_TOOLS = new Set(['dsh_identity', 'dsh_notifications', 'dsh_acknowledge', 'dsh_delivery_status', 'dsh_watcher_status', 'dsh_context_health', 'dsh_connection_status', 'dsh_project_sessions', 'dsh_subagent_routes']);
+const STATUS_TOOLS = new Set(['dsh_identity', 'dsh_notifications', 'dsh_acknowledge', 'dsh_delivery_status', 'dsh_watcher_status', 'dsh_context_health', 'dsh_connection_status', 'dsh_project_sessions', 'dsh_subagent_routes', 'dsh_commands']);
 
 /** @typedef {{ resolve: (options: import('./lib/session-affinity.mjs').SessionAffinityResolveOptions) => Promise<{ sessionId: string, agentPreset?: string, workspaceId?: string }>, read?: (cwd: string) => Promise<string | undefined> }} AffinityResolver */
 /** @typedef {{ client?: ReturnType<typeof createDshClient>, env?: NodeJS.ProcessEnv, cwd?: string, pollMs?: number, log?: (message: string) => void, affinity?: AffinityResolver, monitorFactory?: (cwd: string) => ReturnType<typeof createNotificationMonitor> }} BridgeServerOptions */
@@ -85,7 +86,7 @@ export function createServer({ client = createDshClient(), env = process.env, cw
   }
   /**
    * Un monitor por carpeta, con tope y desalojo del más viejo: cada uno sondea a DSH cada `pollMs`, y
-   * antes cualquier `cwd` nuevo dejaba un sondeo vivo hasta cerrar el puente.
+   * sin tope, cada `cwd` nuevo dejaría un sondeo vivo hasta cerrar el puente.
    */
   const MAX_MONITORS = Number.parseInt(env.DSH_BRIDGE_MAX_MONITORS ?? '', 10) > 0 ? Number.parseInt(env.DSH_BRIDGE_MAX_MONITORS, 10) : 8;
   function monitor(projectCwd) {
@@ -125,6 +126,7 @@ export function createServer({ client = createDshClient(), env = process.env, cw
     initializeClientInfo: () => initializeClientInfo,
     delegations: createDelegationRegistry(),
   };
+  deps.runCommand = createCommandRunner(deps);
   /** Una función por herramienta; el nombre es la clave. */
   const handlers = {
     dsh_delegate: createDelegate(deps),
@@ -132,6 +134,7 @@ export function createServer({ client = createDshClient(), env = process.env, cw
     ...noticeHandlers(deps),
     ...sessionHandlers(deps),
     ...statusHandlers(deps),
+    ...commandHandlers(deps),
   };
 
   async function executeTool(name, args) {
@@ -194,7 +197,7 @@ export function createServer({ client = createDshClient(), env = process.env, cw
         capabilities: { tools: { listChanged: false }, resources: { subscribe: true, listChanged: false }, logging: {} },
         serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
         instructions:
-          'CLDESH es tu subagente externo: delega tareas en él con dsh_delegate (sin compartir esta conversación; envía instrucciones autocontenidas). Lee dsh_context_read y dsh_notifications al empezar. Declara tu identidad con dsh_identity y repite el mismo consumer_id en cada llamada que envía trabajo; clientInfo solo identifica el cliente/app declarados y los datos no autentican ni verifican un modelo. Usa consumer_id estable y acusa con dsh_acknowledge cada deliveryId solo después de leer todo el lote. Los avisos también llegan en dshNotifications de las respuestas normales; no los ignores. Conserva cursor y consulta dsh_notifications con after y wait_seconds:30 mientras haya tareas o preguntas; si hasMore sigue leyendo sin esperar. Consultar, recibir un log o cerrar un turno no acusa recibo. Las notificaciones MCP dependen de que el cliente las atienda y no despiertan por sí solas al modelo. Responde cada formulario original con dsh_respond; no repitas tareas ni crees otros chats. Si una delegación agota la espera, usa dsh_delegation_result con su request_id en vez de reenviarla; dsh_delegation_cancel solo corta tus propias delegaciones. dsh_project_sessions lista las sesiones del proyecto. Las decisiones personales se consultan a la persona. Fija proveedor/modelo/razonamiento explícitos con dsh_model antes de trabajar y verifica los pasos reales. Para consultar cuotas o alternar cuentas de suscripción Codex usa dsh_codex_accounts (el cambio es global y respeta sesiones activas). No hagas commit ni push sin instrucción humana explícita; deja la tanda para revisión. Para corregir usa dsh_session_send; para frenar usa dsh_cancel y comprueba status confirmed. Para /goal usa dsh_goal: por dsh_session_send llega como texto. Guarda resumen con dsh_context_write (mode "section" para Pendientes o Decisiones).',
+          'CLDESH es tu subagente externo: delega tareas en él con dsh_delegate (sin compartir esta conversación; envía instrucciones autocontenidas). Lee dsh_context_read y dsh_notifications al empezar. Declara tu identidad con dsh_identity y repite el mismo consumer_id en cada llamada que envía trabajo; clientInfo solo identifica el cliente/app declarados y los datos no autentican ni verifican un modelo. Usa consumer_id estable y acusa con dsh_acknowledge cada deliveryId solo después de leer todo el lote. Los avisos también llegan en dshNotifications de las respuestas normales; no los ignores. Conserva cursor y consulta dsh_notifications con after y wait_seconds:30 mientras haya tareas o preguntas; si hasMore sigue leyendo sin esperar. Consultar, recibir un log o cerrar un turno no acusa recibo. Las notificaciones MCP dependen de que el cliente las atienda y no despiertan por sí solas al modelo. Responde cada formulario original con dsh_respond; no repitas tareas ni crees otros chats. Si una delegación agota la espera, usa dsh_delegation_result con su request_id en vez de reenviarla; dsh_delegation_cancel solo corta tus propias delegaciones. dsh_project_sessions lista las sesiones del proyecto. Las decisiones personales se consultan a la persona. Fija proveedor/modelo/razonamiento explícitos con dsh_model antes de trabajar y verifica los pasos reales. Para consultar cuotas o alternar cuentas de suscripción Codex usa dsh_codex_accounts (el cambio es global y respeta sesiones activas). No hagas commit ni push sin instrucción humana explícita; deja la tanda para revisión. Para corregir usa dsh_session_send; para frenar usa dsh_cancel y comprueba status confirmed. Los comandos «/» de CLDESH (/compact, /goal, /review, /status…) se listan con dsh_commands y se ejecutan con dsh_command; dsh_session_send también los ejecuta si el mensaje empieza con «/», y dsh_goal da el control detallado de /goal. Los que amplían permisos, revierten archivos o reinician exigen que la persona lo haya autorizado. Guarda resumen con dsh_context_write (mode "section" para Pendientes o Decisiones).',
       });
     }
     if (method === 'ping') return reply({});

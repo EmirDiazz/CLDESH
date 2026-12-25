@@ -79,7 +79,7 @@ export async function killTree(child, {
     let killer;
     try {
       // `'C:\Windows'` en JS vale `C:Windows` (la barra escapa la W): sin SystemRoot en el entorno,
-      // taskkill daba ENOENT y el árbol quedaba a medias. `windir` cubre ese caso.
+      // taskkill da ENOENT y el árbol queda a medias. `windir` cubre ese caso.
       killer = run(join(process.env.SystemRoot || process.env.windir || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true, shell: false });
     } catch (error) { once({ ok: false, systemCode: spawnProblem(error).systemCode }); return; }
     killer.once('error', (error) => once({ ok: false, systemCode: spawnProblem(error).systemCode }));

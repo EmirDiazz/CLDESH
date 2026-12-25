@@ -22,6 +22,7 @@ const EXPECTED_MODEL_INVOCABLE = [
   'antislop-human',
   'antislop-layoutmobile',
   'antislop-ui',
+  'modern-web-guidance',
   'loop-mejoras',
   'systematic-debugging',
   'vercel-react-best-practices',
@@ -47,6 +48,7 @@ const NO_EM_DASH_FILES = [
   join(skillRoot, 'vercel-react-best-practices', 'SKILL.md'),
   join(skillRoot, 'sharp-edges', 'SKILL.md'),
   join(skillRoot, 'fp-check', 'SKILL.md'),
+  join(skillRoot, 'modern-web-guidance', 'SKILL.md'),
   join(profileDir, '.dsh-local', 'dsh-browser', 'skill', 'SKILL.md'),
 ];
 
@@ -71,16 +73,12 @@ for (const file of NO_EM_DASH_FILES) {
   assert.ok(!txt.includes('\u2014'), `raya larga prohibida en ${file}`);
 }
 
-// La guía web moderna es opcional: la build pública de GitHub no la incluye.
-const mwgRunner = join(skillRoot, 'modern-web-guidance', 'modern-web.mjs');
-if (existsSync(mwgRunner)) {
-  const mwgOut = execFileSync(
-    process.execPath,
-    [mwgRunner, 'search', 'popover'],
-    { encoding: 'utf8', env: { ...process.env, DISABLE_TELEMETRY: '1' } },
-  );
-  assert.match(mwgOut, /popover/iu, 'modern-web.mjs offline no devolvió resultados para popover');
-}
+const mwgOut = execFileSync(
+  process.execPath,
+  [join(skillRoot, 'modern-web-guidance', 'modern-web.mjs'), 'search', 'popover'],
+  { encoding: 'utf8', env: { ...process.env, DISABLE_TELEMETRY: '1' } },
+);
+assert.match(mwgOut, /popover/iu, 'modern-web.mjs offline no devolvió resultados para popover');
 
 const pythonCandidates = [process.env.PYTHON, 'C:\\Python314\\python.exe', 'python'].filter(Boolean);
 let contrastChecked = false;
@@ -101,7 +99,7 @@ const cleanupTarget = realpathSync(verificationHome);
 if (!cleanupTarget.startsWith(`${tempRoot}${sep}`) || cleanupTarget === tempRoot) throw new Error(`me niego a limpiar fuera de %TEMP%: ${cleanupTarget}`);
 const projectDir = join(verificationHome, 'proj');
 const links = [
-  [join(verificationHome, 'node_modules'), join(dirname(profileDir), 'node_modules')],
+  [join(verificationHome, 'node_modules'), join(profileDir, 'node_modules')],
   [join(projectDir, 'node_modules'), join(profileDir, 'node_modules')],
 ];
 mkdirSync(projectDir, { recursive: true });
@@ -166,7 +164,7 @@ try {
         startedBundles: profile.layers.map((layer) => layer.packageName),
         cwd: workspace,
         home: verificationHome,
-        overlays: [],
+        overlays: [], overlayPaths: [],
         telemetryDisabledEnv: '1',
       });
     },

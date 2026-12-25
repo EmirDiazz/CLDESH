@@ -6,7 +6,7 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: bridge-flash-only
-        name: "Puente: solo Flash 1017 Max"
+        name: "Puente — solo Flash 1017 Max"
         description: "Preset opt-in del puente. Coordinador y descendientes API limitados a river/DeepSeek-V4.1-Flash-1017 Max. No cambia las rutas globales ni controla shell o MCP externos."
         order: 1
         plugins:
@@ -34,11 +34,11 @@
                 config:
                   maxBytes: 65536
 
-              # shell
+              # ── shell ───────────────────────────────────────────────────────────────────
 
               # `shell-env` stays in the HOST composition: `apps/cli/src/web.ts` injects it to
               # publish `DSH_WEB_URL`/`DSH_WEB_MODE`, and a host row that injects a service is
-              # the criterion for host-plane ownership: injection resolves before any session
+              # the criterion for host-plane ownership — injection resolves before any session
               # exists, so there is no agent to key by. Behind a preset realm those variables
               # never reached the model's shell at all. Both shell tools consume the host
               # registry from here; their executors (`bash-sandbox`/`pwsh-sandbox`) are
@@ -53,7 +53,7 @@
                 name: '@deepseek-ai/dsh-tool-pwsh'
                 disabled: true
 
-              # persistent shell (PTY)
+              # ── persistent shell (PTY) ─────────────────────────────────────────────────
 
               # The PTY registry is an agent-owned service, so it needs an entry-local realm.
               # The backend still consumes the host `sandboxPolicy`, `sessionProjections` and
@@ -86,22 +86,27 @@
                       timeoutMs: 300000
                       maxTimeoutMs: 600000
 
-              # filesystem
+              # ── filesystem ──────────────────────────────────────────────────────────────
 
               # Both register into the host `tools` registry and provide nothing, so
               # they need no realm. The `fs` service and its policy stay in the host.
               - id: tool-fs
                 name: dsh-extra-tools/fs
+                config:
+                  readLimit: 600
+                  readMaxBytes: 20480
+                  readMaxLineLength: 1000
 
               - id: tool-fs-search
                 name: dsh-extra-tools/search
                 config:
                   sampleOverCapGlobResults: false
+                  grepMaxLineBytes: 300
 
-              # background jobs
+              # ── background jobs ────────────────────────────────────────────────────────
 
               # Only the model-facing controls. The task REGISTRY stays on the host plane:
-              # its producers sit outside any realm this file could put it in: `tool-bash`
+              # its producers sit outside any realm this file could put it in — `tool-bash`
               # above resolves it with `ctx.get`, and an entry-local realm here is invisible
               # to every sibling row, so `run_in_background` would answer "background jobs
               # unavailable" while these controls sat in the catalog. The registry is keyed by
@@ -115,7 +120,7 @@
               - id: tool-schedule
                 name: '@deepseek-ai/dsh-tool-schedule'
 
-              # skills
+              # ── skills ──────────────────────────────────────────────────────────────────
 
               # The skill REGISTRY lives in the host composition and is layered per scope:
               # these rows register into THIS preset's layer of it, so they need no realm.
@@ -131,7 +136,7 @@
               - id: tool-skill
                 name: '@deepseek-ai/dsh-tool-skill'
 
-              # goals
+              # ── goals ───────────────────────────────────────────────────────────────────
 
               # The goal service and session driver stay on the host plane, where the Gateway
               # can resolve them. The human command and model-facing tool register into this
@@ -142,10 +147,10 @@
               - id: tool-goal
                 name: '@deepseek-ai/dsh-tool-goal'
 
-              # plan mode
+              # ── plan mode ───────────────────────────────────────────────────────────────
 
               # Plan state is per-agent by nature, so an entry-local realm is not a
-              # workaround here, it is the correct lifetime.
+              # workaround here — it is the correct lifetime.
               - id: planning
                 name: cordis:group
                 group: true
@@ -159,7 +164,7 @@
                     name: '@deepseek-ai/dsh-plan-mode'
                     config:
                       section: |
-                            You are in plan mode. Stay in plan mode until exit_plan_mode succeeds or the user switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement, including an answer confirming something you asked, approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+                            You are in plan mode. Stay in plan mode until exit_plan_mode succeeds or the user switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
 
                             Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
 
@@ -171,7 +176,7 @@
 
                             When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
 
-              # compaction
+              # ── compaction ──────────────────────────────────────────────────────────────
 
               # `compaction-basic` reads `toolResultPrune` through `ctx.get`, so the pruner must
               # share this realm rather than sit outside it.
@@ -179,7 +184,7 @@
               # `tokenMeter` is deliberately NOT in this realm: the meter stays on the HOST
               # plane, and the rows here resolve that one instance. It takes no configuration,
               # keys every fold by Session, and owns the context-meter projection units the
-              # browser reads for every session: behind a realm those units would come and go
+              # browser reads for every session — behind a realm those units would come and go
               # with whichever presets happen to be mounted. What a preset chooses is whether
               # its agent compacts at all, which is `compaction-basic` below.
               - id: compaction
@@ -210,7 +215,7 @@
                       headChars: 4096
                       tailChars: 1024
 
-              # delegation and workflows
+              # ── delegation and workflows ────────────────────────────────────────────────
 
               # The `subagents` registry and its spawn/fork backends live in the HOST
               # composition: the registry is a process singleton whose cross-session queries
@@ -218,7 +223,7 @@
               # registered once. This preset contributes the delegation TOOLS, which resolve
               # that host registry.
               #
-              # `workflows` is different, nothing outside an agent reads it, so every row
+              # `workflows` is different — nothing outside an agent reads it — so every row
               # that reaches it shares one entry-local realm here, and a consumer left
               # outside would resolve a host registry this preset does not populate.
               - id: delegation
@@ -227,11 +232,11 @@
                 isolate:
                   workflowEngine: true
                 config:
+                  # 0.3: el control del host registra list_agents, send_message, interrupt_agent y wait_agent;
+                  # el envoltorio local descarta ese wait_agent para dejar el de CLDESH (abajo) y list-agents ya
+                  # no es un subpath del paquete (el principal lo registra).
                   - id: tool-subagent-control
-                    name: '@deepseek-ai/dsh-tool-subagent-control'
-
-                  - id: tool-subagent-list-agents
-                    name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
+                    name: dsh-subagent-routing/subagent-control
 
                   - id: tool-subagent-wait-agent
                     name: dsh-subagent-routing/wait-agent
@@ -242,7 +247,8 @@
                       provider: spawn
                       toolName: subagent
                       allowedAgentPresets: [explore, plan]
-                      modelSelectionSettings: false
+                      modelSelection: false
+                      modelDiscovery: false
                       backgroundMode: continuable
                       maxDepth: 3
 
@@ -297,7 +303,7 @@
                       subagentProvider: spawn
                       maxRounds: 64
 
-              # remaining model-facing rows
+              # ── remaining model-facing rows ─────────────────────────────────────────────
 
               - id: tool-ask-user
                 name: '@deepseek-ai/dsh-tool-ask-user'
@@ -314,7 +320,7 @@
                 config:
                   fetch: true
                   searchTimeoutMs: 60000
-                  maxPageChars: 40000
+                  maxPageChars: 16000
                   extractModel:
                     provider: river
                     model: deepseek-ai/DeepSeek-V4.1-Flash-1017
@@ -412,6 +418,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-cline
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to Cline over ACP (official CLI with its own configured model).'
                   provider: cline
@@ -420,14 +427,34 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode over ACP (official CLI with its own login and model, including its free-tier models).'
                   provider: opencode
                   toolName: acp_opencode
                   backgroundMode: one-shot
                   maxDepth: provider-managed
+              - id: tool-subagent-kiro
+                name: dsh-extra-tools/subagent
+                disabled: true
+                config:
+                  summary: 'Delegate to Kiro over ACP (official CLI with its own login — `kiro-cli login` or KIRO_API_KEY on paid plans — and its plan''s models; no public HTTP model API exists).'
+                  provider: kiro
+                  toolName: acp_kiro
+                  backgroundMode: one-shot
+                  maxDepth: provider-managed
+              - id: tool-subagent-devin
+                name: dsh-extra-tools/subagent
+                disabled: true
+                config:
+                  summary: 'Delegate to Devin over ACP (`devin acp`; official CLI with its own login — `devin auth login` or WINDSURF_API_KEY — and its configured model).'
+                  provider: devin
+                  toolName: acp_devin
+                  backgroundMode: one-shot
+                  maxDepth: provider-managed
               - id: tool-subagent-cline-free
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to Cline with the free promotion `nvidia/nemotron-3.5-lightning:free` requested through CLINE_MODEL (the profile does not verify which model the CLI ends up using: check it in Cline if the promotion rotates).'
                   provider: cline-free
@@ -436,6 +463,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to a free model (`opencode/big-pickle`) through the ACP relay.'
                   provider: opencode-free
@@ -446,6 +474,7 @@
               # `summary` nombra el modelo para que la elección entre rutas no dependa de mirar proveedores.
               - id: tool-subagent-opencode-free-beam
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/beam-free` through the ACP relay.'
                   provider: opencode-free-beam
@@ -454,6 +483,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-crouton-alpha
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/crouton-alpha-free` through the ACP relay.'
                   provider: opencode-free-crouton-alpha
@@ -462,6 +492,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-deepseek-v4-1-flash
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/deepseek-v4.1-flash-free` through the ACP relay.'
                   provider: opencode-free-deepseek-v4-1-flash
@@ -470,6 +501,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-flint-40b
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/flint-40b-free` through the ACP relay.'
                   provider: opencode-free-flint-40b
@@ -478,6 +510,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-glm-5-3-flash
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/glm-5.3-flash-free` through the ACP relay.'
                   provider: opencode-free-glm-5-3-flash
@@ -486,6 +519,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-iceman
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/iceman-free` through the ACP relay.'
                   provider: opencode-free-iceman
@@ -494,6 +528,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-inkling-2-small
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/inkling-2-small-free` through the ACP relay.'
                   provider: opencode-free-inkling-2-small
@@ -502,6 +537,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-longcat-2-5
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/longcat-2.5-free` through the ACP relay.'
                   provider: opencode-free-longcat-2-5
@@ -510,6 +546,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-mimo-v2-6-flash
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/mimo-v2.6-flash-free` through the ACP relay.'
                   provider: opencode-free-mimo-v2-6-flash
@@ -518,6 +555,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-nemotron-3-5-lightning
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/nemotron-3.5-lightning-free` through the ACP relay.'
                   provider: opencode-free-nemotron-3-5-lightning
@@ -526,6 +564,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-opencode-free-nemotron-3-5-super-vl
                 name: dsh-extra-tools/subagent
+                disabled: true
                 config:
                   summary: 'Delegate to OpenCode pinned to the free model `opencode/nemotron-3.5-super-vl-free` through the ACP relay.'
                   provider: opencode-free-nemotron-3-5-super-vl

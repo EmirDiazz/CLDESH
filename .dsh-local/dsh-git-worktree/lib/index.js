@@ -357,10 +357,8 @@ export function createGitWorktree({ resolveCwd, runGit = createGitRunner(), fs =
   return { status, diff, handle, locate };
 }
 
-// Transporte (mismo sobre RPC que dsh-diff-review)
 // Transporte RPC: módulo compartido por los paneles (`../../dsh-rpc-shared/transport.js`).
-// Antes cada paquete tenía su copia y ya habían divergido: tope de cuerpo, content-type sin
-// normalizar y fallos internos sin registro.
+// No copiarlo por paquete: las copias divergen (tope de cuerpo, content-type, registro de fallos).
 import {
   MAX_BODY_BYTES as SHARED_MAX_BODY_BYTES,
   createRouteFetch as createSharedRouteFetch,

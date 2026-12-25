@@ -132,7 +132,7 @@ export function bootGuard(win, opts) {
   const darkCss = (root) => root + '{background:#2b2410;color:#f3e3b5;border-color:#6b5520}'
     + root + ' p{color:#d9c690}'
     + root + ' button{background:#1f1a0b;color:#f3e3b5;border-color:#6b5520}';
-  const STYLE = '[data-dsh-safe-mode]{position:fixed;z-index:20;right:16px;top:12px;max-width:min(440px,calc(100vw - 32px));max-height:min(38vh,320px);overflow:auto;box-sizing:border-box;padding:12px 14px;border-radius:10px;font:13px/1.45 system-ui,sans-serif;background:#fff8e6;color:#3d2c00;border:1px solid #e3c170;box-shadow:0 6px 24px rgba(0,0,0,.18);pointer-events:auto}'
+  const STYLE = '[data-dsh-safe-mode]{position:fixed;z-index:1350;right:16px;top:12px;max-width:min(440px,calc(100vw - 32px));max-height:min(38vh,320px);overflow:auto;box-sizing:border-box;padding:12px 14px;border-radius:10px;font:13px/1.45 system-ui,sans-serif;background:#fff8e6;color:#3d2c00;border:1px solid #e3c170;box-shadow:0 6px 24px rgba(0,0,0,.18);pointer-events:auto}'
     + '[data-dsh-safe-mode] b{display:block;margin-bottom:4px;font-size:14px}'
     + '[data-dsh-safe-mode] code{font:12px ui-monospace,monospace;overflow-wrap:anywhere}'
     + '[data-dsh-safe-mode] p{margin:4px 0;color:#5c4705;overflow-wrap:anywhere}'
@@ -143,8 +143,8 @@ export function bootGuard(win, opts) {
     + '@media (prefers-color-scheme: dark){' + darkCss('html:has([data-dsh-boot]) [data-dsh-safe-mode]') + '}';
 
   // Qué hacer cuando el modo seguro no alcanza: lo puede seguir cualquiera, sin abrir la consola.
-  const logFolder = opts.logFolder === 'dsh-cldesh' ? 'dsh-cldesh' : 'dsh-web';
-  const WHAT_TO_DO = 'Qué hacer: cierra CLDESH desde la bandeja (Cerrar CLDESH y salir) y vuelve a abrirlo. Si sigue igual, «Copiar el detalle» y pégalo al pedir ayuda. Si lo abriste desde el lanzador, revisa %LOCALAPPDATA%\\' + logFolder + '\\dsh.err.log.';
+  const logFolder = opts.logFolder === 'dsh-web-next' ? 'dsh-web-next' : 'dsh-web';
+  const WHAT_TO_DO = 'Qué hacer: cierra CLDESH desde la bandeja (Cerrar CLDESH…) y vuelve a abrirlo. Si sigue igual, «Copiar el detalle» y pégalo al pedir ayuda. Si lo abriste desde el lanzador, revisa %LOCALAPPDATA%\\' + logFolder + '\\dsh.err.log.';
 
 
   function detailText(title, items, note) {

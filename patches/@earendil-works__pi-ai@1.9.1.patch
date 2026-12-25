@@ -1,0 +1,57 @@
+diff --git a/dist/api/openai-completions.js b/dist/api/openai-completions.js
+index add2925..bb56c8a 100644
+--- a/dist/api/openai-completions.js
++++ b/dist/api/openai-completions.js
+@@ -230,7 +230,9 @@ export const stream = (model, context, options) => {
+                 const streamIndex = typeof toolCall.index === "number" ? toolCall.index : undefined;
+                 const name = toolCall.function?.name ?? toolCall.custom?.name ?? "";
+                 let block = streamIndex !== undefined ? toolCallBlocksByIndex.get(streamIndex) : undefined;
+-                if (!block && toolCall.id) {
++                // dsh-profile: con índice de flujo numérico, otro índice es otra llamada aunque el id (derivado del
++                // contenido en river/DeepSeek) se repita; el id solo sirve para unir fragmentos sin índice.
++                if (!block && toolCall.id && streamIndex === undefined) {
+                     block = toolCallBlocksById.get(toolCall.id);
+                 }
+                 if (!block) {
+diff --git a/dist/api/google-shared.js b/dist/api/google-shared.js
+index 42b7af0..f20dc6a 100644
+--- a/dist/api/google-shared.js
++++ b/dist/api/google-shared.js
+@@ -46,6 +46,8 @@ export function usesGoogleThinkingLevel(model) {
+         (getGeminiMajorVersion(id) ?? 0) >= 4 ||
+         id === "gemini-flash-latest" ||
+         id === "gemini-flash-lite-latest" ||
++        // dsh-profile: Gemini Helium no lleva numero de version pero usa thinkingLevel.
++        id.includes("gemini-helium") ||
+         // Match both hosted Gemma 4 naming forms: gemma-4-* and gemma4-*.
+         /gemma-?4/.test(id));
+ }
+@@ -165,7 +167,9 @@ function resolveThoughtSignature(isSameProviderAndModel, signature) {
+  */
+ export function requiresToolCallId(modelId) {
+     const geminiMajorVersion = getGeminiMajorVersion(modelId);
++    // dsh-profile: Gemini Helium no lleva numero de version pero requiere ids de tool call.
+     return (modelId.startsWith("claude-") ||
++        modelId.includes("gemini-helium") ||
+         modelId.startsWith("gpt-oss-") ||
+         (geminiMajorVersion !== undefined && geminiMajorVersion >= 3));
+ }
+diff --git a/dist/api/google-generative-ai.js b/dist/api/google-generative-ai.js
+index 47af0d3..05fcad7 100644
+--- a/dist/api/google-generative-ai.js
++++ b/dist/api/google-generative-ai.js
+@@ -329,8 +329,13 @@ function buildParams(model, context, options = {}) {
+         }
+         config.abortSignal = options.signal;
+     }
++    // dsh-profile: el sufijo :flex activa Google Flex inference (50% mas barato) sin tocar el id real.
++    const flexTier = typeof model.id === "string" && model.id.endsWith(":flex");
++    if (flexTier) {
++        config.serviceTier = "flex";
++    }
+     const params = {
+-        model: model.id,
++        model: flexTier ? model.id.slice(0, -":flex".length) : model.id,
+         contents,
+         config,
+     };

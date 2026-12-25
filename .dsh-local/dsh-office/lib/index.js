@@ -89,7 +89,7 @@ export function apply(ctx, config = {}) {
         // Armar las rutas no debe impedir que el panel siga teniendo el resto de las herramientas.
         ctx.logger?.warn?.(`dsh-office: no se pudieron armar las rutas HTTP: ${error?.message ?? String(error)}`);
       }
-      // Una ruta que el host rechace no se lleva a las demás (antes un error cortaba el registro).
+      // Una ruta que el host rechace no se lleva a las demás.
       for (const route of routes) {
         try { cctx.effect(() => cctx.connection.fetch.register(route)); } catch (error) {
           ctx.logger?.warn?.(`dsh-office: ruta ${route.path} no registrada: ${error?.message ?? String(error)}`);

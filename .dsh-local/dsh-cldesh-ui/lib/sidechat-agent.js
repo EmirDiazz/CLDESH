@@ -62,7 +62,7 @@ function describeFailure(error) {
   const code = typeof error?.code === 'string' ? error.code : '';
   const name = typeof error?.name === 'string' ? error.name : '';
   if (code === 'agent-preset/locked' || name === 'agent-preset/locked') {
-    return { code: 'SIDECHAT_PRESET_LOCKED', message: 'Este hilo ya empezó: abrí uno nuevo para cambiar de agente.' };
+    return { code: 'SIDECHAT_PRESET_LOCKED', message: 'Este hilo ya empezó: abre uno nuevo para cambiar de agente.' };
   }
   if (code === 'agent-preset/not-found' || name === 'agent-preset/not-found') {
     return { code: 'SIDECHAT_PRESET_UNKNOWN', message: 'Ese agente ya no existe en este perfil.' };

@@ -1,5 +1,6 @@
 // Asistente del agente principal (/asistente): copiloto de sesión y ayuda puntual apoyada en subagentes.
 // Solo actúa sobre sesiones raíz: nunca se auto-inyecta en subagentes para evitar recursión.
+import { readModelSelection } from '../../dsh-subagent-routing/lib/model-selection-compat.js';
 
 export const ASSISTANT_PLUGIN = 'asistente';
 export const MAX_ASSISTANT_INSTRUCTIONS = 600;
@@ -224,7 +225,7 @@ export function readEnabledAssistantRoutes(ctx) {
     }
   };
   try {
-    const pref = ctx?.get?.('subagentModelSelection')?.current?.();
+    const pref = readModelSelection(ctx?.get?.('subagentModelSelection'));
     if (pref?.enabled && Array.isArray(pref.allowedModels)) {
       for (const item of pref.allowedModels) push(item?.provider, item?.model);
     }

@@ -15,7 +15,7 @@ import { DeleteFilterError, DELETE_STATUS_TOKENS } from './lifecycle.js';
  * cordis/lib/index.js:117-122). Por eso:
  * - se registra desde la RAÍZ del despliegue (`ctx.root`), no desde el agente: cerrar el agente que
  *   registró no puede borrarle la ruta a los demás;
- * - el lease se indexa por una identidad ESTABLE DEL REGISTRO: el `Map` real `connection.fetchRoutes`
+ * - el lease se indexa por una identidad ESTABLE DEL REGISTRO — el `Map` real `connection.fetchRoutes`
  *   (el mismo objeto en todos los proxies del servicio); si no expone uno, cae a `ctx.root`. Nunca un
  *   singleton por módulo: dos despliegues en el mismo proceso tienen registros distintos y no pueden
  *   compartir despachadores ni borrarse datos;
@@ -35,6 +35,14 @@ const deleteRouteLeases = new WeakMap();
  * que una prueba pueda acortarlo sin esperar los 10 s reales.
  */
 export const ROUTE_JOIN_LIMITS = { retryMs: 25, maxWaitMs: 10_000 };
+/** Raíz del despliegue en Cordis 4.2: `ctx.root` ya no existe, se lee por el símbolo de `Context.root`. */
+export const ROOT = Symbol.for('cordis.root');
+/** @param {any} ctx */
+export function rootOf(ctx) {
+  // 0.3.x: símbolo real; los fixtures de prueba todavía pueden pasar `{ root }` a mano.
+  try { const root = ctx?.[ROOT]; if (root !== undefined) return root; } catch { /* sigue con .root */ }
+  try { return ctx?.root; } catch { return undefined; }
+}
 
 /** Une los resúmenes de varios `lifecycle` (ids únicos por subagente: la unión es exacta). */
 function mergeDeletionSummaries(summaries) {
@@ -146,7 +154,7 @@ function readAliasPair(payload, firstName, secondName, { list = false } = {}) {
 
 /**
  * Valida y normaliza el payload del endpoint (forma `client-request` o plana).
- * Falla cerrado: sin un filtro EXPLÍCITO válido, `status` del conjunto, o `ids`/`id` no vacíos, no hay
+ * Falla cerrado: sin un filtro EXPLÍCITO válido —`status` del conjunto, o `ids`/`id` no vacíos— no hay
  * despacho, así que un cuerpo `{}` o desconocido no puede provocar un borrado ni una llamada vacía.
  * Una lista de ids presente y vacía se rechaza (nunca se interpreta como «todos»).
  */
@@ -252,9 +260,8 @@ function deleteRouteLeaseKey(connection, ctx) {
     const routes = connection?.fetchRoutes;
     if (routes instanceof Map) return routes;
   } catch { /* sigue con el respaldo */ }
-  try {
-    if (ctx?.root) return ctx.root;
-  } catch { /* sigue con el respaldo */ }
+  const root = rootOf(ctx);
+  if (root) return root;
   return connection;
 }
 
@@ -277,8 +284,7 @@ export function joinSubagentsProgressRoute(ctx, dispatch) {
  * @param {(request: Request, dispatchers: Set<Function>) => Promise<Response>} handle @param {Function} dispatch
  */
 function joinWhenConnectionAppears(ctx, routePath, handle, dispatch) {
-  let root;
-  try { root = ctx.root; } catch { root = undefined; }
+  const root = rootOf(ctx);
   if (typeof root?.on !== 'function') return () => {};
   let joined = null;
   let disposed = false;
@@ -349,18 +355,17 @@ function joinSharedRoute(ctx, routePath, handle, dispatch) {
   // del host web) no siempre es visible. Sin buscarlo en la raíz, la ruta nunca se registraba y
   // «Detener»/«Borrar» del panel de subagentes daban 404.
   if (typeof connection?.fetch?.register !== 'function') {
-    try { connection = ctx.root?.get?.('connection'); } catch { connection = undefined; }
+    try { connection = rootOf(ctx)?.get?.('connection'); } catch { connection = undefined; }
   }
-  // El preset se monta ANTES de que el host web publique `connection` (medido en la vista previa: al
-  // unirse no había conexión ni en el ámbito ni en la raíz). Antes se devolvía un disposer vacío y la
-  // ruta no se registraba nunca: «Borrar»/«Detener» y el progreso daban 404. Ahora se espera el
-  // servicio en la raíz y se une en cuanto aparece.
+  // El preset se monta ANTES de que el host web publique `connection`: sin esperarla, «Borrar», «Detener» y el
+  // progreso dan 404.
   if (typeof connection?.fetch?.register !== 'function') return joinWhenConnectionAppears(ctx, routePath, handle, dispatch);
   // El efecto del registro se posee desde el contexto que lo pide, así que se pide desde la raíz del
   // despliegue: si lo pidiera el primer agente, su `dispose` borraría la ruta de los demás.
   let owner = connection;
   try {
-    const rootConnection = ctx.root?.get?.('connection') ?? ctx.root?.connection;
+    const root = rootOf(ctx);
+    const rootConnection = root?.get?.('connection') ?? root?.connection;
     if (typeof rootConnection?.fetch?.register === 'function') owner = rootConnection;
   } catch { /* sin raíz accesible: se registra con el contexto actual */ }
   const key = deleteRouteLeaseKey(connection, ctx);
@@ -371,10 +376,8 @@ function joinSharedRoute(ctx, routePath, handle, dispatch) {
   }
   let lease = leasesByPath.get(routePath);
   if (lease === undefined) {
-    // El objeto lease es ESTABLE: los agentes ya montados guardan una referencia a él, así que una
-    // recuperación posterior actualiza `lease.dispose` en el sitio en vez de reemplazar el objeto
-    // (si se reemplazara, el último agente viejo llamaría el disposer obsoleto y dejaría viva la
-    // ruta nueva).
+    // El objeto lease es ESTABLE (los agentes montados lo referencian): una recuperación actualiza
+    // `lease.dispose` en el sitio, o el último agente viejo dejaría viva la ruta nueva.
     lease = { dispatchers: new Set(), dispose: null };
     leasesByPath.set(routePath, lease);
   }

@@ -120,6 +120,8 @@ export function buildMultiEditDefinition(editDef, define, { ctx, readFile } = {}
           },
         },
       },
+      ifStale: { type: 'string', enum: ['apply'], description: 'apply: go ahead if the file changed.' },
+      ifNotRead: { type: 'string', enum: ['apply'], description: 'apply: read it first.' },
     },
     output: {
       schema: {
@@ -161,9 +163,14 @@ export function buildMultiEditDefinition(editDef, define, { ctx, readFile } = {}
       }
       const original = normalizeEol(content);
       if (plan.text === original) return { path: target, edits: args.edits.length, replacements: plan.replacements, before: original, after: original };
+      // El reintento lo hace el `edit` envuelto: `original` es el texto recién leído, así que un cambio posterior no coincide.
+      const consent = {
+        ...(args.ifStale === undefined ? {} : { ifStale: args.ifStale }),
+        ...(args.ifNotRead === undefined ? {} : { ifNotRead: args.ifNotRead }),
+      };
       let result;
       try {
-        result = await editDef.execute({ file_path: args.file_path, old_string: original, new_string: plan.text, replace_all: false }, exec);
+        result = await editDef.execute({ file_path: args.file_path, old_string: original, new_string: plan.text, replace_all: false, ...consent }, exec);
       } catch (error) {
         const code = error?.code;
         const unread = code === 'FS_NOT_OBSERVED' || /has not been read/u.test(String(error?.message));

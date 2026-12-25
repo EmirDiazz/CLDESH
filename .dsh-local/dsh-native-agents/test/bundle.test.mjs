@@ -51,7 +51,7 @@ test('claude instances keep native login and only opt into an API key from the e
 
 test('provider versions match the installed DSH release', () => {
   assert.deepEqual(manifest.peerDependencies, {
-    '@deepseek-ai/dsh-subagent-claude-code': '0.2.1-rc.5',
-    '@deepseek-ai/dsh-subagent-codex': '0.2.1-rc.5',
+    '@deepseek-ai/dsh-subagent-claude-code': '0.3.0-rc.2',
+    '@deepseek-ai/dsh-subagent-codex': '0.3.0-rc.2',
   });
 });

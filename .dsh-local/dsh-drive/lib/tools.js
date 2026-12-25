@@ -27,11 +27,11 @@ function rootsText(roots) {
 }
 
 /**
- * @param {{ define: Function, roots: () => Promise<any[]>, limits: object, writes?: boolean, fs?: any, extractors?: any, readFilter?: () => (filePath: string) => string | undefined }} options
+ * @param {{ define: Function, roots: () => Promise<any[]>, limits: object, writes?: boolean, fs?: any, extractors?: any, readFilter?: (exec?: any) => (filePath: string) => string | undefined }} options
  */
 export function buildDriveTools({ define, roots, limits, writes = false, fs, extractors, readFilter }) {
   const opts = { limits, ...(fs ? { fs } : {}) };
-  const filterForCall = () => (typeof readFilter === 'function' ? readFilter() : undefined);
+  const filterForCall = (exec) => (typeof readFilter === 'function' ? readFilter(exec) : undefined);
   const tools = [
     define({
       name: 'drive_list',
@@ -46,7 +46,7 @@ export function buildDriveTools({ define, roots, limits, writes = false, fs, ext
       async execute(args, exec) {
         const found = await roots();
         if (!args.path) return { text: rootsText(found), data: json({ roots: describeRoots(found) }) };
-        const page = await listFolder(found, args.path, { ...opts, offset: args.offset, limit: args.limit, signal: exec?.signal, readDecision: filterForCall() });
+        const page = await listFolder(found, args.path, { ...opts, offset: args.offset, limit: args.limit, signal: exec?.signal, readDecision: filterForCall(exec) });
         const lines = page.entries.map((e) => `${e.kind === 'dir' ? '[dir] ' : e.kind === 'google-shortcut' ? '[google] ' : e.kind === 'link' ? '[link] ' : ''}${e.name}${e.size !== undefined ? `  ${fmtSize(e.size)}` : ''}${e.modified ? `  ${e.modified.slice(0, 16).replace('T', ' ')}` : ''}`);
         const more = page.nextOffset !== undefined ? `\n[${page.total - page.nextOffset} more; call again with offset ${page.nextOffset}]` : '';
         return { text: `${page.path} (${page.total} entries${page.offset ? `, from ${page.offset}` : ''})\n${lines.join('\n') || '(empty)'}${more}`, data: json(page) };
@@ -66,7 +66,7 @@ export function buildDriveTools({ define, roots, limits, writes = false, fs, ext
       isConcurrencySafe: () => true,
       async execute(args, exec) {
         const found = await roots();
-        const out = await searchDrive(found, { ...opts, path: args.path, pattern: args.pattern, content: args.content, maxResults: args.max_results, signal: exec?.signal, readDecision: filterForCall() });
+        const out = await searchDrive(found, { ...opts, path: args.path, pattern: args.pattern, content: args.content, maxResults: args.max_results, signal: exec?.signal, readDecision: filterForCall(exec) });
         const lines = out.results.map((r) => `${r.kind === 'dir' ? '[dir] ' : r.kind === 'google-shortcut' ? '[google] ' : ''}${r.path}${r.line ? `:${r.line}: ${r.text}` : ''}`);
         const stop = out.stoppedBy?.length ? `\n[stopped by limit: ${out.stoppedBy.join(', ')}; narrow path or pattern for more]` : '';
         // `out.folders` es carpetas escaneadas, no cuántas se encontraron: contar las devueltas por tipo.

@@ -1,6 +1,6 @@
 // Trampas de Windows PowerShell 5.1 y del sandbox que un agente no ve hasta que ya rompieron algo.
 // - Lee los .ps1 sin BOM como ANSI: un script en UTF-8 con «Período» escribe «PerÃ­odo» en todo lo que
-//   genera (visto el 01/11/2026: nueve informes con mojibake que solo detectó un test del repo).
+//   genera.
 // - El sandbox no deja abrir tuberías a los hijos: `spawn EPERM`, y el agente lo tomaba por un fallo del repo.
 import fs from 'node:fs';
 import path from 'node:path';

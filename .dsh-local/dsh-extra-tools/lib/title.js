@@ -5,8 +5,8 @@
 // - Si lo que queda es una explicación (o es demasiado largo), el pedido falla a propósito: el servicio ya
 //   puso el título de respaldo (las primeras palabras del pedido) y lo deja.
 // - Idioma: el host pide «Use the language of the messages», pero en un prompt en inglés y con el mensaje
-//   como JSON; con nombres de herramientas en el pedido DeepSeek tituló en inglés un chat en español (en
-//   vivo, 3080). Si el primer mensaje parece español se le suma una nota al texto que ve el modelo, y un
+//   como JSON; con nombres de herramientas en el pedido DeepSeek titula en inglés un chat en español.
+//   Si el primer mensaje parece español se le suma una nota al texto que ve el modelo, y un
 //   título que aun así sale en inglés se descarta (queda el respaldo, que está en el idioma del pedido).
 // - Además, las sesiones que el host no titula nunca (arrancan con `/goal` o las abre otro chat) reciben su
 //   título de `title-late.js`; el host solo mira `user/message` con `source.kind === 'user'`.

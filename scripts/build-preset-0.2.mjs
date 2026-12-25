@@ -142,7 +142,31 @@ function adjustFor02(input) {
       out.splice(toolNameAt + 1, 0, `${indent}allowedAgentPresets: [${list.join(', ')}]`);
     }
   }
-  return out;
+  // 5. 0.3.x: el control nativo de subagentes ya registra wait_agent (el envoltorio local lo descarta),
+  // `list-agents` desapareció y la selección de modelo usa `modelSelection` + `modelDiscovery`.
+  const normalized = [];
+  for (let i = 0; i < out.length; i++) {
+    const line = out[i];
+    if (/^\s*- id: tool-subagent-list-agents$/.test(line)) {
+      let j = i + 1;
+      while (j < out.length && !/^\s*- id: /.test(out[j]) && (out[j] === '' || /^\s+/.test(out[j]))) j++;
+      i = j - 1;
+      continue;
+    }
+    if (/^(\s*)modelSelectionSettings: true$/.test(line)) {
+      const indent = line.match(/^\s*/)[0];
+      normalized.push(`${indent}modelSelection: true`, `${indent}modelDiscovery: true`);
+      continue;
+    }
+    normalized.push(line);
+    if (/^\s*- id: tool-subagent-control$/.test(line) && out[i + 1] !== undefined) {
+      normalized.push(out[i + 1]
+        .replace("'@deepseek-ai/dsh-tool-subagent-control'", "'dsh-subagent-routing/subagent-control'")
+        .replace(/^(\s*name: )@deepseek-ai\/dsh-tool-subagent-control$/u, "$1'dsh-subagent-routing/subagent-control'"));
+      i++;
+    }
+  }
+  return normalized;
 }
 
 const header = [
@@ -170,14 +194,29 @@ const begin = `# BEGIN preset-${presetName}`;
 const end = `# END preset-${presetName}`;
 const current = fs.existsSync(patchFile) ? fs.readFileSync(patchFile, 'utf8') : '';
 const block = `${begin}\n${body.trimEnd()}\n${end}`;
-const existing = new RegExp(`${begin}[\\s\\S]*?${end}`, 'u');
+// Un bloque duplicado dejaría dos filas `preset-*` en la composición y el reemplazo de abajo sólo
+// tocaría el primero. Se rechaza antes de comparar o escribir, en ambos modos.
+const markerLines = current.split(/\r?\n/u).map((line) => line.trim());
+const beginCount = markerLines.filter((line) => line === begin).length;
+const endCount = markerLines.filter((line) => line === end).length;
+const firstBegin = markerLines.indexOf(begin);
+const firstEnd = markerLines.indexOf(end);
+if (beginCount !== endCount || beginCount > 1 || (beginCount === 1 && firstEnd < firstBegin)) {
+  console.error(`marcadores del preset duplicados o desordenados en ${patchFile}: ${beginCount} inicio(s), ${endCount} fin(es); no se escribió nada`);
+  process.exit(1);
+}
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+const beginEscaped = escapeRegExp(begin);
+const endEscaped = escapeRegExp(end);
+const existing = new RegExp(`${beginEscaped}[\\s\\S]*?${endEscaped}`, 'u');
 const next = existing.test(current)
   ? current.replace(existing, () => block)
   : `${current.trimEnd()}\n\n${block}\n`;
 
 if (process.argv.includes('--check')) {
   const drift = [];
-  if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== body) drift.push(out);
+  const normalizeEol = (text) => text.replace(/\r\n/gu, '\n');
+  if (!fs.existsSync(out) || normalizeEol(fs.readFileSync(out, 'utf8')) !== normalizeEol(body)) drift.push(out);
   if (current !== next) {
     // Otras herramientas reescriben cordis.patch.yml con su propio formato (líneas plegadas, otra sangría,
     // `[ a, b ]`): si el bloque dice lo mismo una vez leído, no es una diferencia.
@@ -185,7 +224,7 @@ if (process.argv.includes('--check')) {
     // Los gates `!!js '<expresión>'` se comparan como texto: acá no se evalúa nada.
     const schema = yaml.DEFAULT_SCHEMA.extend([new yaml.Type('tag:yaml.org,2002:js', { kind: 'scalar', construct: (source) => ({ js: source }) })]);
     const load = (text) => yaml.load(text, { schema });
-    const found = current.replace(/\r\n/gu, '\n').match(new RegExp(`${begin}\\n([\\s\\S]*?)${end}`, 'u'));
+    const found = current.replace(/\r\n/gu, '\n').match(new RegExp(`${beginEscaped}\\n([\\s\\S]*?)${endEscaped}`, 'u'));
     let same = false;
     try { same = Boolean(found) && JSON.stringify(load(found[1])) === JSON.stringify(load(body)); } catch (error) { console.log(`no pude leer el bloque como YAML: ${error.message.split('\n')[0]}`); }
     if (same) console.log(`${patchFile}: el bloque dice lo mismo que el generado, con otro formato`);

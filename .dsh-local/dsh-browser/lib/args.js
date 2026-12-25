@@ -1,6 +1,5 @@
 // Contrato común de argumentos: una clave que la acción no documenta es un error, no un silencio.
-// Antes `bsk_page { action: "reload", url }` recargaba lo que había y descartaba `url` sin avisar.
-import { TOOL } from './tool-names.js';
+import{ TOOL } from './tool-names.js';
 
 export function checkKnownArgs(args, allowed, label) {
   const unknown = Object.keys(args ?? {}).filter((key) => !allowed.includes(key));

@@ -1,3 +1,4 @@
+import { executeTool } from './lib/execute-compat.mjs';
 import * as dshHost from './dsh-runtime.mjs';
 // Sonda de punta a punta de dsh-office con el host real de DSH (sin modelo, sin cuentas):
 // DSH_HOME y workspace temporales, la composición del perfil (filas de host + dsh-office +
@@ -75,7 +76,7 @@ class QuietAdapter extends LlmAdapter {
 
 const textOf = result => (result?.content ?? []).filter(block => block?.type === 'text').map(block => block.text ?? '').join('');
 async function call(name, args) {
-  return ctx.tools.execute({ callId: randomUUID(), name, arguments: args, agent: handle.agent, signal: AbortSignal.timeout(120000) });
+  return executeTool(ctx.tools, { callId: randomUUID(), name, arguments: args, agent: handle.agent, signal: AbortSignal.timeout(120000) });
 }
 async function ok(name, args) {
   const result = await call(name, args);
@@ -145,7 +146,7 @@ try {
   });
 
   stage('tool surface of the root chat');
-  const schemas = ctx.tools.schemas(scopeOf(handle.agent.ctx));
+  const schemas = ctx.tools.getAll(scopeOf(handle.agent.ctx));
   const names = schemas.map(tool => tool.name);
   for (const name of ['word', 'excel', 'powerpoint', 'read']) assert.ok(names.includes(name), `root chat exposes ${name}`);
   const office = schemas.filter(tool => ['word', 'excel', 'powerpoint'].includes(tool.name));
@@ -284,5 +285,5 @@ if (failure) {
   process.stderr.write(`FAIL at ${currentStage}: ${failure.stack ?? failure.message}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write('PASS: dsh-office con el host real y los motores ArtCraft reales (sin modelo; el panel del navegador no se prueba acá).\n');
+  process.stdout.write('PASS: dsh-office con el host real y los motores ArtCraft reales (sin modelo; el panel del navegador no se prueba aquí).\n');
 }

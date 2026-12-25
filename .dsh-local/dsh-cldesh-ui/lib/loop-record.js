@@ -1,18 +1,16 @@
-// Escritura del registro de sesión `plugin:claude-ui/loop`: cada transición de /loop deja un evento
-// que sobrevive a recargar, bifurcar y retomar. Es la única fuente de la proyección `loop` (la línea de
-// estado), porque el estado del loop vive en memoria del host y la fila del comando se pliega o se va
-// con el scroll.
+// Registro de sesión `plugin:claude-ui/loop`: única fuente de la proyección `loop`, sobrevive a recargar y bifurcar.
 //
-// Se usa `appendPluginRecord` del host, no `session.append`: el registro queda marcado `ignorable`, el
-// modelo no lo ve, un lector que no conoce el tipo lo conserva y lo saltea, y una migración de formato
-// puede perderlo sin cambiar cómo se lee el resto del log. Con `append` el tipo no existe y el host lo
-// rechaza.
+// `appendPluginRecord` y no `session.append` (rechaza el tipo): queda `ignorable`, el modelo no lo ve y otros
+// lectores o migraciones pueden saltearlo.
 //
-// El módulo se carga con `import()` dinámico para no atar el arranque del plugin a un paquete del host
-// que el perfil viejo puede no tener; además `import()` devuelve la MISMA instancia de módulo que cargó
-// el host, que es lo que hace válido escribir sobre una sesión viva (su tabla de adjuntos es privada del
-// módulo).
+// `import()` dinámico: un perfil viejo puede no tener el paquete, y devuelve la MISMA instancia que cargó el host
+// (su tabla de adjuntos es privada del módulo, requisito para escribir sobre una sesión viva).
+//
+// Host 0.3: `appendPluginRecord` y `Session` viven en `dsh-session-store`; en 0.2, en `dsh-session`. Se prueban los dos.
 import { LOOP_RECORD_TYPE } from './loop.js';
+
+/** Paquetes del host que pueden exportar `appendPluginRecord`: primero el de 0.3, después el de 0.2. */
+const HOST_API_MODULES = ['@deepseek-ai/dsh-session-store', '@deepseek-ai/dsh-session'];
 
 /** Tope de transiciones esperando la carga del módulo: un loop no genera más que unas pocas por turno. */
 const QUEUE_MAX = 64;
@@ -43,9 +41,21 @@ function flush() {
   }
 }
 
+async function importHostApi() {
+  for (const id of HOST_API_MODULES) {
+    try {
+      const module = await import(id);
+      if (typeof module.appendPluginRecord === 'function') return module;
+    } catch {
+      // Este host no tiene el paquete: se prueba el siguiente.
+    }
+  }
+  return undefined;
+}
+
 function load() {
   if (loader === undefined) {
-    loader = import('@deepseek-ai/dsh-session').then(
+    loader = importHostApi().then(
       (module) => { api = module; ready = true; flush(); return module; },
       () => { ready = true; pending.length = 0; return undefined; },
     );

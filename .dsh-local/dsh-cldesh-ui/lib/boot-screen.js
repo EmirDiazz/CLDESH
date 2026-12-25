@@ -2,19 +2,24 @@
 // Se inyecta en <head> mediante `webserver/index-inject`: corre antes de cualquier plugin cliente,
 // respeta el tema (claro/oscuro), `prefers-reduced-motion` y el contrato de fallo de `dsh-safe-mode`.
 
+import { logoSvg, openingLogo } from './logo.js';
+import { ACCENTS, DEFAULT_ACCENT } from './look.js';
+
 export const BOOT_STYLE_ID = 'cldesh-boot-style';
 
-export function bootScreenStyle() {
+export function bootScreenStyle(accent = DEFAULT_ACCENT) {
+  const { light: { solid }, dark: { text } } = ACCENTS[accent] ?? ACCENTS[DEFAULT_ACCENT];
   return [
-    ':root{--cldesh-boot-bg:#FAF9F5;--cldesh-boot-fg:#141413;--cldesh-boot-muted:#5C5B55;--cldesh-boot-accent:#B54F2F;--cldesh-boot-track:#E8E5DC;--cldesh-boot-btn-bg:#FFFFFF;--cldesh-boot-btn-border:#D6D2C7}',
-    'body[data-ds-dark-theme]{--cldesh-boot-bg:#1F1E1D;--cldesh-boot-fg:#F5F4ED;--cldesh-boot-muted:#B5B2A8;--cldesh-boot-accent:#E5937A;--cldesh-boot-track:#383633;--cldesh-boot-btn-bg:#2C2B29;--cldesh-boot-btn-border:#4A4844}',
-    '@media (prefers-color-scheme:dark){:root:not([data-ds-light-theme]){--cldesh-boot-bg:#1F1E1D;--cldesh-boot-fg:#F5F4ED;--cldesh-boot-muted:#B5B2A8;--cldesh-boot-accent:#E5937A;--cldesh-boot-track:#383633;--cldesh-boot-btn-bg:#2C2B29;--cldesh-boot-btn-border:#4A4844}}',
+    `:root{--cldesh-boot-bg:#FCFCFB;--cldesh-boot-fg:#171716;--cldesh-boot-muted:#5F5F5B;--cldesh-boot-accent:${solid};--cldesh-boot-track:#DDDDD9;--cldesh-boot-btn-bg:#FFFFFF;--cldesh-boot-btn-border:#CDCDC8}`,
+    `body[data-ds-dark-theme]{--cldesh-boot-bg:#1E1E1D;--cldesh-boot-fg:#F4F4F1;--cldesh-boot-muted:#B0B0AB;--cldesh-boot-accent:${text};--cldesh-boot-track:#3A3A38;--cldesh-boot-btn-bg:#292928;--cldesh-boot-btn-border:#4C4C49}`,
+    `@media (prefers-color-scheme:dark){:root:not([data-ds-light-theme]){--cldesh-boot-bg:#1E1E1D;--cldesh-boot-fg:#F4F4F1;--cldesh-boot-muted:#B0B0AB;--cldesh-boot-accent:${text};--cldesh-boot-track:#3A3A38;--cldesh-boot-btn-bg:#292928;--cldesh-boot-btn-border:#4C4C49}}`,
     'html,body{background:var(--dsw-alias-bg-base,var(--cldesh-boot-bg))}',
     '[data-dsh-boot]{background:var(--dsw-alias-bg-base,var(--cldesh-boot-bg)) !important;color:var(--cldesh-boot-fg);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;box-sizing:border-box}',
     '[data-dsh-boot] > div{gap:14px !important;max-width:min(360px,100%);text-align:center}',
-    '[data-dsh-boot] [data-cldesh-boot-brand]{display:inline-flex;align-items:center;gap:10px;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.015em;color:var(--cldesh-boot-fg)}',
-    '[data-dsh-boot] [data-cldesh-boot-glyph]{display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;font-size:24px;line-height:1;color:var(--cldesh-boot-accent);transform-origin:50% 50%;animation:cldesh-boot-mark 2.4s linear infinite}',
-    '@keyframes cldesh-boot-mark{0%{opacity:.6;transform:rotate(0) scale(.94)}50%{opacity:1;transform:rotate(180deg) scale(1)}100%{opacity:.6;transform:rotate(360deg) scale(.94)}}',
+    '[data-dsh-boot] [data-cldesh-boot-brand]{display:flex;flex-direction:column;align-items:center;gap:20px;margin-bottom:6px;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em;color:var(--cldesh-boot-fg)}',
+    '[data-dsh-boot] [data-cldesh-boot-glyph]{display:block;width:96px;height:96px;color:var(--cldesh-boot-accent)}',
+    '[data-dsh-boot] [data-cldesh-boot-glyph] svg{display:block;width:100%;height:100%}',
+    '[data-dsh-boot] [data-cldesh-boot-glyph] svg[data-quieto]{display:none}',
     '[data-dsh-boot] [data-dsh-boot-spinner]{display:none !important}',
     '[data-dsh-boot] [data-cldesh-boot-rail]{width:min(220px,72vw);height:3px;border-radius:999px;background:var(--cldesh-boot-track);overflow:hidden}',
     '[data-dsh-boot] [data-cldesh-boot-fill]{display:block;width:100%;height:100%;border-radius:inherit;background:var(--cldesh-boot-accent);transform-origin:0 50%;transform:scaleX(var(--cldesh-boot-progress,.14));transition:transform 220ms cubic-bezier(.2,0,0,1)}',
@@ -25,7 +30,7 @@ export function bootScreenStyle() {
     '[data-dsh-boot] [data-cldesh-boot-retry]:focus-visible{outline:2px solid var(--cldesh-boot-accent);outline-offset:2px}',
     'html[data-cldesh-boot-enter="1"] #root > :first-child:not([data-dsh-boot]){animation:cldesh-app-reveal 180ms cubic-bezier(.2,0,0,1) both}',
     '@keyframes cldesh-app-reveal{from{opacity:0}to{opacity:1}}',
-    '@media (prefers-reduced-motion:reduce){[data-dsh-boot] [data-cldesh-boot-glyph]{animation:none !important;opacity:1;transform:none}[data-dsh-boot] [data-cldesh-boot-fill]{transition:none !important}[data-dsh-boot] [data-cldesh-boot-retry]:active{transform:none !important}html[data-cldesh-boot-enter="1"] #root > :first-child:not([data-dsh-boot]){animation:none !important}}',
+    '@media (prefers-reduced-motion:reduce){[data-dsh-boot] [data-cldesh-boot-glyph] svg{display:none}[data-dsh-boot] [data-cldesh-boot-glyph] svg[data-quieto]{display:block}[data-dsh-boot] [data-cldesh-boot-fill]{transition:none !important}[data-dsh-boot] [data-cldesh-boot-retry]:active{transform:none !important}html[data-cldesh-boot-enter="1"] #root > :first-child:not([data-dsh-boot]){animation:none !important}}',
     '@media (forced-colors:active){[data-dsh-boot] [data-cldesh-boot-rail]{border:1px solid CanvasText}[data-dsh-boot] [data-cldesh-boot-fill]{background:Highlight}}',
   ].join('');
 }
@@ -115,7 +120,7 @@ export function bootScreenEnhance(win, opts) {
       const glyph = doc.createElement('span');
       glyph.setAttribute('data-cldesh-boot-glyph', '');
       glyph.setAttribute('aria-hidden', 'true');
-      glyph.textContent = '✻';
+      glyph.innerHTML = opts.logo;
       const label = doc.createElement('span');
       label.textContent = 'CLDESH';
       wordmark.replaceChildren(glyph, label);
@@ -217,20 +222,23 @@ export function bootScreenEnhance(win, opts) {
   return { sync, stop };
 }
 
-export function bootScreenScript(options = {}) {
+export function bootScreenScript(options = {}, loader = 'auto') {
   const opts = {
     failureText: 'Failed to load plugins',
     slowMs: 8000,
     retryMs: 14000,
     revealMs: 260,
+    // La entrada (de la marca anterior al logo) y, si la carga sigue, una serie al azar o la carga elegida. Con
+    // movimiento reducido la hoja de estilos muestra el quieto.
+    logo: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' aria-hidden='true' focusable='false'>${openingLogo(loader)}</svg>` + logoSvg('still', "aria-hidden='true' focusable='false' data-quieto=''"),
     ...options,
   };
   return `(${bootScreenEnhance.toString()})(window,${JSON.stringify(opts).replaceAll('<', '\\u003c')});`;
 }
 
-export function bootScreenInjections(options = {}) {
+export function bootScreenInjections(options = {}, { accent, loader } = {}) {
   return [
-    { kind: 'style', text: bootScreenStyle() },
-    { kind: 'script', placement: 'head', text: bootScreenScript(options) },
+    { kind: 'style', text: bootScreenStyle(accent) },
+    { kind: 'script', placement: 'head', text: bootScreenScript(options, loader) },
   ];
 }

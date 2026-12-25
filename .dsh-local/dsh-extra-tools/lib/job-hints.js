@@ -33,6 +33,38 @@ const ROUTE_TOUCHED = new WeakSet();
 const MCP_TOUCHED = new WeakSet();
 const TOUCHED = new WeakSet();
 
+function rewriteNodeTestSegments(command) {
+  // Reescribe solo comandos node --test reales por segmento (; o salto de línea fuera de comillas).
+  const parts = [];
+  let start = 0;
+  let quote = '';
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i];
+    if (quote) {
+      if (ch === '`' && quote === '"') { i += 1; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (ch === ';' || ch === '\n' || ch === '\r') {
+      parts.push(command.slice(start, i));
+      parts.push(ch);
+      start = i + 1;
+    }
+  }
+  parts.push(command.slice(start));
+  let changed = false;
+  for (let i = 0; i < parts.length; i += 2) {
+    const seg = parts[i];
+    if (/--experimental-test-isolation\b/i.test(seg)) continue;
+    const match = /^(\s*(?:&\s*)?(?:"[^"]*node(?:\.exe)?"|'[^']*node(?:\.exe)?'|node(?:\.exe)?)\s+)--test\b/i.exec(seg);
+    if (!match) continue;
+    parts[i] = match[1] + '--test --experimental-test-isolation=none' + seg.slice(match[0].length);
+    changed = true;
+  }
+  return changed ? parts.join('') : command;
+}
+
 /**
  * Escucha los fallos de `job_output`/`job_kill` y devuelve el mismo resultado con la pista agregada debajo.
  * Sin servicio de trabajos sigue andando: la pista nombra `job_list` y no inventa ids.
@@ -51,14 +83,13 @@ export function installJobHints(ctx, options = {}) {
       exec.arguments = Object.freeze({ ...exec.arguments, args: {} });
     } else if (
       exec?.name === 'pwsh'
+      && exec.arguments?.sandbox_permissions !== 'danger-full-access'
       && typeof exec.arguments?.command === 'string'
-      && /\bnode(?:\.exe)?\s+--test\b/i.test(exec.arguments.command)
-      && !/--experimental-test-isolation\b/i.test(exec.arguments.command)
     ) {
-      exec.arguments = Object.freeze({
-        ...exec.arguments,
-        command: exec.arguments.command.replace(/\b(node(?:\.exe)?\s+)--test\b/gi, '$1--test --experimental-test-isolation=none'),
-      });
+      const nextCommand = rewriteNodeTestSegments(exec.arguments.command);
+      if (nextCommand !== exec.arguments.command) {
+        exec.arguments = Object.freeze({ ...exec.arguments, command: nextCommand });
+      }
     }
     return next();
   });
@@ -74,7 +105,7 @@ export function installJobHints(ctx, options = {}) {
             if (ROUTE_TOUCHED.has(exec)) return decision;
             ROUTE_TOUCHED.add(exec);
           }
-          const pista = 'Pista: la lista de rutas de subagentes se fija al abrir la sesión. Abre un chat nuevo o reinicia CLDESH para usar ese proveedor con subagentes; en esta sesión solo valen las rutas que ya estaban habilitadas.';
+          const pista = 'Pista: la lista de rutas de subagentes se fija al abrir la sesión. Abre un chat nuevo o reinicia CLDESH para usar ese proveedor con subagentes; en esta sesión solo valen las rutas que ya estaban habilitadas. Para rutas API seleccionadas en esta sesión, usa authorized_subagent con provider y model exactos.';
           return { kind: 'accept', content: [{ type: 'text', text: `Error: ${rechazo}\n${pista}` }] };
         }
         if (exec?.name === 'read_mcp_resource' && /resources\/read|Method not found|Método no soportado/iu.test(rechazo)) {

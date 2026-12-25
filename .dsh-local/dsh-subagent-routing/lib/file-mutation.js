@@ -1,7 +1,5 @@
-// Qué herramientas escriben archivos y de qué argumento sale la ruta. Vive en un solo lugar porque dos
-// guardas distintas la necesitan: el registro de mutaciones de `wait-agent` y el conflicto E17 del
-// `control-plane`. Cuando la lista vivía duplicada, E17 no veía `multi_edit` ni `notebook_edit`: un
-// subagente podía reescribir el archivo reservado por otro sin que el guard se enterara.
+// Qué herramientas escriben archivos y de qué argumento sale la ruta. Única lista para `wait-agent` y E17
+// (`control-plane`): duplicada, una herramienta nueva se escapa del guard de archivos reservados.
 import path from 'node:path';
 import { sessionCwd } from './session-cwd.js';
 

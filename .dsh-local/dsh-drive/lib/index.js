@@ -51,6 +51,11 @@ export function apply(ctx, config = {}) {
       const session = exec?.agent?.session;
       return approval && session && typeof approval.effectivePolicy === 'function' ? approval.effectivePolicy(session) : undefined;
     },
+    workingDirectory: (exec) => {
+      const service = typeof ctx.get === 'function' ? ctx.get('workingDirectory') : undefined;
+      const session = exec?.agent?.session;
+      return service && session && typeof service.get === 'function' ? service.get(session) : undefined;
+    },
   });
   // Sin el control previo no hay confirmación: en ese caso las escrituras no se registran (falla cerrada).
   let gated = false;
@@ -65,15 +70,13 @@ export function apply(ctx, config = {}) {
   const writes = writeEnabled && gated;
   if (writeEnabled && !gated) ctx.logger?.warn?.('dsh-drive: sin confirmación y guard de herramientas, la escritura queda apagada.');
 
+  const mounted = new WeakSet();
   const mount = (agent) => {
     try {
-      if (config.subagents === false) {
-        // `ctx.get` y no `ctx.agents`: sin `agents` en inject, leer la propiedad lanza.
-        const agents = typeof ctx.get === 'function' ? ctx.get('agents') : undefined;
-        const rootsOf = typeof agents?.roots === 'function' ? agents.roots() : undefined;
-        if (Array.isArray(rootsOf) && !rootsOf.includes(agent)) return;
-      }
+      if (!agent || mounted.has(agent)) return;
+      if (config.subagents === false && isSubagentHeader(agent?.session?.header)) return;
       if (typeof agent?.ctx?.tools?.register !== 'function') return;
+      mounted.add(agent);
       agent.ctx.effect(() => {
         const undo = [];
         for (const tool of buildDriveTools({ define: defineTool, roots, limits, writes, readFilter: gate.createReadFilter })) {
@@ -81,12 +84,22 @@ export function apply(ctx, config = {}) {
             ctx.logger?.warn?.(`dsh-drive: no se registró ${tool.name}: ${error?.message ?? String(error)}`);
           }
         }
-        return () => { for (const dispose of undo) { try { dispose?.(); } catch { /* nada */ } } };
+        return () => {
+          mounted.delete(agent);
+          for (const dispose of undo) { try { dispose?.(); } catch { /* nada */ } }
+        };
       }, 'dsh-drive.tools()');
     } catch (error) {
       ctx.logger?.warn?.(`dsh-drive: ${error?.message ?? String(error)}`);
     }
   };
+  try {
+    const agents = typeof ctx.get === 'function' ? ctx.get('agents') : undefined;
+    const existing = typeof agents?.list === 'function' ? agents.list() : [];
+    for (const agent of Array.isArray(existing) ? existing : []) mount(agent);
+  } catch (error) {
+    ctx.logger?.warn?.(`dsh-drive: no se pudieron enumerar chats abiertos: ${error?.message ?? String(error)}`);
+  }
   ctx.effect(() => ctx.on('agent/created', ({ agent }) => mount(agent)), 'dsh-drive.lifecycle()');
 
   ctx.effect(() => {
@@ -98,7 +111,7 @@ export function apply(ctx, config = {}) {
       input: { hint: '[actualizar]' },
       handler: async ({ rawInput } = {}) => {
         const raw = String(rawInput ?? '').trim();
-        // Un argumento que no es «actualizar» se rechaza: antes se ignoraba y /drive basura mostraba la
+        // Un argumento que no es «actualizar» se rechaza: ignorarlo mostraría la
         // lista como si se hubiera entendido.
         if (raw !== '' && !/^(actualizar|refresh|r)$/iu.test(raw)) return { kind: 'error', text: 'Uso: /drive · /drive actualizar' };
         const found = await cache.get({ refresh: raw !== '' });

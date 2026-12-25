@@ -234,7 +234,7 @@ dshWindow.__ModuleLoader__.load({
       if (workspace && typeof workspace.openSession === "function") return workspace.openSession(id);
       const sessions = getSessions();
       if (sessions && typeof sessions.open === "function") return sessions.open(id);
-      throw new Error("Este host no permite abrir chats desde acá.");
+      throw new Error("Este host no permite abrir chats desde aquí.");
     }
 
     // Papelera de chats (/papelera)
@@ -248,10 +248,8 @@ dshWindow.__ModuleLoader__.load({
     // los escucha y abre el modal correspondiente. El panel muestra todos los chats (sin límite de
     // vista previa) con búsqueda, orden y selección en lote para mover, restaurar y borrar.
     //
-    // Límite de /archive list (tarea 3): muestra solo ids. Los títulos salen de
-    // sessionQuery.readTitle(id) (storage overview y search_sessions ya lo usan), pero ese
-    // handler vive en dsh-subagent-routing (fuera del alcance de este cambio): hasta que se toque
-    // ahí, los títulos se cruzan con /espacio (panel de chats) o list_sessions.
+    // /archive list (en dsh-subagent-routing) muestra solo ids: los títulos se cruzan con /espacio
+    // o list_sessions.
     const STORAGE_API = "/api/dsh-storage";
     const UNDO_TOAST_MS = 6000;
     const TRASH_PREVIEW_CHATS = 8;
@@ -317,7 +315,7 @@ dshWindow.__ModuleLoader__.load({
     function trashChatBlocked(chat, currentSessionId) {
       if (!chat) return "";
       if (currentSessionId && chat.id === currentSessionId) return "este chat";
-      if (chat.open) return "abierto en DSH";
+      if (chat.open) return "abierto en CLDESH";
       return "";
     }
 
@@ -386,17 +384,48 @@ dshWindow.__ModuleLoader__.load({
       let timer = null;
       const listeners = new Set();
       const emit = () => { for (const listener of [...listeners]) { try { listener(); } catch { /* ignore */ } } };
+      const clear = () => { if (timer !== null) cancel(timer); timer = null; if (current !== null) { current = null; emit(); } };
       return {
         get: () => current,
         subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
         show(message, onUndo, ms = UNDO_TOAST_MS) {
           if (timer !== null) cancel(timer);
-          current = { message, onUndo: typeof onUndo === "function" ? onUndo : null };
+          current = { message, onUndo: typeof onUndo === "function" ? onUndo : null, busy: false };
           timer = schedule(() => { timer = null; if (current !== null) { current = null; emit(); } }, ms);
           emit();
         },
-        clear() { if (timer !== null) cancel(timer); timer = null; if (current !== null) { current = null; emit(); } },
+        runUndo() {
+          const item = current;
+          if (!item || !item.onUndo || item.busy) return Promise.resolve(false);
+          item.busy = true;
+          emit();
+          const settle = () => {
+            if (current === item) { item.busy = false; emit(); }
+            return true;
+          };
+          return Promise.resolve().then(() => item.onUndo()).then(settle, settle);
+        },
+        clear,
       };
+    }
+
+    /** Deshacer con reintento sobre lo que el servidor no restauró; el aviso de error reemplaza al anterior. */
+    function makeRestoreUndo({ actions, ids, toast, refresh }) {
+      let pending = Array.isArray(ids) ? ids.slice() : [];
+      const undo = () => Promise.resolve().then(() => actions.restore(pending)).then((result) => {
+        try { refresh(); } catch { /* sin lista */ }
+        const failed = result && Array.isArray(result.failed) ? result.failed : [];
+        if (!failed.length) { toast.clear(); return true; }
+        const next = failed.map((item) => item && item.id).filter(Boolean);
+        if (next.length) pending = next;
+        const reason = (failed[0] && failed[0].reason) || "el servidor lo rechazó";
+        toast.show(`No se pudo deshacer: ${reason}. Pulsa Deshacer para reintentar.`, undo, 9000);
+        return false;
+      }, (error) => {
+        toast.show(`No se pudo deshacer: ${(error && error.message) || "error"}. Pulsa Deshacer para reintentar.`, undo, 9000);
+        return false;
+      });
+      return undo;
     }
 
     /** Llamadas de escritura a la papelera; el servidor valida ids y rechaza chats abiertos. */
@@ -516,9 +545,10 @@ dshWindow.__ModuleLoader__.load({
           if (moved.length > 0) {
             const movedId = moved[0].id || pending.id;
             set({ pending: null, status: `Movido a la papelera: «${pending.title || movedId}».` });
-            try { toast.show(`Movido a la papelera: «${pending.title || movedId}».`, () => {
-              Promise.resolve(actions.restore([movedId])).catch(() => undefined).finally(() => { toast.clear(); try { store && store.refresh(); } catch { /* ignore */ } });
-            }); } catch { /* sin aviso: el estado igual lo dice */ }
+            try {
+              const refresh = () => { try { store && store.refresh(); } catch { /* sin lista */ } };
+              toast.show(`Movido a la papelera: «${pending.title || movedId}».`, makeRestoreUndo({ actions, ids: [movedId], toast, refresh }));
+            } catch { /* sin aviso: el estado igual lo dice */ }
             return true;
           }
           const reason = failed.length > 0 ? failed[0].reason : "el servidor no lo movió";
@@ -562,7 +592,7 @@ dshWindow.__ModuleLoader__.load({
         }
         const title = pending.title || "(sin título)";
         return h(TrashModal, { title: "Mover a la papelera", onClose: () => flow.cancel() },
-          h("p", { "data-cldesh-trash-modal-text": "" }, `«${title}» sale de las listas y queda en la papelera. Puedes restaurarlo desde acá. No es definitivo.`),
+          h("p", { "data-cldesh-trash-modal-text": "" }, `«${title}» sale de las listas y queda en la papelera. Puedes restaurarlo desde aquí. No es definitivo.`),
           h("p", { "data-cldesh-trash-one-id": "" }, `Id: ${pending.id}`),
           state.error ? h("div", { "data-cldesh-trash-error": "", role: "alert" }, state.error) : null,
           state.status ? h("div", { "data-cldesh-trash-status": "", role: "status" }, state.status) : null,
@@ -786,7 +816,10 @@ dshWindow.__ModuleLoader__.load({
       if (!current) return null;
       return h("div", { "data-cldesh-undo-toast": "", role: "status" },
         h("span", null, current.message),
-        current.onUndo ? h("button", { type: "button", "data-cldesh-trash-action": "", onClick: () => current.onUndo() }, "Deshacer") : null,
+        current.onUndo ? h("button", {
+          type: "button", "data-cldesh-trash-action": "", disabled: current.busy ? true : undefined,
+          "aria-busy": current.busy ? "true" : undefined, onClick: () => toast.runUndo()
+        }, current.busy ? "Deshaciendo…" : "Deshacer") : null,
         h("button", { type: "button", "data-cldesh-trash-action": "", "aria-label": "Cerrar el aviso", onClick: () => toast.clear() }, "Cerrar"));
     }
 
@@ -836,7 +869,7 @@ dshWindow.__ModuleLoader__.load({
               border: 0,
               borderRadius: wide ? 12 : 999,
               background: "transparent",
-              color: "var(--dsw-alias-label-primary, #202124)",
+              color: "var(--dsw-alias-label-primary, #222220)",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: wide ? "flex-start" : "center",
@@ -955,9 +988,7 @@ dshWindow.__ModuleLoader__.load({
               const moved = (result.trashed || []).map((row) => row.id);
               setStatus(describe(result, (n) => `${plural(n, "chat movido", "chats movidos")} a la papelera.`, "trashed"));
               if (moved.length > 0) {
-                toast.show(label || `Movido a la papelera: ${plural(moved.length, "chat", "chats")}.`, () => {
-                  actions.restore(moved).then(() => refresh()).catch(() => undefined).finally(() => toast.clear());
-                });
+                toast.show(label || `Movido a la papelera: ${plural(moved.length, "chat", "chats")}.`, makeRestoreUndo({ actions, ids: moved, toast, refresh }));
               }
             }
           } catch (error) {
@@ -1016,7 +1047,7 @@ dshWindow.__ModuleLoader__.load({
         let confirmNode = null;
         if (modal && modal.kind === "move") {
           confirmNode = h(TrashModal, { title: "Mover a la papelera", onClose: () => { if (!busy) setModal(null); } },
-            h("p", { "data-cldesh-trash-modal-text": "" }, `«${modal.chat.title || "(sin título)"}» sale de las listas y queda en la papelera. Puedes restaurarlo desde acá. No es definitivo.`),
+            h("p", { "data-cldesh-trash-modal-text": "" }, `«${modal.chat.title || "(sin título)"}» sale de las listas y queda en la papelera. Puedes restaurarlo desde aquí. No es definitivo.`),
             h("div", { "data-cldesh-trash-modal-actions": "" },
               h("button", { type: "button", "data-cldesh-trash-action": "", "data-danger": "", disabled: busy ? true : undefined, onClick: () => moveChat(modal.chat) }, busy ? "Moviendo…" : "Mover a la papelera")));
         } else if (modal && (modal.kind === "purge" || modal.kind === "purgeMany")) {
@@ -1039,7 +1070,7 @@ dshWindow.__ModuleLoader__.load({
           const ready = trashConfirmReady(typed, modal.expected, modal.expected === "borrar todo" ? "borrar todo" : "borrar");
           confirmNode = h(TrashModal, { title: "Borrar para siempre", onClose: () => { if (!busy) setModal(null); } },
             h("p", { "data-cldesh-trash-modal-text": "" }, `Se borran ${plural(items.length, "chat", "chats")} (${formatBytes(bytes)}) para siempre, con sus subagentes.${names ? ` ${names}${items.length > 3 ? " y más" : ""}.` : ""} No hay vuelta atrás.`),
-            items.length !== modal.ids.length ? h("p", { "data-cldesh-trash-modal-text": "" }, "Los chats que no aparecen ya no están o están abiertos en DSH: no se borran.") : null,
+            items.length !== modal.ids.length ? h("p", { "data-cldesh-trash-modal-text": "" }, "Los chats que no aparecen ya no están o están abiertos en CLDESH: no se borran.") : null,
             h("label", { "data-cldesh-trash-type-label": "" },
               h("span", null, `Escribe «${modal.expected}» para confirmar.`),
               h("input", { type: "text", "data-cldesh-trash-type": "", value: typed, autoComplete: "off", spellCheck: false, "aria-label": `Escribe ${modal.expected} para confirmar el borrado`, onChange: (event) => setTyped(event.target.value) })),
@@ -1097,7 +1128,7 @@ dshWindow.__ModuleLoader__.load({
                 h("h2", { "data-cldesh-trash-section": "" }, `En papelera · ${view.totals.trash} · ${formatBytes(view.totals.trashBytes)}`),
                 trash.length > 0 ? h("button", { type: "button", "data-cldesh-trash-select-all": "", disabled: busy ? true : undefined, onClick: toggleAllTrash }, trash.every((item) => pickedTrash.has(item.id)) ? "Quitar visibles" : "Elegir visibles") : null),
               trashAll.length === 0
-                ? h("div", { "data-cldesh-trash-empty": "" }, "La papelera está vacía. Los chats que muevas acá se pueden restaurar o borrar para siempre.")
+                ? h("div", { "data-cldesh-trash-empty": "" }, "La papelera está vacía. Los chats que muevas aquí se pueden restaurar o borrar para siempre.")
                 : trash.length === 0
                   ? h("div", { "data-cldesh-trash-empty": "", role: "status" }, `Sin resultados para «${query}» en la papelera.`, h("button", { type: "button", "data-cldesh-trash-action": "", onClick: () => setQuery("") }, "Borrar búsqueda"))
                   : h("ul", { "data-cldesh-trash-list": "" }, trash.map((item) => h(TrashEntryRow, { key: item.id, item, busy, picked: pickedTrash.has(item.id), onToggle: toggleTrash, onRestore: restoreItem, onPurge: openPurge }))),
@@ -1137,21 +1168,22 @@ dshWindow.__ModuleLoader__.load({
         React.useEffect(() => { setCollapsedChoice(readCollapsed(sessionId)); }, [sessionId]);
         React.useEffect(() => {
           if (!sessionId) return undefined;
-          store.refresh(sessionId);
-          // Un solo temporizador que se reprograma según `nextDelay`: invisible demora, quieto se espacia.
+          const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
+          // Oculta no se sondea ni se arma temporizador: al volver a la pestaña se lee en el acto.
+          if (!hidden()) store.refresh(sessionId);
+          // Un solo temporizador que se reprograma según `nextDelay`: oculta se detiene, quieto se espacia.
           let timer = null;
           let disposed = false;
           let inFlight = false;
+          const clearTimer = () => { if (timer !== null) { clearTimeout(timer); timer = null; } };
           const schedule = () => {
-            if (disposed) return;
-            const visible = typeof document === "undefined" || document.visibilityState !== "hidden";
-            timer = setTimeout(tick, store.nextDelay(sessionId, visible));
+            clearTimer();
+            if (disposed || hidden()) return;
+            timer = setTimeout(tick, store.nextDelay(sessionId, true));
           };
           const tick = () => {
             timer = null;
-            if (disposed) return;
-            const visible = typeof document === "undefined" || document.visibilityState !== "hidden";
-            if (!visible) { schedule(); return; }
+            if (disposed || hidden()) return;
             // «hace N min» no necesita un render cada 4 s: el reloj avanza de a 15 s.
             setNow((value) => (Date.now() - value >= 15000 ? Date.now() : value));
             inFlight = true;
@@ -1160,25 +1192,37 @@ dshWindow.__ModuleLoader__.load({
             Promise.resolve(store.refresh(sessionId)).finally(() => { inFlight = false; schedule(); });
           };
           // Al volver a la pestaña se lee en el acto, sin esperar lo que faltaba del intervalo.
-          const onVisible = () => {
-            if (typeof document === "undefined" || document.visibilityState === "hidden") return;
+          const onVisibility = () => {
             if (disposed) return;
-            if (timer !== null) { clearTimeout(timer); timer = null; }
+            clearTimer();
+            if (hidden()) return;
             // Con una lectura en vuelo no se encadena otra: su `finally` reprograma.
             if (!inFlight) tick();
           };
-          if (typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", onVisible);
+          if (typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", onVisibility);
           schedule();
           // La lista del host cambia al abrir, cerrar o renombrar chats: se relee sin esperar al intervalo.
+          // Varios cambios seguidos se juntan en una sola lectura, y oculta no se pide nada.
           let unsubscribe;
+          let listQueued = false;
           try {
             const list = getSessions() && getSessions().list;
-            if (list && typeof list.subscribe === "function") unsubscribe = list.subscribe(() => store.refresh(sessionId));
+            if (list && typeof list.subscribe === "function") {
+              unsubscribe = list.subscribe(() => {
+                if (disposed || listQueued) return;
+                listQueued = true;
+                Promise.resolve().then(() => {
+                  listQueued = false;
+                  if (disposed || hidden()) return;
+                  store.refresh(sessionId);
+                });
+              });
+            }
           } catch { unsubscribe = undefined; }
           return () => {
             disposed = true;
-            if (timer !== null) clearTimeout(timer);
-            if (typeof document !== "undefined" && typeof document.removeEventListener === "function") document.removeEventListener("visibilitychange", onVisible);
+            clearTimer();
+            if (typeof document !== "undefined" && typeof document.removeEventListener === "function") document.removeEventListener("visibilitychange", onVisibility);
             if (typeof unsubscribe === "function") unsubscribe();
           };
         }, [sessionId]);
@@ -1228,18 +1272,18 @@ dshWindow.__ModuleLoader__.load({
     }
 
     // Mismo lenguaje que la lista de tareas fija de dsh-cldesh-ui (bordes, fondo y tipografía del host),
-    // con el acento terracota del tema para el aro en curso y el foco.
+    // con el acento del tema para lo que está en curso y el foco.
     const CSS = `
 [data-cldesh-navigation-notice]{position:fixed;bottom:16px;left:16px;z-index:40;box-sizing:border-box;display:flex;align-items:center;gap:12px;max-width:min(420px, calc(100vw - 32px));padding:10px 10px 10px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);font-size:13px;line-height:19px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 [data-cldesh-navigation-notice] button{flex:none;min-height:32px;padding:0 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer}
 [data-cldesh-navigation-notice] button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
-[data-cldesh-navigation-notice] button:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:2px}
+[data-cldesh-navigation-notice] button:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:2px}
 @media (pointer:coarse){[data-cldesh-navigation-notice] button{min-height:44px}}
 [data-cldesh-branches]{box-sizing:border-box;width:100%;max-width:min(var(--dsh-composer-card-max-width, 840px), calc(100vw - 32px));margin:0 auto 6px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px;overflow:hidden}
 [data-cldesh-branches-head]{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 12px;cursor:pointer;color:var(--dsw-alias-label-secondary)}
 [data-cldesh-branches-head]:hover{background:var(--dsw-alias-interactive-bg-hover)}
-[data-cldesh-branches]{--cldesh-branch-ring:var(--cldesh-focus, #B54F2F)}
-body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldesh-focus, #D97757)}
+[data-cldesh-branches]{--cldesh-branch-ring:var(--cldesh-focus, #1F6B42)}
+body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldesh-focus, #62BE8A)}
 [data-cldesh-branches-head]:focus-visible,[data-cldesh-branch-open]:focus-visible{outline:2px solid var(--cldesh-branch-ring);outline-offset:-2px}
 [data-cldesh-branches-head] svg,[data-cldesh-branch-origin] svg{flex:none;color:var(--dsw-alias-label-secondary)}
 [data-cldesh-branches-title]{font-weight:600;color:var(--dsw-alias-label-primary);flex:none}
@@ -1263,11 +1307,9 @@ body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldes
 [data-cldesh-branch-open]:hover{background:var(--dsw-alias-interactive-bg-hover)}
 [data-cldesh-branch-glyph]{flex:none;box-sizing:border-box;width:12px;height:12px;border-radius:50%;corner-shape:round;border:2px solid var(--dsw-alias-label-secondary)}
 [data-cldesh-branch-glyph="idle"]{border-color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-label-secondary)}
-/* El aro es el indicador de esta fila; gira al mismo ritmo que la marca ✻ de dsh-cldesh-ui
-   (.cldesh-ui-spinner, 2,4 s). A .9 s iba casi tres veces más rápido que todos los demás. */
-[data-cldesh-branch-glyph="running"]{border-color:var(--dsw-alias-border-l2);border-top-color:var(--cldesh-accent, #D97757);animation:cldesh-branch-spin 2.4s linear infinite}
-@keyframes cldesh-branch-spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion: reduce){[data-cldesh-branch-glyph="running"]{animation:none;border-color:var(--cldesh-accent, #D97757)}}
+/* En curso, el logo en movimiento de dsh-cldesh-ui; sin él queda un punto. */
+[data-cldesh-branch-glyph="running"]{width:15px;height:15px;border:0;border-radius:0;background:var(--cldesh-accent-text, #1F6B42);-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards}
+@media (prefers-reduced-motion: reduce){[data-cldesh-branch-glyph="running"]{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}
 @media (max-width: 760px), (pointer: coarse){
   [data-cldesh-branches]{max-width:calc(100vw - 24px)}
   [data-cldesh-branches-head]{min-height:44px}
@@ -1283,27 +1325,27 @@ body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldes
 /* Papelera: botón en pie de barra lateral + modal portal (z-index 1400, sin barra en el chat). */
 [data-cldesh-trash-footer-action][data-active]{background:var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.06))}
 [data-cldesh-trash-badge="wide"]{flex:none;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.08));color:var(--dsw-alias-label-secondary);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;line-height:18px;text-align:center}
-[data-cldesh-trash-badge="compact"]{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;background:var(--cldesh-accent-solid, #B54F2F);color:#fff;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;line-height:16px;text-align:center;pointer-events:none}
+[data-cldesh-trash-badge="compact"]{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 3px;border-radius:999px;background:var(--cldesh-accent-solid, #1F6B42);color:#fff;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;line-height:16px;text-align:center;pointer-events:none}
 [data-cldesh-trash-modal-overlay]{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:rgba(0,0,0,.45)}
 [data-cldesh-trash-modal-overlay="confirm"]{z-index:1410}
 [data-cldesh-trash-panel]{box-sizing:border-box;display:flex;flex-direction:column;width:min(760px, calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:min(86vh, 760px);margin:auto;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px;box-shadow:0 12px 32px rgba(0,0,0,.22);overflow:hidden}
-[data-cldesh-trash-tools]{flex:none;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:10px 16px 2px}
+[data-cldesh-trash-tools]{flex:none;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:10px 0 2px}
 [data-cldesh-trash-search-label]{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:4px}
 [data-cldesh-trash-sort-label]{flex:none;display:flex;flex-direction:column;gap:4px}
 [data-cldesh-trash-search-caption]{font-size:12px;color:var(--dsw-alias-label-secondary)}
 [data-cldesh-trash-search]{box-sizing:border-box;width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit}
 [data-cldesh-trash-sort]{box-sizing:border-box;min-height:36px;padding:6px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-specific-menu, var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);font:inherit}
-[data-cldesh-trash-search]:focus-visible,[data-cldesh-trash-sort]:focus-visible,[data-cldesh-trash-select-all]:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:2px}
+[data-cldesh-trash-search]:focus-visible,[data-cldesh-trash-sort]:focus-visible,[data-cldesh-trash-select-all]:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:2px}
 [data-cldesh-trash-select-all]{flex:none;box-sizing:border-box;min-height:36px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer}
 [data-cldesh-trash-select-all]:hover{background:var(--dsw-alias-interactive-bg-hover)}
 [data-cldesh-trash-select-all]:disabled{opacity:.55;cursor:not-allowed}
 [data-cldesh-trash-section-buttons]{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 [data-cldesh-trash-pick]{flex:none;display:flex;align-items:center;cursor:pointer;padding:4px 2px}
-[data-cldesh-trash-pick-input]{width:18px;height:18px;margin:0;accent-color:var(--cldesh-accent-solid, #B54F2F);cursor:pointer}
-[data-cldesh-trash-pick-input]:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:2px}
+[data-cldesh-trash-pick-input]{width:18px;height:18px;margin:0;accent-color:var(--cldesh-accent-solid, #1F6B42);cursor:pointer}
+[data-cldesh-trash-pick-input]:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:2px}
 [data-cldesh-trash-pick-input]:disabled{cursor:not-allowed}
 [data-cldesh-trash-chat-row][data-picked],[data-cldesh-trash-entry-row][data-picked]{background:var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.05));border-radius:8px}
-[data-cldesh-trash-chat-row][data-blocked]{opacity:.75}
+[data-cldesh-trash-chat-row][data-blocked] [data-cldesh-trash-row-title]{color:var(--dsw-alias-label-secondary)}
 [data-cldesh-trash-foot]{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--dsw-alias-border-l1, rgba(0,0,0,.08))}
 [data-cldesh-trash-picked]{flex:1 1 180px;min-width:0;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
 [data-cldesh-trash-panel]:focus{outline:none}
@@ -1312,7 +1354,7 @@ body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldes
 [data-cldesh-trash-panel-title]{margin:0;font-size:16px;font-weight:600;color:var(--dsw-alias-label-primary)}
 [data-cldesh-trash-close]{flex:none;box-sizing:border-box;min-width:36px;min-height:36px;padding:0 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:18px;line-height:1;cursor:pointer}
 [data-cldesh-trash-close]:hover{background:var(--dsw-alias-interactive-bg-hover)}
-[data-cldesh-trash-close]:focus-visible,[data-cldesh-trash-action]:focus-visible,[data-cldesh-trash-type]:focus-visible{outline:2px solid var(--cldesh-focus, #B54F2F);outline-offset:2px}
+[data-cldesh-trash-close]:focus-visible,[data-cldesh-trash-action]:focus-visible,[data-cldesh-trash-type]:focus-visible{outline:2px solid var(--cldesh-focus, #1F6B42);outline-offset:2px}
 [data-cldesh-trash-count]{flex:none;font-size:12px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary)}
 [data-cldesh-trash-body]{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:8px 16px 14px}
 [data-cldesh-trash-section-head]{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px}
@@ -1370,7 +1412,14 @@ body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldes
       let disposed = false;
       let applying = false;
       let queued = false;
-      const snapshot = () => ({ panelId: layout.panelInfo.getSnapshot().activePanelId || null, sessionId: workspace.selection.getSnapshot().sessionId || null });
+      // `selection` no está en el contrato público de uiWorkspace (0.3): si falta, el historial no se rompe.
+      const snapshot = () => {
+        let panelId = null;
+        let sessionId = null;
+        try { panelId = layout.panelInfo.getSnapshot().activePanelId || null; } catch { panelId = null; }
+        try { sessionId = workspace.selection.getSnapshot().sessionId || null; } catch { sessionId = null; }
+        return { panelId, sessionId };
+      };
       const same = (a, b) => a && b && a.panelId === b.panelId && a.sessionId === b.sessionId;
       const write = (replace = false) => {
         if (disposed || applying) return;
@@ -1404,12 +1453,17 @@ body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldes
           layout.selectPanel(wanted.panelId);
           onError("");
         } catch (error) {
-          layout.selectPanel(null);
+          try { layout.selectPanel(null); } catch { /* sin layout para limpiar el panel */ }
           onError(navigationErrorText(error));
         } finally { applying = false; }
         write(true);
       };
-      const releases = [layout.panelInfo.subscribe(changed), workspace.selection.subscribe(changed)];
+      const releases = [];
+      try { if (layout && layout.panelInfo && typeof layout.panelInfo.subscribe === "function") releases.push(layout.panelInfo.subscribe(changed)); } catch { /* sin panelInfo: panel sin historial */ }
+      try {
+        const selection = workspace && workspace.selection;
+        if (selection && typeof selection.subscribe === "function") releases.push(selection.subscribe(changed));
+      } catch { /* sin selection: chat sin historial */ }
       win.addEventListener("popstate", restore);
       win.addEventListener("hashchange", restore);
       // Let sibling plugins register their panel slots before restoring a deep link.
@@ -1518,7 +1572,7 @@ body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldes
     return {
       apply,
       inject: ["slots", "layout", "uiWorkspace"],
-      __test: { parseViewHash, viewHash, createNavigationHistory, createNavigationNotice, navigationErrorText, formatAgo, exchangeText, latestActivity, summarize, kindLabel, stateLabel, createRpc, createStore, makeDock, openSession, BranchRow, OriginRow, formatBytes, formatTrashDate, storageErrorMessage, createTrashStore, createUndoToast, createTrashActions, createTrashUi, createTrashKeyHandler, makeTrashFooterAction, makeTrashModalHost, TrashModal, TrashIcon, TrashEntryRow, TrashChatRow, UndoToast, validTrashOneId, createTrashOneFlow, makeTrashOneHost, requestTrashOne, installTrashOneBridge, trashSearchText, trashChatMatches, trashVisibleChats, trashVisibleEntries, trashChatBlocked, trashConfirmWord, trashConfirmReady, createDeleteOneFlow, makeDeleteOneHost, requestDeleteOne, installDeleteOneBridge, DELETE_ONE_EVENT, CSS, STORAGE_API, UNDO_TOAST_MS, TRASH_PREVIEW_CHATS, TRASH_ONE_EVENT, METHOD, POLL_MS, IDLE_POLL_MS, HIDDEN_POLL_MS },
+      __test: { parseViewHash, viewHash, createNavigationHistory, createNavigationNotice, navigationErrorText, formatAgo, exchangeText, latestActivity, summarize, kindLabel, stateLabel, createRpc, createStore, makeDock, openSession, BranchRow, OriginRow, formatBytes, formatTrashDate, storageErrorMessage, createTrashStore, createUndoToast, makeRestoreUndo, createTrashActions, createTrashUi, createTrashKeyHandler, makeTrashFooterAction, makeTrashModalHost, TrashModal, TrashIcon, TrashEntryRow, TrashChatRow, UndoToast, validTrashOneId, createTrashOneFlow, makeTrashOneHost, requestTrashOne, installTrashOneBridge, trashSearchText, trashChatMatches, trashVisibleChats, trashVisibleEntries, trashChatBlocked, trashConfirmWord, trashConfirmReady, createDeleteOneFlow, makeDeleteOneHost, requestDeleteOne, installDeleteOneBridge, DELETE_ONE_EVENT, CSS, STORAGE_API, UNDO_TOAST_MS, TRASH_PREVIEW_CHATS, TRASH_ONE_EVENT, METHOD, POLL_MS, IDLE_POLL_MS, HIDDEN_POLL_MS },
     };
   },
 });

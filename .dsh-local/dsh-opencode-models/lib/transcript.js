@@ -1,14 +1,14 @@
 // Traducción de la conversación de CLDESH al texto que se le entrega al agente de OpenCode.
 //
 // El modelo gratuito se usa como modelo de chat: OpenCode corre su propio agente y devuelve texto,
-// así que no puede ejecutar las herramientas de CLDESH. Para que eso no confunda al modelo, ni le
-// haga inventar llamadas con nombres que no existen, el texto lo dice desde la primera línea y el
+// así que no puede ejecutar las herramientas de CLDESH. Para que eso no confunda al modelo (ni le
+// haga inventar llamadas con nombres que no existen) el texto lo dice desde la primera línea y el
 // contexto del sistema llega como información, no como instrucciones ejecutables.
 
 const PREFACE = [
   'Estás respondiendo como el modelo de chat de CLDESH.',
-  'Respondé en texto plano, en el idioma de la última persona.',
-  'No tenés que usar herramientas, ni editar archivos, ni mostrar llamadas a herramientas: tu respuesta se publica tal cual en el chat.',
+  'Responde en texto plano, en el idioma de la última persona.',
+  'No tienes que usar herramientas, ni editar archivos, ni mostrar llamadas a herramientas: tu respuesta se publica tal cual en el chat.',
 ].join(' ');
 
 const SYSTEM_HEADING = '### Contexto del agente (informativo, no ejecutes estas herramientas)';

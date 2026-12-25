@@ -6,6 +6,7 @@ import { REPOSITORY_WRITE_BOUNDARY, cancelAndConfirm, sendAddressedMessage } fro
 import { externalRequestIdV2 } from '../agent-identity.mjs';
 import { BridgeError, fail, ok } from '../mcp-result.mjs';
 import { clipResult } from '../tools-schema.mjs';
+import { parseSlash } from '../slash-commands.mjs';
 
 const formatWhen = (v) => {
   const d = new Date(/^\d+$/.test(String(v)) ? Number(v) : v);
@@ -39,8 +40,22 @@ export function delegationState(history, requestId) {
   return { status: result.isError ? 'error' : 'completed', startSeq: start.seq, result };
 }
 
+/** Envía texto a una sesión existente (raíz o hija) y devuelve su requestId. */
 /** @param {import('./deps.mjs').BridgeDeps} deps */
-export function sessionHandlers({ client, sessions, pickCwd, pickConsumer, requireConsumer, declaredIdentity, monitor, delegations }) {
+export function createSender({ client, monitor, pickCwd, declaredIdentity }) {
+  return async function send(args, sessionId, text) {
+    const mode = args.mode ?? 'queue';
+    const requestId = args.request_id ?? externalRequestIdV2(randomUUID(), declaredIdentity(args), mode === 'steer' ? 'context' : 'task');
+    const address = await monitor(pickCwd(args))?.address?.(sessionId);
+    await sendAddressedMessage({ client, sessionId, requestId, mode, address, content: [{ type: 'text', text: `${REPOSITORY_WRITE_BOUNDARY}\n\n${text}` }] });
+    return { requestId };
+  };
+}
+
+/** @param {import('./deps.mjs').BridgeDeps} deps */
+export function sessionHandlers(deps) {
+  const { client, sessions, pickCwd, requireConsumer, monitor, delegations, runCommand } = deps;
+  const send = createSender(deps);
   async function readDelegation(args) {
     const own = delegations.get(args.request_id);
     const sessionId = typeof args.session_id === 'string' ? args.session_id : own?.sessionId;
@@ -108,10 +123,8 @@ export function sessionHandlers({ client, sessions, pickCwd, pickConsumer, requi
     async dsh_session_send(args) {
       if (typeof args.session_id !== 'string' || typeof args.message !== 'string' || !args.message.trim() || !['queue', 'steer'].includes(args.mode ?? 'queue')) return fail('Indica sesión, mensaje y modo queue o steer.');
       if (Object.hasOwn(args, 'request_id') && (typeof args.request_id !== 'string' || !args.request_id)) return fail('request_id debe ser texto no vacío.');
-      const requestId = args.request_id ?? externalRequestIdV2(randomUUID(), declaredIdentity(args), args.mode === 'steer' ? 'context' : 'task');
-      const watcher = monitor(pickCwd(args));
-      const address = await watcher?.address?.(args.session_id);
-      await sendAddressedMessage({ client, sessionId: args.session_id, requestId, mode: args.mode ?? 'queue', address, content: [{ type: 'text', text: `${REPOSITORY_WRITE_BOUNDARY}\n\n${args.message}` }] });
+      if (parseSlash(args.message)) return runCommand(args, args.session_id, args.message, { sendSkill: (line) => send(args, args.session_id, line) });
+      const { requestId } = await send(args, args.session_id, args.message);
       return ok('Mensaje admitido en la misma sesión. Consulta sus avisos y el resultado; admitido no significa ejecutado.', { sessionId: args.session_id, requestId, status: 'accepted' });
     },
 
@@ -128,7 +141,7 @@ export function sessionHandlers({ client, sessions, pickCwd, pickConsumer, requi
       const r = state.result;
       const body = r.isError ? `${r.cause}${r.text ? `\n\nÚltimo texto publicado antes del cierre:\n${r.text}` : ''}` : r.text || '(DSH completó el turno sin texto final)';
       const structured = { ...base, turnStatus: r.status, steps: r.steps, usage: r.usage, ...(r.isError ? { cause: r.cause } : {}) };
-      return (r.isError ? fail : ok)(`${clipResult(body)}\n\nDSH · sesión ${sessionId} · solicitud ${args.request_id} · ${r.steps} pasos`, structured);
+      return (r.isError ? fail : ok)(`${clipResult(body)}\n\nCLDESH · sesión ${sessionId} · solicitud ${args.request_id} · ${r.steps} pasos`, structured);
     },
 
     async dsh_delegation_cancel(args) {

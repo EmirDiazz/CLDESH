@@ -8,6 +8,7 @@
     ".": "./lib/index.js",
     "./tools": "./lib/tool.js",
     "./wait-agent": "./lib/wait-agent.js",
+    "./subagent-control": "./lib/subagent-control.js",
     "./lifecycle": "./lib/lifecycle.js",
     "./control-plane": "./lib/control-plane.js",
     "./slash-commands": "./lib/slash-commands.js",
@@ -57,9 +58,9 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.2",
     "@deepseek-ai/cosmokit": "^1.8.6",
-    "@deepseek-ai/dsh-tools": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-scope": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-subagent": "0.2.1-rc.5",
-    "@deepseek-ai/schemastery": "~3.18.5"
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-scope": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-subagent": "0.3.0-rc.2",
+    "@deepseek-ai/schemastery": "~3.20.0"
   }
 }

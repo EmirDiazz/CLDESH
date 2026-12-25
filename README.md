@@ -46,7 +46,7 @@ Texto del paquete ZIP original: [`LEEME.txt`](LEEME.txt).
 
 - **Windows 10/11 x64** y **PowerShell 5.1 o superior** (los instaladores y
   binarios opcionales son de Windows; no hay instalador para Linux/macOS).
-- **Node.js 22 o superior**. `INSTALAR.ps1` lo verifica y aborta si falta.
+- **Node.js 24.22.3 o superior (o 26.13.1+)**. `INSTALAR.ps1` lo verifica y aborta si falta.
 - **pnpm**: si no lo tenés, el instalador lo instala globalmente con npm;
   se recomienda fijar una versión concreta en tu entorno para reproducir
   exactamente el lockfile.
@@ -55,29 +55,25 @@ Texto del paquete ZIP original: [`LEEME.txt`](LEEME.txt).
 - Opcional: Python 3, solo para el MCP local de contraste (si no está, el
   instalador avisa y sigue).
 
-## Instalación desde GitHub
+## Instalación desde release (ZIP) o clon
 
-La raíz de este repo **es** la carpeta del perfil. Clonala ya en su destino
-(el nombre `web` importa: así se llama el perfil y así apuntan las rutas):
+`INSTALAR.ps1` espera una carpeta `web\` junto al script (la estructura del
+ZIP de release). Para instalar desde el ZIP, descomprimilo y ejecutá:
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.dsh\profiles" | Out-Null
-git clone <URL-DE-ESTE-REPO> "$env:USERPROFILE\.dsh\profiles\web"
-cd "$env:USERPROFILE\.dsh\profiles\web"
 powershell -ExecutionPolicy Bypass -File .\INSTALAR.ps1
 ```
 
-`INSTALAR.ps1` (modo en-sitio, pensado para este clon) hace, en orden:
+`INSTALAR.ps1` hace, en orden:
 
-1. Verifica Node ≥22, pnpm y Python opcional.
-2. Verifica que `pnpm-lock.yaml` fije el host `@deepseek-ai/dsh` 0.2.x.
-3. Ubica el perfil en su destino: en-sitio si clonaste en
-   `%USERPROFILE%\.dsh\profiles\web`; desde el ZIP de release copia `web\`
-   ahí, respaldando el perfil anterior si existía.
-4. Sustituye los placeholders `{{USERPROFILE}}`/`{{PYTHON_CMD}}` del árbol
-   por las rutas de tu usuario.
+1. Verifica Node ≥24.22.3 (o 26.13.1+), pnpm y Python opcional.
+2. Verifica que `pnpm-lock.yaml` fije el host `@deepseek-ai/dsh` 0.3.x.
+3. Copia la carpeta `web\` a `%USERPROFILE%\.dsh\profiles\web`, respaldando
+   el perfil anterior si existía.
+4. Sustituye los placeholders `{{USERPROFILE}}`/`{{PYTHON_CMD}}`/`{{NODE_CMD}}`
+   del árbol por las rutas de tu usuario.
 5. `pnpm install --frozen-lockfile` **dentro del perfil**: instala el host
-   0.2.x y enlaza los paquetes locales `link:./.dsh-local/...`.
+   0.3.x y enlaza los paquetes locales `link:./.dsh-local/...`.
 6. Descarga y verifica por SHA-256/firma los motores Office y Cline CLI,
    salvo `-SinOffice` / `-SinCline`.
 7. Crea los accesos directos `CLDESH` y `CLDESH (acceso total)` en el
@@ -85,9 +81,8 @@ powershell -ExecutionPolicy Bypass -File .\INSTALAR.ps1
 8. Verifica con el host del perfil: binario local, `--dump-config` y
    `scripts/verify-profile.mjs`.
 
-Nota de clon en-sitio: el paso 4 reescribe los placeholders en tu clon (p. ej.
-`cordis.patch.yml` queda con tu ruta de usuario). Si vas a commitear trabajo
-sobre este repo, revisá `git diff` antes y no subas tu ruta ni credenciales.
+Si clonás este repositorio directamente, ubicá su contenido dentro de una
+carpeta `web\` junto a `INSTALAR.ps1` antes de correr el instalador.
 
 Si algo falla, queda registrado en `%TEMP%\cldesh-instalar-<fecha>.log`.
 Desinstalar: cerrar CLDESH, borrar los accesos directos y la carpeta del
@@ -134,16 +129,24 @@ ruta tiene límites propios; el resumen honesto es este:
 - **Vía contemplada (nativa):** `dsh-native-agents` ejecuta el binario
   **oficial de Claude Code sin modificar**, con **tu propio login** y para tu
   uso personal. Esa es la única ruta de suscripción que este proyecto asume.
+  En **Proveedores → Claude Code**, «Iniciar sesión» abre la ventana de ese
+  programa: CLDESH no ve la dirección, el código ni el token.
 - **Vía prohibida por Anthropic; CLDESH la bloquea a propósito:** el inicio
   de sesión «Anthropic (Claude Pro/Max)» que ofrece el editor de modelos
   vía pi-ai enruta tu suscripción por un cliente de terceros, algo que
-  Anthropic prohíbe. `dsh-providers` lo bloquea expresamente, no lee archivos
+  Anthropic prohíbe. `dsh-providers` retira ese método del editor (queda la
+  clave API), lo rechaza si alguien lo pide por la API, no lee archivos
   de credenciales de Claude y limpia `ANTHROPIC_*`/`CLAUDE_*` del entorno de
   los subagentes. **No eludas ese bloqueo** ni conectes tu suscripción de
   Claude a CLDESH por una ruta de terceros.
 - Para usar Claude como modelo principal o como agente DSH dentro del
   perfil, usá una **clave API propia** (Console, Bedrock, Vertex o un
   gateway que vos configures).
+- **Marca:** CLDESH no usa la imagen de Claude Code; lo nombra en texto porque
+  ejecuta ese programa. No es un producto de Anthropic.
+- Fuentes: [autenticación y credenciales](https://code.claude.com/docs/en/legal-and-compliance)
+  y [guía de marca del Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)
+  (consultadas el 22/12/2026).
 - Tu organización puede deshabilitar el acceso por suscripción a Claude Code
   (error 403): es un estado de tu cuenta, no del perfil. Los términos de
   Anthropic pueden cambiar; el uso es bajo tu responsabilidad y nunca
@@ -188,14 +191,13 @@ y [`SECURITY.md`](SECURITY.md) antes de reportar o enviar cambios.
 
 | Pieza | Qué es |
 | --- | --- |
-| `package.json` + `pnpm-lock.yaml` | Versiones exactas (host 0.2.x dentro del perfil, `link:` locales) y bundles de carga automática |
+| `package.json` + `pnpm-lock.yaml` | Versiones exactas (host 0.3.x dentro del perfil, `link:` locales) y bundles de carga automática |
 | `cordis.patch.yml` | Capa de parches del host (el bloque del preset lo genera `scripts/build-preset-0.2.mjs`) |
 | `.dsh-local/dsh-cldesh-ui`, `dsh-model-picker` | Interfaz en español, barra de estado, paleta y comandos |
 | `.dsh-local/dsh-providers`, `dsh-model-rotation`, `dsh-model-fallback` | Cuentas/proveedores, rotación de claves y fallback explícito |
 | `.dsh-local/dsh-subagent-routing`, `dsh-native-agents`, `dsh-external-agents` | Routing, nativos por suscripción (CLI oficiales) y ACP externo |
 | `.dsh-local/dsh-browser`, `dsh-office`, `dsh-drive`, `dsh-widgets` | Navegador aislado, Office con motores locales, Drive de lectura y widgets |
 | `.dsh-local/dsh-permission-rules`, `dsh-checkpoints`, `dsh-diff-review`, `dsh-git-worktree` | Permisos `/deny`…, restauración, revisión de diffs y worktrees |
-| `scripts/export-clean.mjs`, `scripts/share/` | Generador del ZIP limpio instalable y su instalador/LEEME originales |
 
 Nota: no todo paquete carga desde `dsh.profile.bundles`; algunos se montan
 desde `cordis.patch.yml` o el preset. El detalle completo está en `AGENTS.md`.

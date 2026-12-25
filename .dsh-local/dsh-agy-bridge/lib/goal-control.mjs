@@ -1,6 +1,8 @@
 // /goal para el agente externo. El host solo interpreta comandos por commands/execute:
 // por session/prompt un «/goal …» llega al modelo como texto y no crea ningún objetivo.
 
+import { executeLine } from './slash-commands.mjs';
+
 export const GOAL_ACTIONS = ['status', 'set', 'pause', 'resume', 'rounds', 'complete'];
 export const GOAL_MAX_ROUNDS = 10_000;
 export const GOAL_OBJECTIVE_MAX = 4000;
@@ -50,16 +52,12 @@ export function goalLine({ action, objective, rounds }) {
 }
 
 /**
- * Ejecuta /goal en la sesión por commands/execute. El host lo registra como comando de la persona:
- * no distingue al agente externo.
+ * Ejecuta /goal en la sesión por commands/execute.
  * @param {{ client: { call: (method: string, args?: object) => Promise<any> }, sessionId: string, action: string, objective?: string, rounds?: number }} options
  */
 export async function runGoal({ client, sessionId, action, objective, rounds }) {
   const built = goalLine({ action, objective, rounds });
   if ('error' in built) return { ok: false, text: built.error };
-  const execution = await client.call('commands/execute', { agentId: sessionId, line: built.line, submittedAttachments: [] });
-  if (execution === undefined || execution === null) return { ok: false, text: 'La sesión no tiene /goal montado (¿es un subagente o un chat sin el preset multi-agent?).' };
-  const kind = execution.result?.kind;
-  const text = typeof execution.result?.text === 'string' && execution.result.text ? execution.result.text : (kind === 'success' ? 'Hecho.' : 'DSH rechazó el comando sin explicar el motivo.');
-  return { ok: kind === 'success', text, commandId: execution.commandId };
+  const { ok, text, commandId } = await executeLine({ client, sessionId, line: built.line });
+  return { ok, text, commandId };
 }

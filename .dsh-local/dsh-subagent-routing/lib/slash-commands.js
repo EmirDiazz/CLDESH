@@ -5,7 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { scopeOf } from '@deepseek-ai/dsh-scope';
 import { createCheckpoints } from '../../dsh-checkpoints/lib/index.js';
+import { mcpInventory } from '../../dsh-extra-tools/lib/mcp-status.js';
 import { readCustomPrices } from './custom-prices.js';
 import { discoverSkillsInDirectories, expandHomePath } from './skills-discovery.js';
 import { noArgs } from './command-args.js';
@@ -67,6 +69,27 @@ export function formatUsd(value) {
 
 /** Configuración de hooks compatibles con Claude Code del perfil (`.dsh-local/dsh-hooks/hooks.json`). */
 export const HOOKS_FILE = fileURLToPath(new URL('../../dsh-hooks/hooks.json', import.meta.url));
+
+/**
+ * Herramientas que ve un agente: 0.3 expone `getAll(scope)` y ya no `schemas(agent)`. Se conserva
+ * `schemas` como respaldo para hosts viejos y fixtures.
+ * @param {any} ctx
+ * @param {any} agent
+ * @returns {number}
+ */
+function mountedToolCount(ctx, agent) {
+  try {
+    const tools = ctx?.tools;
+    if (typeof tools?.getAll === 'function') {
+      const scope = agent?.ctx ? scopeOf(agent.ctx) : undefined;
+      return tools.getAll(scope).length;
+    }
+    const schemas = tools?.schemas?.(agent);
+    return Array.isArray(schemas) ? schemas.length : 0;
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * Filas del Loader (id, paquete, config, activa). Devuelve `undefined` si el host
@@ -433,7 +456,7 @@ export function registerSlashCommands(ctx, { lifecycle, controlPlane, taskBoard,
       name: 'doctor',
       description: 'Mostrar cuántas herramientas monta el preset y cuántas decisiones de permisos hay registradas (no revisa hooks ni el perfil entero)',
       handler: ({ agent }) => {
-        const toolCount = ctx.tools?.schemas?.(agent)?.length ?? 0;
+        const toolCount = mountedToolCount(ctx, agent);
         const rulesCount = controlPlane.decisions().length;
         return {
           kind: 'success',
@@ -659,7 +682,7 @@ export function registerSlashCommands(ctx, { lifecycle, controlPlane, taskBoard,
           if (isActive) {
             return {
               kind: 'error',
-              text: `No se pudo archivar: la sesión ${target} está trabajando y nada se archivó. En la interfaz, usá el diálogo «detener y archivar» sobre esa sesión (o detené su trabajo y volvé a archivar); si después querés devolverla a las listas, usá /archive restore ${target}. Detalle: ${message}`,
+              text: `No se pudo archivar: la sesión ${target} está trabajando y nada se archivó. En la interfaz, usa el diálogo «detener y archivar» sobre esa sesión (o detén su trabajo y vuelve a archivar); si después quieres devolverla a las listas, usa /archive restore ${target}. Detalle: ${message}`,
             };
           }
           return { kind: 'error', text: `No se pudo archivar: ${message}` };
@@ -668,19 +691,14 @@ export function registerSlashCommands(ctx, { lifecycle, controlPlane, taskBoard,
     },
     {
       name: 'mcp',
-      description: 'Listar los servidores MCP montados en el perfil',
-      handler: () => {
-        const entries = loaderEntries(ctx);
-        if (entries === undefined) return { kind: 'success', text: 'Servidores MCP: inventario no disponible (Loader ausente o no consultable).' };
-        const servers = entries.filter((entry) => /dsh-mcp-client/u.test(entry.name));
-        if (servers.length === 0) return { kind: 'success', text: 'No hay servidores MCP montados en este perfil.' };
-        const rows = servers.map((entry) => {
-          const config = entry.config ?? {};
-          const command = [config.command, ...(Array.isArray(config.args) ? config.args : [])].filter(Boolean).join(' ');
-          const state = entry.enabled ? 'ON' : 'off';
-          return `- ${state} ${config.serverName ?? entry.id} · ${config.transport ?? 'stdio'}${command ? ` · ${command}` : ''}`;
-        });
-        return { kind: 'success', text: `Servidores MCP montados (${servers.length}):\n${rows.join('\n')}` };
+      description: 'Listar los servidores MCP del perfil y su estado de conexión',
+      /** @param {{agent?: any}} [exec] */
+      handler: ({ agent } = {}) => {
+        const lines = mcpInventory(ctx, agent?.ctx ? scopeOf(agent.ctx) : undefined);
+        if (lines === undefined) return { kind: 'success', text: 'Servidores MCP: inventario no disponible (Loader ausente o no consultable).' };
+        const count = lines.filter((line) => line.startsWith('- ')).length;
+        if (count === 0) return { kind: 'success', text: 'No hay servidores MCP montados en este perfil.' };
+        return { kind: 'success', text: `Servidores MCP montados (${count}):\n${lines.join('\n')}` };
       },
     },
     {

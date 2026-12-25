@@ -6,7 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeHandoff } from './context.mjs';
+import { readHandoff, writeHandoff } from './context.mjs';
 import { summarizeEvents } from './dsh-client.mjs';
 import { redactSecrets } from './mcp-result.mjs';
 import { createSessionAffinity } from './session-affinity.mjs';
@@ -85,6 +85,30 @@ export function buildHandoff({ sessionId, cwd, model, transcript, note, now = ne
   ].join('\n');
 }
 
+const AGY_HANDOFF_SECTIONS = new Set(['qué hacer ahora', 'conversación reciente', 'cómo seguir']);
+
+/** Secciones de nivel 2 que no genera /agy (p. ej. Decisiones o Pendientes de Antigravity). */
+export function preservedAgySections(previous) {
+  const text = String(previous ?? '').replace(/\r\n?/gu, '\n');
+  const headings = [...text.matchAll(/^[ \t]{0,3}##[ \t]+(.+?)[ \t]*$/gmu)];
+  const kept = [];
+  for (let index = 0; index < headings.length; index += 1) {
+    const heading = headings[index];
+    if (AGY_HANDOFF_SECTIONS.has(heading[1].trim().toLowerCase())) continue;
+    const start = heading.index;
+    const end = index + 1 < headings.length ? headings[index + 1].index : text.length;
+    const block = text.slice(start, end).trimEnd();
+    if (block) kept.push(block);
+  }
+  return kept;
+}
+
+/** Reemplaza lo que genera /agy y conserva las secciones ajenas del handoff anterior. */
+export function mergeAgyHandoff(previous, generated) {
+  const kept = preservedAgySections(previous);
+  return kept.length === 0 ? generated : `${generated.trimEnd()}\n\n${kept.join('\n\n')}\n`;
+}
+
 /** Definición del comando para ctx.commands.register. deps permite sustituir efectos en pruebas. */
 export function createAgyCommand(deps = {}) {
   const env = deps.env ?? process.env;
@@ -126,9 +150,11 @@ export function createAgyCommand(deps = {}) {
       const sel = agent?.session?.header?.model;
       const model = sel && typeof sel === 'object' ? [sel.provider, sel.model].filter(Boolean).join('/') : undefined;
       try {
-        if (typeof agent?.id === 'string' && agent.id) await affinity.pin(cwd, agent.id);
-        const handoff = writeHandoff(cwd, buildHandoff({ sessionId: agent?.id, cwd, model, transcript, note }));
         registerMcp(exe);
+        if (typeof agent?.id === 'string' && agent.id) await affinity.pin(cwd, agent.id);
+        const previous = readHandoff(cwd).content;
+        const generated = buildHandoff({ sessionId: agent?.id, cwd, model, transcript, note });
+        const handoff = writeHandoff(cwd, mergeAgyHandoff(previous, generated));
         launch(exe, remote ? ['--remote-control'] : [], cwd);
         return {
           kind: 'success',

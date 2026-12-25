@@ -18,7 +18,7 @@ const STDERR_TAIL = 4096;
 const OPENCODE_FAILURE_TEXT = Object.freeze({
   AUTH_REQUIRED: 'El CLI de OpenCode necesita que inicies sesión antes de enumerar sus modelos.',
   QUOTA: 'OpenCode rechazó la consulta por cuota o límite de uso.',
-  NETWORK_FAILED: 'No se pudo llegar a OpenCode: revisá la conexión y volvé a intentar.',
+  NETWORK_FAILED: 'No se pudo llegar a OpenCode: revisa la conexión y vuelve a intentar.',
 });
 
 /**
@@ -115,6 +115,59 @@ export function resolveOpencodeCommand({ env = process.env, exists = existsSync,
   const candidates = [];
   if (typeof env?.APPDATA === 'string' && env.APPDATA) {
     for (const name of names) candidates.push(join(env.APPDATA, 'npm', 'node_modules', '@opencode', 'cli', 'bin', name));
+  }
+  const dirs = String(env?.PATH ?? env?.Path ?? '').split(platform === 'win32' ? ';' : ':').filter(Boolean).slice(0, MAX_PATH_DIRS);
+  for (const dir of dirs) for (const name of names) candidates.push(join(dir, name));
+  for (const candidate of candidates) if (exists(candidate)) return candidate;
+  return undefined;
+}
+
+/**
+ * Locate the Kiro CLI without running it. Kiro has no public HTTP model API: its models are only
+ * reachable through its own CLI (headless or ACP), authenticated with `kiro-cli login` or, on paid
+ * plans, `KIRO_API_KEY`. Windows installs land in `%LOCALAPPDATA%\Kiro-Cli\kiro-cli.exe` (that is
+ * where the official MSI puts it and the dir it adds to PATH); an explicit `DSH_KIRO_BIN` wins.
+ */
+export function resolveKiroCommand({ env = process.env, exists = existsSync, platform = process.platform } = {}) {
+  const usable = (candidate) => !/\.(?:cmd|bat|ps1)$/iu.test(candidate)
+    && (platform !== 'win32' || /\.exe$/iu.test(candidate));
+  const override = env?.DSH_KIRO_BIN;
+  if (typeof override === 'string' && override.trim() && isAbsolute(override.trim()) && usable(override.trim()) && exists(override.trim())) return override.trim();
+  const names = platform === 'win32' ? ['kiro-cli.exe'] : ['kiro-cli'];
+  const candidates = [];
+  if (platform === 'win32' && typeof env?.LOCALAPPDATA === 'string' && env.LOCALAPPDATA) {
+    for (const name of names) candidates.push(join(env.LOCALAPPDATA, 'Kiro-Cli', name));
+  }
+  if (typeof env?.HOME === 'string' && env.HOME) {
+    for (const name of names) candidates.push(join(env.HOME, '.local', 'bin', name));
+  }
+  const dirs = String(env?.PATH ?? env?.Path ?? '').split(platform === 'win32' ? ';' : ':').filter(Boolean).slice(0, MAX_PATH_DIRS);
+  for (const dir of dirs) for (const name of names) candidates.push(join(dir, name));
+  for (const candidate of candidates) if (exists(candidate)) return candidate;
+  return undefined;
+}
+
+/**
+ * Locate the Devin CLI without running it. Devin has a public REST API and a cloud ACP
+ * WebSocket, but CLDESH drives its local stdio ACP server (`devin acp`), authenticated with
+ * `devin auth login` or `WINDSURF_API_KEY`. Windows installs land in
+ * %LOCALAPPDATA%\devin\cli\bin\devin.exe (scripts/install-devin.ps1); an explicit DSH_DEVIN_BIN wins.
+ */
+export function resolveDevinCommand({ env = process.env, exists = existsSync, platform = process.platform } = {}) {
+  const usable = (candidate) => !/\.(?:cmd|bat|ps1)$/iu.test(candidate)
+    && (platform !== 'win32' || /\.exe$/iu.test(candidate));
+  const override = env?.DSH_DEVIN_BIN;
+  if (typeof override === 'string' && override.trim() && isAbsolute(override.trim()) && usable(override.trim()) && exists(override.trim())) return override.trim();
+  const names = platform === 'win32' ? ['devin.exe'] : ['devin'];
+  const candidates = [];
+  if (platform === 'win32' && typeof env?.LOCALAPPDATA === 'string' && env.LOCALAPPDATA) {
+    for (const name of names) {
+      candidates.push(join(env.LOCALAPPDATA, 'devin', 'cli', 'bin', name));
+      candidates.push(join(env.LOCALAPPDATA, 'devin', 'bin', name));
+    }
+  }
+  if (typeof env?.HOME === 'string' && env.HOME) {
+    for (const name of names) candidates.push(join(env.HOME, '.local', 'bin', name));
   }
   const dirs = String(env?.PATH ?? env?.Path ?? '').split(platform === 'win32' ? ';' : ':').filter(Boolean).slice(0, MAX_PATH_DIRS);
   for (const dir of dirs) for (const name of names) candidates.push(join(dir, name));

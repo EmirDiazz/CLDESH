@@ -41,6 +41,34 @@ export function decodeLearnings(bytes) {
   return { text, clean };
 }
 
+const LEARNINGS_CACHE_MAX = 64;
+const learningsFileCache = new Map();
+
+function invalidateLearningsCache(file) {
+  learningsFileCache.delete(path.resolve(file));
+}
+
+function readLearningsBodyCached(file, { throwOnReadError = false } = {}) {
+  const resolved = path.resolve(file);
+  try {
+    const stat = fs.statSync(resolved, { bigint: true });
+    const key = `${stat.mtimeNs}:${stat.size}:${stat.ino}`;
+    const cached = learningsFileCache.get(resolved);
+    if (cached && cached.key === key) return cached.body;
+    const body = decodeLearnings(fs.readFileSync(resolved)).text.trim();
+    if (!learningsFileCache.has(resolved) && learningsFileCache.size >= LEARNINGS_CACHE_MAX) {
+      const oldestKey = learningsFileCache.keys().next().value;
+      if (oldestKey !== undefined) learningsFileCache.delete(oldestKey);
+    }
+    learningsFileCache.set(resolved, { key, body });
+    return body;
+  } catch (error) {
+    learningsFileCache.delete(resolved);
+    if (throwOnReadError && error?.code !== 'ENOENT') throw error;
+    return undefined;
+  }
+}
+
 /** Append one lesson bullet to <cwd>/.agents/learnings.md; returns the workspace-relative path. */
 export function appendLearning(cwd, text, now = new Date()) {
   const lesson = String(text ?? '').replace(/\s+/gu, ' ').trim();
@@ -57,6 +85,7 @@ export function appendLearning(cwd, text, now = new Date()) {
   const existing = readIfExists(file);
   if (existing === undefined) {
     writeFileAtomic(file, `# Lecciones durables\n\n${line}`);
+    invalidateLearningsCache(file);
     return path.join('.agents', 'learnings.md');
   }
   const { text: current, clean } = decodeLearnings(existing);
@@ -71,6 +100,7 @@ export function appendLearning(cwd, text, now = new Date()) {
   // Un archivo con otra codificación se reescribe entero en UTF-8/LF: un append mezclaría codificaciones.
   if (clean) fs.appendFileSync(file, separator + line, 'utf8');
   else writeFileAtomic(file, current + separator + line);
+  invalidateLearningsCache(file);
   return path.join('.agents', 'learnings.md');
 }
 
@@ -162,11 +192,15 @@ export function forgetLearning(cwd, number) {
   const lines = text.split('\n');
   lines.splice(target.index, 1);
   writeFileAtomic(file, lines.join('\n'));
+  invalidateLearningsCache(file);
   return target.text;
 }
 
 export const LEARNINGS_PLUGIN = 'learnings';
 export const LEARNINGS_MAX_CHARS = 4000;
+/** Recordatorio propio, inyectado igual que las lecciones pero sin depender de learnings.md. */
+export const THINKING_PLUGIN = 'razonamiento';
+export const THINKING_REMINDER = 'Minimize thinking tokens. Reason only as much as necessary. Do not loop, re-evaluate correct ideas, or generate long theoretical discussions. Prefer action and verification over endless deliberation. Be concise in both thinking and final response';
 /** Tope de una lección: un séptimo de lo que se inyecta, así entran varias. */
 export const LESSON_MAX_CHARS = 600;
 
@@ -182,13 +216,8 @@ export function learningsContext(cwd, maxChars = LEARNINGS_MAX_CHARS, { throwOnR
   const limit = Number(maxChars);
   if (!Number.isFinite(limit) || limit < 1) return undefined;
   const file = path.join(cwd, '.agents', 'learnings.md');
-  let body;
-  try {
-    body = decodeLearnings(fs.readFileSync(file)).text.trim();
-  } catch (error) {
-    if (throwOnReadError && error?.code !== 'ENOENT') throw error;
-    return undefined;
-  }
+  let body = readLearningsBodyCached(file, { throwOnReadError });
+  if (body === undefined) return undefined;
   if (!/^\s*-\s/mu.test(body)) return undefined;
   // Si no entra, se quedan las MÁS RECIENTES (las líneas nuevas van al final del archivo).
   if (body.length > limit) body = `… (lecciones más viejas omitidas)\n${body.slice(body.length - limit).replace(/^[^\n]*\n/u, '')}`;

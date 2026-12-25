@@ -36,6 +36,7 @@
 import z from '@deepseek-ai/schemastery';
 import { createAgyCommand } from '../../dsh-agy-bridge/lib/agy-command.mjs';
 import { registerAgentAccess } from './agent-access.js';
+import { registerBootFiles } from './boot-files.js';
 import { performRestart, readRestartStatus, restartPlan } from './restart.js';
 import { SIDECHAT_AGENT_PATH, createSidechatAgentFetch } from './sidechat-agent.js';
 import { createUserMessage, pluginSource } from './messages.js';
@@ -46,7 +47,7 @@ import {
 } from './loop.js';
 import { buildGrillPrompt, buildPrompt, buildSchedulePrompt } from './prompts.js';
 import {
-  LEARN_PROMPT, LEARNINGS_PLUGIN, NO_CURRENT_LEARNINGS, appendLearning, forgetLearning, lastInjectedLearnings, lastInjectedLearningsFromSession, learningsContext, listLearnings,
+  LEARN_PROMPT, LEARNINGS_PLUGIN, NO_CURRENT_LEARNINGS, THINKING_PLUGIN, THINKING_REMINDER, appendLearning, forgetLearning, lastInjectedLearnings, lastInjectedLearningsFromSession, learningsContext, listLearnings,
 } from './learnings.js';
 import { LANGUAGE_PLUGIN, languageReminder, recentHumanEvents } from './language.js';
 import { createPersonalMemory } from './personal-memory.js';
@@ -61,6 +62,8 @@ import { renderTranscriptMarkdown, resolveExportPath, writeExport } from './expo
 import { registerReveal } from './reveal.js';
 import { registerCwdVariable } from './prompt-cwd.js';
 import { bootScreenInjections } from './boot-screen.js';
+import { lookScript, registerLook } from './aspecto.js';
+import { CUSTOM_ICON } from './look.js';
 
 export const name = 'claude-ui';
 
@@ -647,13 +650,18 @@ export function apply(ctx, config) {
   ].join('\n');
   if (typeof ctx.inject === 'function') {
     registerAgentAccess(ctx);
+    registerBootFiles(ctx);
     ctx.inject(['connection'], (scope) => {
       scope.effect(() => scope.connection.fetch.register({ path: MEMORY_LINK, methods: ['GET'], requestBody: 'buffered', fetch: browserMemory.redeem }));
     });
   }
+  const lookStore = registerLook(ctx);
   if (typeof ctx.on === 'function') {
     ctx.on('webserver/index-inject', (table) => {
-      if (Array.isArray(table)) table.push(...bootScreenInjections());
+      if (!Array.isArray(table)) return;
+      const look = lookStore?.read();
+      if (look) table.push({ kind: 'script', placement: 'head', text: lookScript({ look, custom: look.icon === CUSTOM_ICON ? lookStore.custom() : null }) });
+      table.push(...bootScreenInjections({}, look));
     });
     ctx.on('connection/request', browserMemory.request);
     ctx.on('agent/inbox/inserted', ({ agent, message }) => browserMemory.inserted(agent, message));
@@ -689,15 +697,18 @@ export function apply(ctx, config) {
       // referencias volátiles y se escribe con `settings.mutate(<id de la entrada>, ops)`.
       const ns = () => ctx.fiber?.entry?.options?.id ?? name;
       settingsScope = {
-        get: () => Object.fromEntries(Object.keys(Config.dict ?? {}).map((key) => [key, configValue(config?.[key])])),
+        // 0.3.x (Cordis 4.2): cada resolución del schema crea refs volátiles nuevas; el config que
+        // llegó a `apply` queda viejo tras un `settings.mutate`. La fuente vigente es `ctx.fiber.effectiveConfig`.
+        get: () => {
+          const current = ctx.fiber?.effectiveConfig ?? ctx.fiber?._effectiveConfig ?? config;
+          return Object.fromEntries(Object.keys(Config.dict ?? {}).map((key) => [key, configValue(current?.[key])]));
+        },
         ...(typeof settings.mutate === 'function' ? { mutate: (ops) => settings.mutate(ns(), ops) } : {}),
       };
     });
   }
-  // Lista de tareas que sobrevive a los turnos nuevos (ver TASK_PROJECTION). Opcional: sin el registro
-  // de proyecciones el panel sigue usando la proyección `todos` del host. `loop` es lo que la línea de
-  // estado lee para decir que hay un loop activo, cuándo se dispara y si está en pausa: sin este
-  // registro el segmento simplemente no aparece, como antes.
+  // Lista de tareas que sobrevive a turnos nuevos (TASK_PROJECTION) y estado de `loop` para la línea de estado.
+  // Opcional: sin el registro de proyecciones se usa `todos` del host y no aparece el segmento del loop.
   if (typeof ctx.inject === 'function') {
     ctx.inject(['sessionProjections'], (pctx) => {
       for (const register of [registerTaskProjection, registerSummaryProjection, registerChapterProjection, registerLoopProjection]) {
@@ -819,6 +830,9 @@ export function apply(ctx, config) {
           ?? (previous === undefined ? undefined : NO_CURRENT_LEARNINGS);
         if (text !== undefined && previous !== text) add(LEARNINGS_PLUGIN, text);
       });
+      // Igual que el recordatorio de idioma y el estilo de salida: se inyecta en cada turno para que
+      // el modelo lo tenga fresco, sin depender de que el workspace tenga learnings.md.
+      attemptStep('el recordatorio de razonamiento', () => add(THINKING_PLUGIN, THINKING_REMINDER));
       attemptStep('el estilo de salida', () => add(OUTPUT_STYLE_PLUGIN, outputStyleReminder(settingsScope)));
       attemptStep('el recordatorio de idioma', () => add(LANGUAGE_PLUGIN, languageReminder(events, decision?.messages ?? [])));
       return withExtra();
@@ -827,10 +841,9 @@ export function apply(ctx, config) {
     }, { prepend: true });
   }
   // Loop registry lifecycle: plugin disposal stops every loop; agent disposal stops its loop
-  // (agent.ctx.effect already unwinds it; this listener is a belt-and-braces fallback).
-  // Los efectos exigen un disposer. Antes se pasaba `() => …` **directamente**, así que el cuerpo se
-  // ejecutaba como efecto y lo que devolvía (`true` del último `ctx.on`) se registraba como disposer:
-  // nunca se desmontaba nada y la llamada podía fallar si el retorno no era una función.
+  // (agent.ctx.effect already unwinds it — this listener is a belt-and-braces fallback).
+  // El efecto debe devolver un disposer: con el cuerpo pasado directo, su retorno (`true` de `ctx.on`) quedaba
+  // como disposer y nada se desmontaba.
   ctx.effect(() => {
     const stopDisposed = typeof ctx.on === 'function'
       ? ctx.on('agent/disposed', ({ agent }) => { loopManager.discard(agent); })

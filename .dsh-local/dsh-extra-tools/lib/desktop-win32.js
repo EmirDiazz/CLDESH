@@ -33,6 +33,7 @@ public static class DesktopNative {
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
   [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
   [DllImport("user32.dll")] static extern uint SendInput(uint count, Input[] events, int size);
   [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint current, uint other, bool attach);
@@ -106,7 +107,8 @@ public static class DesktopNative {
       if (caption.Length == 0 || (title.Length != 0 && (exact ? !String.Equals(caption, title, StringComparison.OrdinalIgnoreCase)
         : caption.IndexOf(title, StringComparison.OrdinalIgnoreCase) < 0))) return true;
       Rect rect;
-      if (!GetWindowRect(hwnd, out rect) || rect.Right <= rect.Left || rect.Bottom <= rect.Top) return true;
+      try { rect = VisibleFrame(hwnd); } catch { return true; }
+      if (rect.Right <= rect.Left || rect.Bottom <= rect.Top) return true;
       string name;
       if (!names.TryGetValue(id, out name)) {
         try { using (var p = System.Diagnostics.Process.GetProcessById(id)) name = p.ProcessName; }
@@ -138,9 +140,11 @@ public static class DesktopNative {
   }
   static void AssertFocus(Window w, Point point) {
     Check(w);
-    IntPtr hit = WindowFromPoint(point);
-    if (!IsSameProcess(w, GetForegroundWindow()) || (GetAncestor(hit,2)!=w.Handle && !IsSameProcess(w,hit)))
-      throw new Exception("focus_changed");
+    IntPtr foreground = GetForegroundWindow();
+    bool popup = foreground != IntPtr.Zero && IsSameProcess(w, foreground) && GetWindow(foreground, 4) == w.Handle;
+    if (foreground != w.Handle && !popup) throw new Exception("focus_changed");
+    IntPtr root = GetAncestor(WindowFromPoint(point), 2);
+    if (root != w.Handle && root != foreground) throw new Exception("focus_changed");
   }
   static Point Offset(Rect origin, int x, int y) {
     return new Point { X=origin.Left+x, Y=origin.Top+y };
@@ -242,7 +246,7 @@ public static class DesktopNative {
         finally { g.ReleaseHdc(dc); }
       }
       Check(w);
-      if (GetForegroundWindow()==w.Handle && Visible(w.Handle) && Black(bitmap,crop)) return null;
+      if (Black(bitmap,crop)) return null;
       return bitmap.Clone(crop,PixelFormat.Format32bppRgb);
     }
   }
@@ -425,9 +429,14 @@ try {
   if (-not [Environment]::UserInteractive) { throw 'desktop_unavailable' }
   $null = [DesktopNative]::SetProcessDpiAwarenessContext([IntPtr](-4))
   if ($q.tool -eq 'desktop_windows') {
-    $found = [DesktopNative]::Windows([string]$q.title,[string]$q.process,0,$false)
+    $until = [DateTime]::UtcNow.AddMilliseconds([double]$q.waitMs)
+    do {
+      $found = [DesktopNative]::Windows([string]$q.title,[string]$q.process,0,$false)
+      if ($found.Count -gt 0 -or [DateTime]::UtcNow -ge $until) { break }
+      Start-Sleep -Milliseconds 100
+    } while ($true)
     $result = @{ truncated = $found.Count -gt 200; windows = @($found | Select-Object -First 200 | ForEach-Object {
-      @{ title=$_.Title; process=$_.Process; pid=$_.Pid; x=$_.X; y=$_.Y; width=$_.Width; height=$_.Height; focused=$_.Focused }
+      @{ title=$_.Title; process=$_.Process; pid=$_.Pid; x=$_.X; y=$_.Y; width=$_.Width; height=$_.Height; focused=$_.Focused; windowId=('0x{0:x}-0x{1:x}' -f $_.Pid, $_.Handle.ToInt64()) }
     }); monitors = [DesktopNative]::Monitors() }
   } elseif ($q.tool -eq 'desktop_clipboard') {
     if ($q.action -eq 'read') {
@@ -442,7 +451,16 @@ try {
     }
   } else {
     $w = $null
-    if ($q.pid -or $q.title) {
+    if ($q.window) {
+      $parts = ([string]$q.window).Substring(2) -split '-0x'
+      $wantPid = [Convert]::ToInt64($parts[0], 16)
+      $wantHandle = [Convert]::ToInt64($parts[1], 16)
+      $found = @([DesktopNative]::Windows('','',0,$false) | Where-Object { $_.Pid -eq $wantPid -and $_.Handle.ToInt64() -eq $wantHandle })
+      if ($found.Count -eq 0) { throw 'window_missing' }
+      $w = $found[0]
+      if ($q.pid -and $w.Pid -ne [int]$q.pid) { throw 'window_missing' }
+      [DesktopNative]::Check($w)
+    } elseif ($q.pid -or $q.title) {
       $matches = [DesktopNative]::Windows([string]$q.title,'',[int]$q.pid,$true)
       if ($matches.Count -eq 0) { throw 'window_missing' }
       if ($matches.Count -ne 1) { throw 'window_ambiguous' }
@@ -464,38 +482,91 @@ try {
       if (-not $accepted) { throw 'window_denied' }
       $result=@{ requested=$q.action; pid=$w.Pid }
     } elseif ($q.tool -eq 'desktop_input') {
-      if ($q.action -eq 'type') { [DesktopNative]::Keyboard($w,[string]$q.text,$null) }
-      elseif ($q.action -eq 'hotkey') { [DesktopNative]::Keyboard($w,$null,[int[]]$q.key_codes) }
-      elseif ($q.action -eq 'drag') { [DesktopNative]::Drag($w,$q.from_x,$q.from_y,$q.to_x,$q.to_y,$q.steps,[bool]$q.relative) }
-      else { [DesktopNative]::MouseAction($w,$q.action,$q.x,$q.y,[int]$q.delta,[int]$q.dx,[bool]$q.relative) }
-      $result=@{ sent=$q.action; pid=$w.Pid }
+      $list = if ($q.batch) { @($q.batch) } else { @($q) }
+      $done = 0
+      $failure = $null
+      foreach ($s in $list) {
+        try {
+          if ($done -gt 0) {
+            # Un paso anterior puede haber navegado y cambiado el título: dentro del lote la ventana es la misma
+            # si conserva su identificador y su proceso. Cada acción sigue exigiendo que esté al frente.
+            $handle = $w.Handle; $owner = $w.Pid
+            $same = @([DesktopNative]::Windows('','',0,$false) | Where-Object { $_.Handle -eq $handle -and $_.Pid -eq $owner })
+            if ($same.Count -ne 1) { throw 'window_missing' }
+            $w = $same[0]
+          }
+          if ($s.action -eq 'wait') { Start-Sleep -Milliseconds ([int]$s.ms) }
+          elseif ($s.action -eq 'type') { [DesktopNative]::Keyboard($w,[string]$s.text,$null) }
+          elseif ($s.action -eq 'hotkey') { [DesktopNative]::Keyboard($w,$null,[int[]]$s.key_codes) }
+          elseif ($s.action -eq 'drag') { [DesktopNative]::Drag($w,$s.from_x,$s.from_y,$s.to_x,$s.to_y,$s.steps,[bool]$s.relative) }
+          else { [DesktopNative]::MouseAction($w,$s.action,$s.x,$s.y,[int]$s.delta,[int]$s.dx,[bool]$s.relative) }
+        } catch {
+          if (-not $q.batch) { throw }
+          $failure = ($_.Exception.GetBaseException().Message -replace '[\r\n]+', ' ').Trim()
+          break
+        }
+        $done++
+      }
+      if ($q.batch) { $result=@{ done=$done; failure=$failure; pid=$w.Pid; title=$w.Title } }
+      else { $result=@{ sent=$q.action; pid=$w.Pid } }
     } else { throw 'operation_unknown' }
   }
   [Console]::Write(($result | ConvertTo-Json -Compress -Depth 5))
 } catch {
-  $e=$_.Exception.GetBaseException().Message
+  $e=($_.Exception.GetBaseException().Message -replace '[\r\n]+', ' ').Trim()
   if ($e -cmatch '^[a-z_]{1,40}$') { [Console]::Write((@{error=$e} | ConvertTo-Json -Compress)) }
-  else { exit 1 }
+  else {
+    if ($e.Length -gt 200) { $e = $e.Substring(0, 200) }
+    [Console]::Error.WriteLine($e)
+    exit 1
+  }
 }
 `;
 
 const command = Buffer.from(program, 'utf16le').toString('base64');
 export const POWERSHELL_ARGS = Object.freeze(['-NoProfile', '-NonInteractive', '-STA', '-EncodedCommand', command]);
 
+const DESKTOP_ENV_KEYS = new Set([
+  'PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC',
+  'TEMP', 'TMP', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA',
+  'LOCALAPPDATA', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'USERNAME',
+  'COMPUTERNAME', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'PSMODULEPATH',
+]);
+
+/** @returns {NodeJS.ProcessEnv} */
+function minimalDesktopEnv(sourceEnv = process.env) {
+  /** @type {NodeJS.ProcessEnv} */
+  const out = {};
+  for (const [k, v] of Object.entries(sourceEnv)) {
+    if (v !== undefined && DESKTOP_ENV_KEYS.has(k.toUpperCase())) out[k] = v;
+  }
+  out.CLDESH_DESKTOP_HASH = nativeHash;
+  out.CLDESH_DESKTOP_SOURCE = nativeSource;
+  return out;
+}
+
+/** Un lote suma sus esperas y un margen por paso; lo demás conserva los 15 s de siempre. */
+function desktopTimeout(request) {
+  if (!Array.isArray(request?.batch)) return 15000;
+  return request.batch.reduce((total, step) => total + 1000 + (step.action === 'wait' ? step.ms : 0), 15000);
+}
+
 export function runDesktop(request, signal, launch = execFile) {
   const executable = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const input = JSON.stringify(request);
   return new Promise((resolve, reject) => {
     const child = launch(executable, POWERSHELL_ARGS, {
-      windowsHide: true, shell: false, signal, timeout: 15000, maxBuffer: 24 * 1024 * 1024,
-      env: { ...process.env, CLDESH_DESKTOP_HASH: nativeHash, CLDESH_DESKTOP_SOURCE: nativeSource },
-    }, (error, stdout) => {
+      windowsHide: true, shell: false, signal, timeout: desktopTimeout(request), maxBuffer: 24 * 1024 * 1024,
+      env: minimalDesktopEnv(),
+    }, (error, stdout, stderr) => {
       if (error) {
+        const detail = String(stderr ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
         reject(new Error(signal?.aborted ? 'Se canceló la operación de escritorio.' :
+          detail ? `No se pudo completar la operación (${detail}).` :
           'No se pudo completar la operación. Comprueba que Windows PowerShell y un escritorio interactivo estén disponibles.'));
         return;
       }
-      try { resolve(JSON.parse(stdout)); }
+      try { resolve(JSON.parse(String(stdout))); }
       catch { reject(new Error('Windows PowerShell no devolvió una respuesta de escritorio válida.')); }
     });
     child.stdin.on('error', () => {});

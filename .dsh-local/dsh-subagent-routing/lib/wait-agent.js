@@ -51,6 +51,10 @@ const NATIVE_PROVIDER_DEFAULT_MODELS = Object.freeze({
   codex: 'gpt-6-astra',
   'codex-sol': 'gpt-5.6-sol',
   'codex-luna': 'gpt-5.6-luna',
+  cline: 'cline',
+  'cline-free': 'cline-free',
+  opencode: 'opencode',
+  'opencode-free': 'opencode-free',
 });
 
 export const name = 'tool-wait-agent';
@@ -459,14 +463,27 @@ export async function executeWaitAgent(ctx, args, exec, settledSubagents = new M
   const timeoutMs = Math.min(Math.trunc(requestedTimeout), MAX_WAIT_TIMEOUT_MS);
   const mode = args?.mode === 'any' ? 'any' : 'all';
 
-  if (mode === 'any' && uniqueIds.length > 1) {
+  // En 0.3 `subagent` devuelve el nombre (`started subagent agent-1`) y ese nombre no es un id de
+  // sesión: resolverlo con el árbol antes de esperar. Si no, `wait_agent` respondía «not found» y el
+  // padre lanzaba al siguiente hijo sin esperar al anterior (E35/E39).
+  const targetIds = await Promise.all(uniqueIds.map(async (given) => {
+    if (ctx?.get?.('agents')?.get?.(given)) return given;
+    try {
+      const resolved = await ctx?.subagents?.resolveName?.(caller, given, exec?.signal);
+      return typeof resolved === 'string' && resolved ? resolved : given;
+    } catch {
+      return given;
+    }
+  }));
+
+  if (mode === 'any' && targetIds.length > 1) {
     const start = Date.now();
     exec.signal?.throwIfAborted?.();
     // Los destinos que pierden la carrera se cortan: antes seguían escuchando `subagent/end` y con su
     // temporizador vivo hasta `timeout_ms` (hasta 10 minutos por llamada) después de responder.
     const raceAbort = new AbortController();
     const raceSignal = exec.signal instanceof AbortSignal ? AbortSignal.any([exec.signal, raceAbort.signal]) : raceAbort.signal;
-    const waits = uniqueIds.map((id) => waitSingleTarget(ctx, caller, id, timeoutMs, raceSignal, settledSubagents, lifecycle));
+    const waits = targetIds.map((id) => waitSingleTarget(ctx, caller, id, timeoutMs, raceSignal, settledSubagents, lifecycle));
     for (const pending of waits) pending.catch(() => { /* el perdedor cortado no es un error */ });
     let first;
     try {
@@ -476,7 +493,7 @@ export async function executeWaitAgent(ctx, args, exec, settledSubagents = new M
     }
     const elapsed = Date.now() - start;
     const remaining = await Promise.all(
-      uniqueIds.map((id) => (id === first.id ? first : waitSingleTarget(ctx, caller, id, 0, exec.signal, settledSubagents, lifecycle))),
+      targetIds.map((id) => (id === first.id ? first : waitSingleTarget(ctx, caller, id, 0, exec.signal, settledSubagents, lifecycle))),
     );
     return {
       timedOut: !remaining.some((r) => r.settled) && elapsed >= timeoutMs,
@@ -486,7 +503,7 @@ export async function executeWaitAgent(ctx, args, exec, settledSubagents = new M
   }
 
   const results = await Promise.all(
-    uniqueIds.map((id) => waitSingleTarget(ctx, caller, id, timeoutMs, exec.signal, settledSubagents, lifecycle)),
+    targetIds.map((id) => waitSingleTarget(ctx, caller, id, timeoutMs, exec.signal, settledSubagents, lifecycle)),
   );
   const timedOut = results.some((r) => !r.settled);
   return {
@@ -566,13 +583,46 @@ export function apply(ctx) {
   const taskBoard = taskBoardFor(ctx);
   const worktrees = createWorktreeManager();
   const nativeResume = createNativeResumeManager();
-  const usageTracker = createUsageAndBudgetTracker({ readRootUsage: createRootUsageReader(ctx, knownSessions) });
+  const readLiveSubagents = (rootId) => {
+    const rows = [];
+    const liveAgents = ctx.get?.('agents');
+    for (const entry of lifecycle.listActive()) {
+      const liveAgent = entry.agent ?? liveAgents?.get?.(entry.id);
+      const session = liveAgent?.session
+        ?? ctx.get?.('sessions')?.get?.(entry.id)
+        ?? knownSessions.get(entry.id);
+      if (!session) continue;
+      let entryRoot;
+      try {
+        entryRoot = controlPlane.resolveRootSessionId(liveAgent ?? { id: entry.id, session });
+      } catch {
+        entryRoot = undefined;
+      }
+      if (entryRoot !== rootId) continue;
+      const usage = readSessionTokenUsage(ctx, session);
+      if (!(usage.total > 0)) continue;
+      const cfg = resolveCurrentAgentConfig({ session, options: liveAgent?.options });
+      const byModel = sessionCostByModel(session, usage, cfg.model, readCustomPrices(ctx));
+      rows.push({ id: entry.id, tokens: usage.total, costUsd: byModel.complete ? byModel.costUsd : null });
+    }
+    return rows;
+  };
+  const usageTracker = createUsageAndBudgetTracker({
+    readRootUsage: createRootUsageReader(ctx, knownSessions),
+    readLiveSubagents,
+  });
 
   ctx.on('session/created', (session) => {
-    if (session?.header?.id) rememberKnownSession(session.header.id, session);
+    if (session?.header?.id) {
+      rememberKnownSession(session.header.id, session);
+      controlPlane.rememberLineage(session.header.id, session.header.parentSession, session.header);
+    }
   });
   ctx.on('agent/created', ({ agent: created }) => {
-    if (created?.id && created?.session) rememberKnownSession(created.id, created.session);
+    if (created?.id && created?.session) {
+      rememberKnownSession(created.id, created.session);
+      controlPlane.rememberLineage(created.id, created.session.header?.parentSession, created.session.header);
+    }
   });
   // Sesión cerrada o agente desechado: se olvida la caché de sesión y el estado por subagente del
   // plano de control. Antes, cerrar un chat dejaba sus entradas vivas hasta que el host terminara.
@@ -591,7 +641,9 @@ export function apply(ctx) {
   ctx.on('tools/result', (exec, result) => {
     const agentId = exec?.agent?.id;
     if (agentId && typeof exec?.name === 'string') {
-      lifecycle.recordToolActivity(agentId, { tool: exec.name, phase: 'end', ok: result?.isError !== true });
+      const shell = exec.name === 'pwsh' || exec.name === 'bash';
+      const output = shell && Array.isArray(result?.content) ? result.content.map((part) => part?.text ?? '').join('\n') : undefined;
+      lifecycle.recordToolActivity(agentId, { tool: exec.name, phase: 'end', ok: result?.isError !== true, callId: exec.callId, output });
     }
     if (exec && isDelegationToolName(exec.name)) promptChars.onResult(exec, result);
   });
@@ -689,6 +741,7 @@ export function apply(ctx) {
       const childAgent = ctx.get('agents')?.get?.(info.id);
       if (childAgent?.session) rememberKnownSession(info.id, childAgent.session);
       const parentId = childAgent?.session?.header?.parentSession;
+      if (parentId) controlPlane.rememberLineage(info.id, parentId, childAgent?.session?.header);
       lifecycle.recordStart({
         id: info.id,
         runId: info.runId,
@@ -880,7 +933,7 @@ export function apply(ctx) {
     }
     if (agent?.id && typeof exec?.name === 'string') {
       const command = (exec.name === 'pwsh' || exec.name === 'bash') && typeof args.command === 'string' ? args.command : undefined;
-      lifecycle.recordToolActivity(agent.id, { tool: exec.name, phase: 'start', ...(command ? { command } : {}) });
+      lifecycle.recordToolActivity(agent.id, { tool: exec.name, phase: 'start', callId: exec.callId, ...(command ? { command, background: args.run_in_background === true } : {}) });
     }
     // `multi_edit` también escribe: sin él, un archivo cambiado solo así no contaba como mutado.
     if (agent && MUTATING_TOOLS.includes(exec.name)) {

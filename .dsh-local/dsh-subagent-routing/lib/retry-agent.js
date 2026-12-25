@@ -40,8 +40,8 @@ export function latestSubagentFailure(session) {
   return error && typeof error === 'object' ? { code: error.code, message: error.message } : undefined;
 }
 
-// Tras reiniciar el host el resultado en memoria se pierde; el historial del hijo conserva su último
-// turn/end. Solo cuenta si ese ÚLTIMO fin de turno es un error, clasificado con la misma taxonomía.
+// Tras reiniciar el host solo queda el historial del hijo: cuenta únicamente si su ÚLTIMO turn/end es un
+// error, con la misma taxonomía.
 //
 // Inactividad (E07) tras reinicio. El vigía de lifecycle.js corta con `agent.cancel({ kind: 'parent' })`
 // (y luego `subagents.interrupt(..., { kind: 'user' })`). En 0.2.1 dsh-agent-loop escribe entonces
@@ -203,7 +203,7 @@ export async function readDurableSession(ctx, id) {
   let persistence;
   try { persistence = ctx.get?.('sessionPersistence'); } catch { persistence = undefined; }
   if (typeof persistence?.open !== 'function') {
-    try { persistence = ctx.root?.get?.('sessionPersistence'); } catch { persistence = undefined; }
+    try { persistence = ctx?.[Symbol.for('cordis.root')]?.get?.('sessionPersistence'); } catch { persistence = undefined; }
   }
   if (typeof persistence?.open !== 'function') return undefined;
   const handle = await persistence.open(id, 'read');

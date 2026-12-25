@@ -23,7 +23,9 @@ const delegationOutput = { schema: /** @type {const} */ ({ type: 'json' }), rend
  */
 export async function startDelegation(subagents, { provider, label, request, signal, delivery }) {
   if (typeof subagents?.startActivation === 'function') {
-    return subagents.startActivation({ provider, label, request, signal, delivery });
+    // 0.3.x: SubagentStartRequest trae parent/prompt/agentOptions/maxDepth en el propio spec.
+    const flatSpec = typeof subagents.resolveName === 'function' || typeof subagents.namesOf === 'function' || typeof subagents.rootOf === 'function';
+    return subagents.startActivation(flatSpec ? { provider, label, ...request, signal, delivery } : { provider, label, request, signal, delivery });
   }
   if (delivery === 'parent' && typeof subagents?.startContinuable === 'function') {
     return subagents.startContinuable({ provider, label, request, signal });
@@ -92,7 +94,8 @@ export async function authorizedDelegate(ctx, config, args, exec) {
     ...(config.toolFilter === undefined ? {} : { toolFilter: config.toolFilter }),
     ...(config.persona === undefined ? {} : { persona: config.persona }),
   };
-  if (args.run_in_background !== false && !provider.prepareContinuable) throw new Error('El proveedor de arranque no admite subagentes continuables. No se degrada a una ejecución sin continuación.');
+  const continuable = provider.continuable === true || typeof provider.prepareContinuable === 'function';
+  if (args.run_in_background !== false && !continuable) throw new Error('El proveedor de arranque no admite subagentes continuables. No se degrada a una ejecución sin continuación.');
   const run = await startDelegation(ctx.subagents, {
     provider: 'spawn', label: args.description, request, signal: exec.signal,
     delivery: args.run_in_background === false ? 'caller' : 'parent',
@@ -147,5 +150,5 @@ export function apply(ctx, config = {}) {
     output: delegationOutput, isConcurrencySafe: () => true,
     execute: (args, exec) => authorizedDelegate(ctx, config, args, exec),
   }));
-  ctx.systemPrompt.section({ name: 'subagent-routing', order: ctx.systemPrompt.getSectionOrder('TOOL_SUBAGENT'), text: 'Only human-selected exact provider/model routes may launch subagents. If a model name is ambiguous, call select_subagent_model and let the human pick the provider. Native pinned subagent_* tools use native product billing; API authorized_subagent uses its explicit API route and billing. Newly selected API routes must use authorized_subagent because built-in subagent/list_subagent_models capture an older per-session policy. Never enable a route yourself, silently downgrade a model version, or switch providers after quota/auth/model errors. Use continuable background delegation by default and carry no-commit/no-push and workspace constraints into the child task. An owned child cannot ask the human; report its unresolved choice to the parent. A child that launches its own subagent needs the human to approve it from the root chat; unanswered, it is denied and that child is not asked again, so give children tasks they can finish without delegating and say so in their prompt.' });
+  ctx.systemPrompt.section({ name: 'subagent-routing', order: ctx.systemPrompt.getSectionOrder('TOOL_SUBAGENT'), text: 'Only human-selected exact provider/model routes may launch subagents. If a model name is ambiguous, call select_subagent_model and let the human pick the provider. Native pinned subagent_* tools use native product billing; API authorized_subagent uses its explicit API route and billing. Newly selected API routes must use authorized_subagent because built-in subagent/list_subagent_models capture an older per-session policy. Never enable a route yourself, silently downgrade a model version, or switch providers after quota/auth/model errors. Use continuable background delegation by default and carry no-commit/no-push and workspace constraints into the child task. An owned child cannot ask the human; report its unresolved choice to the parent. A child that launches its own subagent needs the human to approve it from the root chat; unanswered, it is denied and that child is not asked again, so give children tasks they can finish without delegating and say so in their prompt. External ACP-agent tools (acp_devin, acp_kiro, acp_cline*, acp_opencode*) are enabled one by one in «Tus subagentes»; if one is denied, ask the person to enable it there instead of using another agent.' });
 }

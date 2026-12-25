@@ -103,7 +103,7 @@ export function classifySubagentError(input) {
   if (/inactivity|watchdog|sin salida durante|idle timeout/i.test(message) || code === 'INACTIVITY_TIMEOUT') {
     return { class: 'inactivity', message, retryable: true };
   }
-  if (/timed?\s*out|timeout|deadline exceeded|ETIMEDOUT/i.test(message) || code === 'TIMEOUT') {
+  if (/timed?\s*out|timeout|deadline exceeded|ETIMEDOUT|tiempo de espera agotado/i.test(message) || code === 'TIMEOUT') {
     return { class: 'timeout', message, retryable: true };
   }
   if (/cancelled|canceled|aborted|interrupted|killed/i.test(message) || code === 'CANCELLED' || code === 'ABORTED') {

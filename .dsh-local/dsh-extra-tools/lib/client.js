@@ -58,6 +58,34 @@ window.__ModuleLoader__.load({
     const GAPS_POLL_MS = 6000;
     const GAPS_GROUP_AFTER = 8;
 
+    // Mismo encadenado que la pestaña de trabajos, pero con intervalo fijo: una lectura por vez,
+    // sin latir oculto y sin solapar una pulsación con la lectura en vuelo.
+    function startGapsPolling(refresh, doc, schedule = setTimeout, cancel = clearTimeout) {
+      let timer, pending, wake = false, stopped = false;
+      const visible = () => doc?.visibilityState !== "hidden";
+      function kick(manual, replay = false) {
+        cancel(timer);
+        if (stopped || !visible()) return;
+        if (pending) {
+          if (manual === true) wake = true;
+          return pending;
+        }
+        const asManual = manual === true || replay;
+        pending = Promise.resolve().then(() => refresh(asManual)).then(() => {}, () => {})
+          .finally(() => {
+            pending = undefined;
+            if (stopped || !visible()) { wake = false; return; }
+            if (wake) { wake = false; return kick(false, true); }
+            timer = schedule(kick, GAPS_POLL_MS);
+          });
+        return pending;
+      }
+      const onVisible = () => { if (visible()) kick(true); else cancel(timer); };
+      doc?.addEventListener?.("visibilitychange", onVisible);
+      kick();
+      return { kick, stop() { stopped = true; cancel(timer); doc?.removeEventListener?.("visibilitychange", onVisible); } };
+    }
+
     const GAP_KIND_LABEL = {
       failure: "Fallo",
       denied: "Denegada",
@@ -84,7 +112,6 @@ window.__ModuleLoader__.load({
       if (minutes < 60) return minutes + " min";
       const hours = Math.floor(minutes / 60);
       const rest = minutes % 60;
-      // «2 h 0 min» sobraba: el resto se omite cuando es 0.
       return rest === 0 ? hours + " h" : hours + " h " + rest + " min";
     }
 
@@ -204,8 +231,8 @@ window.__ModuleLoader__.load({
 
     const CSS = [
       // `--cldesh-muted` es el gris secundario que llega a AA en los dos temas; el terciario del host no.
-      ".dsj-root{--dsj-accent:var(--cldesh-accent-solid,#B54F2F);--dsj-ring:var(--cldesh-focus,#B54F2F);--dsj-muted:var(--cldesh-muted,#66655F);--dsj-ok:#1A7F37;--dsj-err:#97352B;display:flex;flex-direction:column;flex:auto;min-height:0;min-width:0;width:100%;font-size:13px;color:var(--dsw-alias-label-primary,inherit)}",
-      "body[data-ds-dark-theme] .dsj-root{--dsj-accent:#D97757;--dsj-ring:var(--cldesh-focus,#D97757);--dsj-muted:var(--cldesh-muted,#BDB9AF);--dsj-err:#FF958A;--dsj-ok:#3FB950}",
+      ".dsj-root{--dsj-accent:var(--cldesh-accent-solid,#1F6B42);--dsj-ring:var(--cldesh-focus,#1F6B42);--dsj-muted:var(--cldesh-muted,#5F5F5B);--dsj-ok:#1A7F37;--dsj-err:#97352B;display:flex;flex-direction:column;flex:auto;min-height:0;min-width:0;width:100%;font-size:13px;color:var(--dsw-alias-label-primary,inherit)}",
+      "body[data-ds-dark-theme] .dsj-root{--dsj-accent:var(--cldesh-accent,#62BE8A);--dsj-ring:var(--cldesh-focus,#62BE8A);--dsj-muted:var(--cldesh-muted,#B0B0AB);--dsj-err:#FF958A;--dsj-ok:#3FB950}",
       ".dsj-head{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-bottom:.5px solid var(--dsw-alias-border-l4,rgba(128,128,128,.3))}",
       ".dsj-row{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}",
       ".dsj-title{flex:auto;min-width:0}",
@@ -241,13 +268,12 @@ window.__ModuleLoader__.load({
       ".dsj-confirm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;font-size:12px}",
       ".dsj-confirm>span{min-width:0;overflow-wrap:anywhere}",
       ".dsj-out{margin:0 8px 8px 24px;border:.5px solid var(--dsw-alias-border-l5,rgba(128,128,128,.2));border-radius:6px;overflow:hidden}",
-      ".dsj-out pre{margin:0;padding:8px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--dsw-alias-bg-secondary,rgba(128,128,128,.06))}",
+      ".dsj-out pre{margin:0;padding:8px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.06))}",
       ".dsj-out-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 8px;font-size:12px;color:var(--dsj-muted);border-top:.5px solid var(--dsw-alias-border-l5,rgba(128,128,128,.2))}",
-      // misma animación de marca que dsh-cldesh-ui: si cambia una, cambian todas
-      "@keyframes cldesh-ui-mark{0%{opacity:.55;transform:rotate(0) scale(.94)}50%{opacity:1;transform:rotate(180deg) scale(1)}100%{opacity:.55;transform:rotate(360deg) scale(.94)}}",
-      ".cldesh-ui-spinner{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1em;height:1em;font-size:var(--cldesh-spinner-size,13px);line-height:1;color:var(--cldesh-accent-text,#B54F2F);font-style:normal}",
-      ".cldesh-ui-spinner::before{content:\"✻\";display:block;line-height:1;transform-origin:50% 50%;animation:cldesh-ui-mark 2.4s linear infinite}",
-      "@media (prefers-reduced-motion:reduce){.cldesh-ui-spinner::before{animation:none;opacity:1;transform:none}}",
+      // La marca y su animación las publica dsh-cldesh-ui (lib/logo.js); sin él queda un punto.
+      ".cldesh-ui-spinner{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1em;height:1em;font-size:var(--cldesh-spinner-size,15px);line-height:1;color:var(--cldesh-accent-text,#1F6B42);font-style:normal}",
+      ".cldesh-ui-spinner::before{content:\"\";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards}",
+      "@media (prefers-reduced-motion:reduce){.cldesh-ui-spinner::before{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}",
       ".dsj-status{padding:6px 12px;margin:0;font-size:12px;color:var(--dsw-alias-label-secondary,inherit)}",
       // 12 px: la marca va en un renglón de 12 px (cabecera de la salida o botón «Deteniendo…»).
       ".dsj-loading .cldesh-ui-spinner,.dsj-btn .cldesh-ui-spinner{--cldesh-spinner-size:12px}",
@@ -268,20 +294,20 @@ window.__ModuleLoader__.load({
       ".dsg-check{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dsj-muted);cursor:pointer}",
       ".dsg-check input{accent-color:var(--dsj-accent);cursor:pointer}",
       ".dsg-check input:focus-visible{outline:2px solid var(--dsj-ring);outline-offset:2px}",
-      ".dsg-group h4{margin:0;padding:6px 12px 2px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary,inherit);display:flex;align-items:center;gap:6px}",
+      ".dsg-group h3{margin:0;padding:6px 12px 2px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary,inherit);display:flex;align-items:center;gap:6px}",
       ".dsg-group-count{font-weight:400;color:var(--dsj-muted)}",
       ".dsg-dot{width:8px;height:8px;flex:none;border-radius:50%;corner-shape:round;background:var(--dsj-muted)}",
       ".dsg-dot[data-severity=high]{background:var(--dsj-err)}.dsg-dot[data-severity=medium]{background:var(--cldesh-warn,#8A6100)}.dsg-dot[data-severity=low]{background:var(--dsj-ok)}",
       ".dsg-kind{display:inline-block;margin-right:6px;padding:0 5px;border-radius:4px;font-size:11px;color:var(--dsw-alias-label-secondary,inherit);background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.15))}",
-      ".dsg-detail{margin:0 8px 8px 24px;padding:8px;border:.5px solid var(--dsw-alias-border-l5,rgba(128,128,128,.2));border-radius:6px;font-size:12px;background:var(--dsw-alias-bg-secondary,rgba(128,128,128,.06))}",
+      ".dsg-detail{margin:0 8px 8px 24px;padding:8px;border:.5px solid var(--dsw-alias-border-l5,rgba(128,128,128,.2));border-radius:6px;font-size:12px;background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.06))}",
       ".dsg-detail p{margin:0 0 6px;white-space:pre-wrap;word-break:break-word}",
       ".dsg-detail p:last-child{margin-bottom:0}",
       ".dsg-detail-label{color:var(--dsj-muted)}",
       ".dsg-resolved{color:var(--dsj-ok);font-size:12px;white-space:nowrap}",
-      ".dsg-report{margin:0 12px 12px;padding:8px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;border:.5px solid var(--dsw-alias-border-l5,rgba(128,128,128,.2));border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--dsw-alias-bg-secondary,rgba(128,128,128,.06))}",
+      ".dsg-report{margin:0 12px 12px;padding:8px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;border:.5px solid var(--dsw-alias-border-l5,rgba(128,128,128,.2));border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.06))}",
       ".dsg-input:focus-visible,.dsg-select:focus-visible,.dsg-report:focus-visible{outline:2px solid var(--dsj-ring);outline-offset:1px}",
       "@media (pointer:coarse),(max-width:760px){.dsg-input,.dsg-select,.dsg-check{min-height:44px}.dsg-input,.dsg-select{padding:6px 8px}.dsg-select{max-width:100%;flex:1 1 130px}.dsg-detail{margin-left:8px}}",
-      "@media (pointer:coarse),(max-width:760px){.dsj-btn,.dsj-toggle{min-height:44px}.dsj-btn{padding:6px 12px}.dsj-out{margin-left:8px}}",
+      "@media (pointer:coarse),(max-width:760px){.dsj-btn,.dsj-toggle{min-height:44px;min-width:44px}.dsj-btn{padding:6px 12px}.dsj-out{margin-left:8px}}",
       "@media (max-width:520px){.dsj-item-head{flex-wrap:wrap;padding:4px 8px}.dsj-item-head .dsj-actions{padding-left:20px}}",
       ".dsj-out{transition:opacity 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1)}",
       ".dsj-out{@starting-style{opacity:0;transform:translateY(4px)}}",
@@ -331,7 +357,7 @@ window.__ModuleLoader__.load({
         }
       }, [asking]);
       const cancel = () => { restoreFocus.current = true; setAsking(false); };
-      if (busy) return h("button", { type: "button", className: "dsj-btn", disabled: true, "aria-busy": "true" }, h(Spinner), "Deteniendo…");
+      if (busy) return h("button", { type: "button", className: "dsj-btn", "aria-disabled": "true", "aria-busy": "true", onClick: (event) => event.preventDefault() }, h(Spinner), "Deteniendo…");
       if (!asking) return h("button", { type: "button", className: "dsj-btn", "data-danger": "", ref: triggerRef, onClick: () => setAsking(true) }, label);
       // Orden seguro: «Cancelar» primero y con foco inicial; la acción destructiva va
       // después y nunca recibe foco sola (un Enter distraído no detiene nada).
@@ -362,6 +388,12 @@ window.__ModuleLoader__.load({
         .filter((item) => item.name);
     }
 
+    /** Huella de una salida abierta: cambia cuando hay que releerla (bytes o revisión). */
+    function outputItemMark(kind, item) {
+      const revision = kind === "shell" ? item.outputRev : item.bytes;
+      return revision == null ? (item.live ? null : "done") : JSON.stringify([item.live, revision]);
+    }
+
     /**
      * Qué salidas abiertas releer. Un trabajo en curso con los mismos bytes no se vuelve a pedir.
      * Las shells con revisión se releen solo si cambia; en un servidor anterior se mantiene el sondeo.
@@ -373,8 +405,7 @@ window.__ModuleLoader__.load({
         if (!item) continue;
         const key = kind + ":" + item.id;
         if (!openKeys.has(key) || (!item.live && !marks.has(key))) continue;
-        const revision = kind === "shell" ? item.outputRev : item.bytes;
-        const mark = revision == null ? (item.live ? null : "done") : JSON.stringify([item.live, revision]);
+        const mark = outputItemMark(kind, item);
         next.set(key, mark);
         if (mark === null || marks.get(key) !== mark) reload.push(key);
       }
@@ -490,6 +521,8 @@ window.__ModuleLoader__.load({
         const loadOutputRef = React.useRef(null);
         const pollRef = React.useRef(null);
         const outputMarks = React.useRef(new Map());
+        const outputPending = React.useRef(new Map());
+        const outputQueued = React.useRef(new Set());
         // Cada montaje o reactivación del sondeo abre una generación: lo que responda una anterior (pestaña
         // oculta y vuelta, otro chat) se descarta, y al irse se aborta lo que quedó en vuelo.
         const generation = React.useRef(0);
@@ -500,12 +533,13 @@ window.__ModuleLoader__.load({
           outputMarks.current = plan.marks;
           if (loadOutputRef.current) for (const key of plan.reload) {
             const cut = key.indexOf(":");
-            loadOutputRef.current(key.slice(0, cut), key.slice(cut + 1));
+            loadOutputRef.current(key.slice(0, cut), key.slice(cut + 1), true);
           }
         };
 
         const call = React.useCallback((endpoint, payload) => {
-          const rpc = getRpc();
+          let rpc;
+          try { rpc = getRpc(); } catch { rpc = undefined; }
           if (typeof rpc !== "function") return Promise.reject(new Error("La conexión con CLDESH no está disponible."));
           return Promise.resolve().then(() => rpc(endpoint, { sessionId, ...payload }, abortRef.current ? abortRef.current.signal : undefined));
         }, [sessionId]);
@@ -517,6 +551,7 @@ window.__ModuleLoader__.load({
           // La generación se compara aparte de `alive`: al volver a la pestaña `alive` se rearma, y sin esto
           // una respuesta vieja pisaría la lectura nueva.
           const current = () => alive.current && token === generation.current;
+          const fail = (message) => setState((s) => (s.status === "error" && s.error === message ? s : { ...s, status: "error", error: message }));
           const openShells = [...openRef.current].filter(key => key.startsWith("shell:")).map(key => key.slice(6));
           return call("overview", { openShells })
             .finally(() => { if (current() && manual === true) setRefreshing(false); })
@@ -532,42 +567,78 @@ window.__ModuleLoader__.load({
                 refreshOpenOutputs(response.value);
                 return response.value;
               } else {
-                setState((s) => ({ ...s, status: "error", error: errorMessage(response, "No se pudieron leer las shells y los trabajos.") }));
+                fail(errorMessage(response, "No se pudieron leer las shells y los trabajos."));
               }
             }, (error) => {
-              if (current()) setState((s) => ({ ...s, status: "error", error: (error && error.message) || "No se pudieron leer las shells y los trabajos." }));
+              if (current()) fail((error && error.message) || "No se pudieron leer las shells y los trabajos.");
             });
         }, [call, sessionId]);
 
-        const loadOutput = React.useCallback((kind, id) => {
+        const loadOutput = React.useCallback((kind, id, replay) => {
           const key = kind + ":" + id;
           const token = generation.current;
           const current = () => alive.current && token === generation.current;
+          if (outputPending.current.get(key) === token) {
+            if (replay === true) outputQueued.current.add(key);
+            return;
+          }
+          outputPending.current.set(key, token);
+          const finish = () => {
+            if (outputPending.current.get(key) !== token) return false;
+            outputPending.current.delete(key);
+            if (!current()) { outputQueued.current.delete(key); return false; }
+            return { again: outputQueued.current.delete(key) };
+          };
           // Solo se marca «cargando» la primera vez; una relectura no toca el estado hasta tener respuesta,
           // y si la salida es la misma no lo toca en absoluto.
           setOutputs((seen) => (seen.get(key) && seen.get(key).value ? seen : new Map(seen).set(key, { status: "loading" })));
           return call("output", { kind, id }).then((response) => {
-            if (!current()) return;
+            const done = finish();
+            if (!done) return;
             const ok = response && response.ok === true;
             const signature = ok ? JSON.stringify(response.value) : "";
-            if (ok && outputSignatures.current.get(key) === signature) return;
+            const replayQueued = () => { if (done.again && current()) loadOutputRef.current(kind, id); };
+            if (ok && outputSignatures.current.get(key) === signature) { replayQueued(); return; }
             outputSignatures.current.set(key, signature);
             if (!ok) outputMarks.current.delete(key);
             const entry = ok
               ? { status: "ready", value: response.value }
               : { status: "error", error: errorMessage(response, "No se pudo leer la salida.") };
-            setOutputs((seen) => new Map(seen).set(key, entry));
+            setOutputs((seen) => {
+              const previous = seen.get(key);
+              if (!ok && previous && previous.status === "error" && previous.error === entry.error) return seen;
+              return new Map(seen).set(key, entry);
+            });
+            replayQueued();
           }, () => {
+            const done = finish();
+            if (!done) return;
             outputSignatures.current.delete(key);
             outputMarks.current.delete(key);
-            if (current()) setOutputs((seen) => new Map(seen).set(key, { status: "error", error: "No se pudo leer la salida." }));
+            setOutputs((seen) => {
+              const previous = seen.get(key);
+              if (previous && previous.status === "error" && previous.error === "No se pudo leer la salida.") return seen;
+              return new Map(seen).set(key, { status: "error", error: "No se pudo leer la salida." });
+            });
+            if (done.again) loadOutputRef.current(kind, id);
           });
         }, [call]);
         loadOutputRef.current = loadOutput;
+        const markAndLoadOutput = (kind, item, replay) => {
+          const key = kind + ":" + item.id;
+          const mark = outputItemMark(kind, item);
+          if (mark === null) outputMarks.current.delete(key);
+          else outputMarks.current.set(key, mark);
+          loadOutput(kind, item.id, replay);
+        };
 
         React.useEffect(() => {
           alive.current = true;
           generation.current += 1;
+          outputPending.current.clear();
+          outputQueued.current.clear();
+          outputMarks.current.clear();
+          setBusy((current) => (current.size ? new Set() : current));
           setRefreshing(false);
           // La lectura en vuelo se cancela al ocultar o desmontar: su respuesta ya no sirve.
           const controller = typeof AbortController === "function" ? new AbortController() : undefined;
@@ -595,8 +666,8 @@ window.__ModuleLoader__.load({
           return pollRef.current ? pollRef.current.kick(true) : refresh(true);
         };
 
-        const toggle = (kind, id) => {
-          const key = kind + ":" + id;
+        const toggle = (kind, item) => {
+          const key = kind + ":" + item.id;
           // La lectura de la salida va fuera del actualizador: React puede repetir un
           // actualizador (StrictMode) y cada repetición dispararía otro pedido al servidor.
           const opening = !open.has(key);
@@ -606,15 +677,16 @@ window.__ModuleLoader__.load({
             else next.add(key);
             return next;
           });
-          if (opening) loadOutput(kind, id);
-          pollRef.current?.kick(true);
+          if (opening) markAndLoadOutput(kind, item, true);
         };
 
         const stop = (kind, id) => {
           const key = kind + ":" + (id || "all");
+          const token = generation.current;
+          const current = () => alive.current && token === generation.current;
           setBusy((current) => new Set(current).add(key));
           call("stop", id ? { kind, id } : { kind }).then((response) => {
-            if (!alive.current) return;
+            if (!current()) return;
             if (response && response.ok === true) {
               const stopped = response.value && Number.isInteger(response.value.stopped) ? response.value.stopped : null;
               setNotice(kind === "shell"
@@ -626,8 +698,8 @@ window.__ModuleLoader__.load({
               setNotice(errorMessage(response, "No se pudo detener."));
             }
             wake();
-          }, () => { if (alive.current) setNotice("No se pudo detener."); })
-            .finally(() => { if (alive.current) setBusy((current) => { const next = new Set(current); next.delete(key); return next; }); });
+          }, () => { if (current()) setNotice("No se pudo detener."); })
+            .finally(() => { if (current()) setBusy((current) => { const next = new Set(current); next.delete(key); return next; }); });
         };
 
         const now = value && Number.isFinite(value.now) ? value.now : Date.now();
@@ -642,8 +714,8 @@ window.__ModuleLoader__.load({
           open: open.has(kind + ":" + item.id),
           entry: outputs.get(kind + ":" + item.id),
           busy: busy.has(kind + ":" + item.id),
-          onToggle: () => toggle(kind, item.id),
-          onReload: () => { loadOutput(kind, item.id); pollRef.current?.kick(true); },
+          onToggle: () => toggle(kind, item),
+          onReload: () => markAndLoadOutput(kind, item, true),
           onStop: () => stop(kind, item.id)
         }));
 
@@ -815,6 +887,17 @@ window.__ModuleLoader__.load({
     }
 
     function GapRow({ entry, now, open, busy, noteOpen, noteText, onToggle, onNoteOpen, onNoteText, onNoteCancel, onResolve, onCopy }) {
+      const resolveTriggerRef = React.useRef(null);
+      const restoreResolveFocus = React.useRef(false);
+      React.useEffect(() => {
+        if (!noteOpen && restoreResolveFocus.current) {
+          restoreResolveFocus.current = false;
+          if (resolveTriggerRef.current && typeof resolveTriggerRef.current.focus === "function") {
+            resolveTriggerRef.current.focus({ preventScroll: true });
+          }
+        }
+      }, [noteOpen]);
+      const cancelNote = () => { restoreResolveFocus.current = true; onNoteCancel(); };
       // El chat no se nombra con su id: el panel ya es del chat que lo abre.
       const sub = [gapKindLabel(entry.kind) + gapTimes(entry),
         gapAge(entry.lastAt || entry.at, now)].filter(Boolean).join(" · ");
@@ -844,13 +927,13 @@ window.__ModuleLoader__.load({
                 placeholder: "Nota (opcional): qué se arregló o por qué se cierra",
                 "aria-label": "Nota de la resolución",
                 onChange: (event) => onNoteText(event.currentTarget.value),
-                onKeyDown: (event) => { if (event.key === "Enter") { event.preventDefault(); onResolve(noteText || ""); } if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onNoteCancel(); } }
+                onKeyDown: (event) => { if (event.key === "Enter") { event.preventDefault(); onResolve(noteText || ""); } if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancelNote(); } }
               }),
               h("button", { type: "button", className: "dsj-btn", disabled: busy, "aria-busy": busy ? "true" : undefined, onClick: () => onResolve(noteText || "") }, busy ? h(Spinner) : null, "Guardar"),
-              h("button", { type: "button", className: "dsj-btn", disabled: busy, onClick: onNoteCancel }, "Cancelar"))
+              h("button", { type: "button", className: "dsj-btn", disabled: busy, onClick: cancelNote }, "Cancelar"))
             : h("div", { className: "dsj-actions" },
               entry.open
-                ? h("button", { type: "button", className: "dsj-btn", disabled: busy, "aria-busy": busy ? "true" : undefined, onClick: onNoteOpen }, busy ? h(Spinner) : null, "Marcar resuelta")
+                ? h("button", { type: "button", className: "dsj-btn", ref: resolveTriggerRef, disabled: busy, "aria-busy": busy ? "true" : undefined, onClick: onNoteOpen }, busy ? h(Spinner) : null, "Marcar resuelta")
                 : h("span", { className: "dsg-resolved" }, "Resuelta"),
               h("button", { type: "button", className: "dsj-btn", onClick: onCopy }, "Copiar informe"))) : null);
     }
@@ -878,11 +961,15 @@ window.__ModuleLoader__.load({
         const alive = React.useRef(true);
         const lastKey = React.useRef("");
         const refreshId = React.useRef(0);
+        const pollRef = React.useRef(null);
+        const abortRef = React.useRef(null);
+        const generation = React.useRef(0);
 
         const call = React.useCallback((endpoint, payload) => {
-          const rpc = getRpc();
+          let rpc;
+          try { rpc = getRpc(); } catch { rpc = undefined; }
           if (typeof rpc !== "function") return Promise.reject(new Error("La conexión con CLDESH no está disponible."));
-          return Promise.resolve().then(() => rpc(endpoint, payload || {}));
+          return Promise.resolve().then(() => rpc(endpoint, payload || {}, abortRef.current ? abortRef.current.signal : undefined));
         }, []);
 
         const refresh = React.useCallback((manualFlag) => {
@@ -893,7 +980,7 @@ window.__ModuleLoader__.load({
           const fail = (error) => {
             if (!current()) return;
             lastKey.current = "";
-            setState((state) => ({ ...state, status: "error", error }));
+            setState((state) => (state.status === "error" && state.error === error ? state : { ...state, status: "error", error }));
           };
           return call("list").then((listed) => {
             if (!current()) return;
@@ -911,20 +998,39 @@ window.__ModuleLoader__.load({
 
         React.useEffect(() => {
           alive.current = true;
-          if (!visible) return () => { alive.current = false; };
-          refresh();
-          const timer = setInterval(() => {
-            if (typeof document === "undefined" || document.visibilityState !== "hidden") refresh();
-          }, GAPS_POLL_MS);
-          const hasDoc = typeof document !== "undefined" && typeof document.addEventListener === "function";
-          const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
-          if (hasDoc) document.addEventListener("visibilitychange", onVisible);
-          return () => {
+          refreshId.current += 1;
+          generation.current += 1;
+          setRefreshing(false);
+          setBusy((current) => (current.size ? new Set() : current));
+          setReportBusy(false);
+          if (!visible) {
+            return () => {
+              alive.current = false;
+              generation.current += 1;
+            };
+          }
+          const controller = typeof AbortController === "function" ? new AbortController() : undefined;
+          abortRef.current = controller;
+          const leave = () => {
             alive.current = false;
-            clearInterval(timer);
-            if (hasDoc) document.removeEventListener("visibilitychange", onVisible);
+            generation.current += 1;
+            if (controller) controller.abort();
+            if (abortRef.current === controller) abortRef.current = null;
+          };
+          const poll = startGapsPolling(refresh, typeof document === "undefined" ? undefined : document);
+          pollRef.current = poll;
+          return () => {
+            leave();
+            poll.stop();
+            pollRef.current = null;
           };
         }, [refresh, visible]);
+
+        const refreshNow = (manualFlag) => {
+          if (pollRef.current) return pollRef.current.kick(manualFlag === true);
+          if (!visible) return Promise.resolve();
+          return refresh(manualFlag);
+        };
 
         const setFilter = (patch) => setFilters((current) => ({ ...current, ...patch }));
 
@@ -935,40 +1041,46 @@ window.__ModuleLoader__.load({
         });
 
         const markResolved = (id, note) => {
+          const token = generation.current;
+          const current = () => alive.current && token === generation.current;
           setBusy((current) => new Set(current).add(id));
           call("resolve", { id, note }).then((response) => {
-            if (!alive.current) return;
+            if (!current()) return;
             if (response && response.ok === true) {
               setNotice("Carencia resuelta.");
               setNotes((current) => { const next = new Map(current); next.delete(id); return next; });
             } else {
               setNotice(errorMessage(response, "No se pudo marcar como resuelta."));
             }
-            refresh();
-          }, () => { if (alive.current) setNotice("No se pudo marcar como resuelta."); })
-            .finally(() => { if (alive.current) setBusy((current) => { const next = new Set(current); next.delete(id); return next; }); });
+            refreshNow(true);
+          }, () => { if (current()) setNotice("No se pudo marcar como resuelta."); })
+            .finally(() => { if (current()) setBusy((current) => { const next = new Set(current); next.delete(id); return next; }); });
         };
 
         const copyBigReport = () => {
           if (reportBusy) return;
+          const token = generation.current;
+          const current = () => alive.current && token === generation.current;
           setReportBusy(true);
           call("report", {}).then((response) => {
-            if (!alive.current) return;
+            if (!current()) return;
             if (!response || response.ok !== true) { setNotice(errorMessage(response, "No se pudo armar el informe.")); return; }
             const markdown = response.value.markdown || "";
             return copyText(markdown).then((done) => {
-              if (!alive.current) return;
+              if (!current()) return;
               setManual(done ? "" : markdown);
               setNotice(done ? "Informe copiado: pégalo en el pedido de mejora." : "Este navegador no dejó copiar: el informe quedó abajo para copiarlo a mano.");
             });
-          }, () => { if (alive.current) setNotice("No se pudo armar el informe."); })
-            .finally(() => { if (alive.current) setReportBusy(false); });
+          }, () => { if (current()) setNotice("No se pudo armar el informe."); })
+            .finally(() => { if (current()) setReportBusy(false); });
         };
 
         const copyEntry = (entry) => {
           const markdown = gapMarkdown(entry);
+          const token = generation.current;
+          const current = () => alive.current && token === generation.current;
           copyText(markdown).then((done) => {
-            if (!alive.current) return;
+            if (!current()) return;
             setManual(done ? "" : markdown);
             setNotice(done ? "Carencia copiada." : "Este navegador no dejó copiar: el texto quedó abajo para copiarlo a mano.");
           });
@@ -1001,14 +1113,14 @@ window.__ModuleLoader__.load({
         if (state.status === "loading") content = h("p", { className: "dsj-note dsj-loading", role: "status" }, h(Spinner), "Leyendo carencias…");
         else if (state.status === "error" && !totals) content = h("div", null,
           h("p", { className: "dsj-error", role: "alert" }, state.error),
-          h("p", { className: "dsj-note" }, h("button", { type: "button", className: "dsj-btn", onClick: () => { refresh(true); } }, "Reintentar")));
+          h("p", { className: "dsj-note" }, h("button", { type: "button", className: "dsj-btn", onClick: () => { refreshNow(true); } }, "Reintentar")));
         else if (entries.length === 0) content = h("p", { className: "dsj-note" }, "Todavía no hay carencias registradas. Aparecen solas cuando una herramienta falla o pide un permiso, y cuando el agente avisa de que una herramienta no le alcanzó.");
         else if (shown.length === 0) content = h("div", { className: "dsj-note", role: "status", style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 } },
           h("span", null, "Ninguna carencia coincide con el filtro. Cambia la búsqueda o incluye las resueltas."),
           h("button", { type: "button", className: "dsj-btn", onClick: () => setFilters({ query: "", tool: "", kind: "", onlyOpen: false }) }, "Limpiar filtros"));
         else if (shown.length > GAPS_GROUP_AFTER) {
           content = groupGaps(shown).map((group) => h("section", { key: group.tool || "sin-herramienta", className: "dsg-group", "aria-label": group.tool || "Sin herramienta" },
-            h("h4", null, group.tool || "Sin herramienta",
+            h("h3", null, group.tool || "Sin herramienta",
               h("span", { className: "dsg-group-count" }, group.entries.length + (group.entries.length === 1 ? " carencia" : " carencias") + (group.lastAt ? " · " + gapAge(group.lastAt, now) : ""))),
             rows(group.entries)));
         } else content = rows(shown);
@@ -1017,7 +1129,7 @@ window.__ModuleLoader__.load({
           h("div", { className: "dsj-head" },
             h("div", { className: "dsj-row" },
               h("span", { className: "dsj-meta dsj-title" }, totals ? gapTotalsLine(totals) + gapsPageNote(state.shown, state.totalEntries) : "Carencias de herramientas"),
-              h("button", { type: "button", className: "dsj-btn", disabled: refreshing, "aria-busy": refreshing ? "true" : undefined, onClick: () => { refresh(true); } }, refreshing ? h(Spinner) : null, "Actualizar")),
+              h("button", { type: "button", className: "dsj-btn", disabled: refreshing, "aria-busy": refreshing ? "true" : undefined, onClick: () => { refreshNow(true); } }, refreshing ? h(Spinner) : null, "Actualizar")),
             h("div", { className: "dsj-row" },
               h("span", { className: "dsj-meta" }, totals ? gapSeverityLine(totals) : ""),
               h("span", { style: { flex: "auto" } }),
@@ -1061,16 +1173,20 @@ window.__ModuleLoader__.load({
         try { return typeof ctx.get === "function" ? ctx.get(name) : ctx[name]; } catch { return undefined; }
       };
       const getRpc = () => {
-        const connection = getService("connection");
-        const rpc = connection && connection.rpc;
-        if (!rpc || typeof rpc.call !== "function") return undefined;
-        return (endpoint, payload, signal) => rpc.call("/api", ROUTE_PREFIX + endpoint, payload === undefined ? {} : payload, signal);
+        try {
+          const connection = getService("connection");
+          const rpc = connection && connection.rpc;
+          if (!rpc || typeof rpc.call !== "function") return undefined;
+          return (endpoint, payload, signal) => rpc.call("/api", ROUTE_PREFIX + endpoint, payload === undefined ? {} : payload, signal);
+        } catch { return undefined; }
       };
       const getGapsRpc = () => {
-        const connection = getService("connection");
-        const rpc = connection && connection.rpc;
-        if (!rpc || typeof rpc.call !== "function") return undefined;
-        return (endpoint, payload, signal) => rpc.call("/api", GAPS_ROUTE_PREFIX + endpoint, payload === undefined ? {} : payload, signal);
+        try {
+          const connection = getService("connection");
+          const rpc = connection && connection.rpc;
+          if (!rpc || typeof rpc.call !== "function") return undefined;
+          return (endpoint, payload, signal) => rpc.call("/api", GAPS_ROUTE_PREFIX + endpoint, payload === undefined ? {} : payload, signal);
+        } catch { return undefined; }
       };
       ctx.effect(injectStyle, PKG + ": styles");
       ctx.effect(() => ctx.sidebarRightTabs.register({
@@ -1079,6 +1195,7 @@ window.__ModuleLoader__.load({
         priority: "extension",
         title: () => "Shells y trabajos",
         guide: [{
+          id: "jobs",
           order: 42,
           title: () => "Shells y trabajos",
           description: () => "Las shells del agente y sus trabajos en segundo plano: estado, salida y detener.",
@@ -1094,6 +1211,7 @@ window.__ModuleLoader__.load({
         priority: "extension",
         title: () => GAPS_TITLE,
         guide: [{
+          id: "gaps",
           order: 44,
           title: () => GAPS_TITLE,
           description: () => "Lo que los agentes registraron: herramientas que fallaron, denegaron o faltaron, con informe para pedir mejoras.",
@@ -1107,7 +1225,7 @@ window.__ModuleLoader__.load({
 
     exports.apply = apply;
     exports.inject = inject;
-    exports.__test = { startJobsPolling, ansiSegments, overviewSignature, hasLive, followsEnd, outputReloadPlan, formatAge, formatBytes, spillNames, OutputView, ItemRow, StopButton, shellState, jobDetail, jobTiming, tone, countLabel, errorMessage, makeBody, CSS, constants: { PKG, KIND, TAB_ID, ROUTE_PREFIX, POLL_MS }, GapRow, makeGapsBody, GapsTitle, GapIcon, matchesGapFilters, groupGaps, gapMarkdown, gapTotalsLine, gapSeverityLine, gapKindLabel, gapAge, gapWhen, gapsViewKey, copyText, constantsGaps: { GAPS_KIND, GAPS_TAB_ID, GAPS_ROUTE_PREFIX, GAPS_POLL_MS, GAPS_GROUP_AFTER } };
+    exports.__test = { startJobsPolling, startGapsPolling, ansiSegments, overviewSignature, hasLive, followsEnd, outputItemMark, outputReloadPlan, formatAge, formatBytes, spillNames, OutputView, ItemRow, StopButton, shellState, jobDetail, jobTiming, tone, countLabel, errorMessage, makeBody, CSS, constants: { PKG, KIND, TAB_ID, ROUTE_PREFIX, POLL_MS }, GapRow, makeGapsBody, GapsTitle, GapIcon, matchesGapFilters, groupGaps, gapMarkdown, gapTotalsLine, gapSeverityLine, gapKindLabel, gapAge, gapWhen, gapsViewKey, copyText, constantsGaps: { GAPS_KIND, GAPS_TAB_ID, GAPS_ROUTE_PREFIX, GAPS_POLL_MS, GAPS_GROUP_AFTER } };
     return module.exports;
   }
 });

@@ -161,7 +161,7 @@ try {
   ctx = await boot('ramas-preview', configPath, [{ insert: entries }], async (root) => {
     root.provide('profileContext', {
       name: 'ramas-preview', dir: profileDir, patchPath: patchCopy, installAnchor: anchor,
-      startedBundles: profile.layers.map((layer) => layer.packageName), cwd: previewHome, home: previewHome, overlays: [], telemetryDisabledEnv: '1',
+      startedBundles: profile.layers.map((layer) => layer.packageName), cwd: previewHome, home: previewHome, overlays: [], overlayPaths: [], telemetryDisabledEnv: '1',
     });
     provideCmdline(root, { args: ['--port', String(port), '--no-open'], exit: (code) => { process.exitCode = code; } });
   }, pathToFileURL(join(profileDir, 'package.json')).href);
@@ -199,7 +199,12 @@ try {
   if (launcherIndex >= 0) {
     const launcherPort = Number(process.argv[launcherIndex + 1]);
     const connection = ctx.get?.('connection');
-    const target = connection?.authenticatedUrl?.(`http://127.0.0.1:${port}/`);
+    let target = connection?.authenticatedUrl?.(`http://127.0.0.1:${port}/`);
+    if (!target) {
+      const entries = [];
+      ctx.emit?.(ctx.get?.('webServer'), 'webserver/entry-url', `http://127.0.0.1:${port}`, entries);
+      target = (entries.find((e) => e?.open && e?.url) ?? entries.find((e) => e?.url))?.url;
+    }
     if (Number.isInteger(launcherPort) && target) {
       const { createServer } = await import('node:http');
       const launcher = createServer((request, response) => {

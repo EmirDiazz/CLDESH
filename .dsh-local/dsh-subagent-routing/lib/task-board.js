@@ -1,3 +1,5 @@
+import { rootOf } from './delete-route.js';
+
 // Tablero de tareas con dependencias que comparten el padre y sus subagentes (`task_board`).
 
 /**
@@ -219,8 +221,7 @@ const storesByDeployment = new WeakMap();
  * @param {any} ctx
  */
 export function taskBoardFor(ctx) {
-  let root;
-  try { root = ctx?.root; } catch { root = undefined; }
+  const root = rootOf(ctx);
   if (!root || (typeof root !== 'object' && typeof root !== 'function')) return createTaskBoardStore();
   let store = storesByDeployment.get(root);
   if (!store) {

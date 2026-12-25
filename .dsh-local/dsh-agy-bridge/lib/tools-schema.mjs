@@ -3,6 +3,7 @@
 import { GOAL_ACTIONS, GOAL_MAX_ROUNDS, GOAL_OBJECTIVE_MAX } from './goal-control.mjs';
 import { CODEX_ACCOUNT_ACTIONS } from './codex-accounts.mjs';
 import { MAX_CONTEXT_HEALTH_TIMEOUT_MS } from './context-health.mjs';
+import { DEFAULT_COMMAND_TIMEOUT_S, MAX_COMMAND_TIMEOUT_S } from './slash-commands.mjs';
 import { HANDOFF_SECTION_MAX, MAX_HANDOFF_CHARS, MAX_HANDOFF_ENTRY_CHARS } from './context.mjs';
 
 export const DEFAULT_TIMEOUT_S = 600;
@@ -28,7 +29,7 @@ export const TOOLS = [
   { name: 'dsh_delivery_status', description: 'Consulta qué avisos se entregaron y cuáles confirmó recibir un agente concreto. consumer_id debe ser el mismo que usó al leer. Los contadores no prueban que haya contestado ni resuelto las preguntas.', inputSchema: { type: 'object', properties: { consumer_id: { type: 'string', minLength: 1, maxLength: 256 }, cwd: cwdProp }, additionalProperties: false } },
   { name: 'dsh_watcher_status', description: 'Comprueba en modo lectura si el vigía independiente del proyecto sigue vivo y registrando avisos aunque el agente externo se desconecte. El vigía registra; este estado no confirma que TU agente haya recibido o contestado los avisos.', inputSchema: { type: 'object', properties: { cwd: cwdProp }, additionalProperties: false } },
   { name: 'dsh_respond', description: 'Responde el formulario ORIGINAL, sin crear otro chat. Usa session_id y event_id de dsh_notifications. value es {answers:[{id,selected:[etiquetas],custom?}]} o allowed-once/rejected para un permiso. Solo responde decisiones dentro de tu autorización; las personales se consultan a la persona. submitted no prueba quién ganó una carrera con la interfaz.', inputSchema: { type: 'object', properties: { session_id: { type: 'string' }, event_id: { type: 'string' }, value: { anyOf: [{ type: 'object' }, { type: 'string', enum: ['allowed-once', 'rejected'] }] }, cwd: cwdProp }, required: ['session_id', 'event_id', 'value'], additionalProperties: false } },
-  { name: 'dsh_session_send', description: 'Envía un mensaje o corrección a la MISMA sesión existente. queue espera al cierre del turno; steer solicita inyectarlo durante el turno y no garantiza detener una acción ya iniciada. Para formularios usa dsh_respond; para detener usa dsh_cancel.', inputSchema: { type: 'object', properties: { session_id: { type: 'string' }, message: { type: 'string' }, mode: { type: 'string', enum: ['queue', 'steer'] }, request_id: { type: 'string', description: 'Id opcional que se conserva literalmente.' }, consumer_id: { type: 'string', minLength: 1, maxLength: 256 }, agent_client: { type: 'string', maxLength: 80 }, agent_app: { type: 'string', maxLength: 80 }, agent_name: { type: 'string', maxLength: 80 }, agent_provider: { type: 'string', maxLength: 80 }, agent_model: { type: 'string', maxLength: 120 } }, required: ['session_id', 'message'], additionalProperties: false } },
+  { name: 'dsh_session_send', description: 'Envía un mensaje o corrección a la MISMA sesión existente. queue espera al cierre del turno; steer solicita inyectarlo durante el turno y no garantiza detener una acción ya iniciada. Si el mensaje empieza con «/comando» se ejecuta como en el chat (igual que dsh_command); para enviarlo como texto, escribe algo antes de la barra. Para formularios usa dsh_respond; para detener usa dsh_cancel.', inputSchema: { type: 'object', properties: { session_id: { type: 'string' }, message: { type: 'string' }, mode: { type: 'string', enum: ['queue', 'steer'] }, request_id: { type: 'string', description: 'Id opcional que se conserva literalmente.' }, consumer_id: { type: 'string', minLength: 1, maxLength: 256 }, agent_client: { type: 'string', maxLength: 80 }, agent_app: { type: 'string', maxLength: 80 }, agent_name: { type: 'string', maxLength: 80 }, agent_provider: { type: 'string', maxLength: 80 }, agent_model: { type: 'string', maxLength: 120 } }, required: ['session_id', 'message'], additionalProperties: false } },
   { name: 'dsh_cancel', description: 'Solicita cancelar el turno de la sesión y comprueba si DSH confirmó la detención. No deshace acciones ya ejecutadas ni garantiza parar procesos externos.', inputSchema: { type: 'object', properties: { session_id: { type: 'string' } }, required: ['session_id'], additionalProperties: false } },
   { name: 'dsh_model', description: 'Consulta el catálogo, selecciona y verifica un modelo exacto antes de delegar, o revisa el modelo REAL registrado en la sesión y sus hijos. catalog no necesita nada más; select necesita session_id, model y reasoning_effort (provider opcional); inspect necesita session_id. No hace fallback ni trata auto como modelo comprobado.', inputSchema: { type: 'object', properties: { session_id: { type: 'string' }, action: { type: 'string', enum: ['catalog', 'select', 'inspect'] }, provider: { type: 'string' }, model: { type: 'string' }, reasoning_effort: { type: 'string' } }, required: ['action'], additionalProperties: false } },
   {
@@ -128,7 +129,7 @@ export const TOOLS = [
   },
   {
     name: 'dsh_goal',
-    description: 'Maneja el /goal de una sesión de DSH: con un objetivo, el agente de esa sesión sigue trabajando en rondas hasta marcarlo cumplido. status lo muestra sin tocar nada; set lo crea o reemplaza el objetivo actual sin borrar el historial; pause, resume, rounds (límite de rondas) y complete (marcarlo cumplido a mano). Mandar «/goal …» con dsh_session_send o dsh_delegate NO crea un objetivo: llega como texto. Fija objetivos solo dentro de tu autorización. DSH lo registra como comando de la persona.',
+    description: 'Maneja el /goal de una sesión de DSH: con un objetivo, el agente de esa sesión sigue trabajando en rondas hasta marcarlo cumplido. status lo muestra sin tocar nada; set lo crea o reemplaza el objetivo actual sin borrar el historial; pause, resume, rounds (límite de rondas) y complete (marcarlo cumplido a mano). Fija objetivos solo dentro de tu autorización. DSH lo registra como comando de la persona.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -138,6 +139,30 @@ export const TOOLS = [
         rounds: { type: 'integer', minimum: 1, maximum: GOAL_MAX_ROUNDS, description: 'Solo con rounds: límite total de rondas.' },
       },
       required: ['session_id', 'action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'dsh_commands',
+    description: 'Lista los comandos «/» que acepta un chat raíz de DSH, con sus argumentos, y sus skills. Marca los que necesitan autorización de la persona y los que solo existen en la interfaz. No ejecuta nada.',
+    inputSchema: {
+      type: 'object',
+      properties: { session_id: { type: 'string', minLength: 1, description: 'Chat raíz; sin él, el fijado para el proyecto.' } },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'dsh_command',
+    description: 'Ejecuta un comando «/» en un chat raíz de DSH como si se escribiera en el chat (/compact, /goal, /loop, /review, /status, /diff…) y devuelve su resultado. Una skill se envía como mensaje y devuelve requestId. status running o needs_attention: el comando sigue en curso; repite la misma llamada para recibir su resultado, no se ejecuta dos veces. DSH lo registra como comando de la persona.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        command: { type: 'string', minLength: 1, maxLength: 100_000, description: 'La línea completa, por ejemplo «/goal pause» o «/review src/».' },
+        session_id: { type: 'string', minLength: 1, description: 'Chat raíz; sin él, el fijado para el proyecto.' },
+        person_authorized: { type: 'boolean', description: 'true solo si la persona pidió o autorizó expresamente ESTE comando. Lo exigen los que amplían permisos, revierten archivos, archivan, reinician o envían datos fuera.' },
+        timeout_seconds: { type: 'integer', minimum: 1, maximum: MAX_COMMAND_TIMEOUT_S, description: `Espera máxima de esta llamada (por defecto ${DEFAULT_COMMAND_TIMEOUT_S}).` },
+      },
+      required: ['command'],
       additionalProperties: false,
     },
   },

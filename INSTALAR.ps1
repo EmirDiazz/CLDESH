@@ -1,10 +1,9 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Instala el perfil multiagente de CLDESH con su motor 0.2.x, paquetes locales, iconos, motores Office y Cline CLI.
+  Instala el perfil multiagente de CLDESH con su motor 0.3.x, paquetes locales, iconos, motores Office y Cline CLI.
 .DESCRIPTION
-  En un clon de GitHub instala en el sitio (package.json junto a este script, sin copiarse);
-  desde el ZIP copia la carpeta `web` a %USERPROFILE%\.dsh\profiles\web (respaldando el perfil anterior si existía),
+  Copia la carpeta `web` a %USERPROFILE%\.dsh\profiles\web (respaldando el perfil anterior si existía),
   ajusta las rutas del usuario, instala el host DSH y los paquetes locales DENTRO del perfil con pnpm
   (pnpm-lock.yaml, nodeLinker: hoisted; no usa ni cambia un DSH global), descarga e instala los motores
   Office (WordCraft, GridCraft, DeckCraft) y Cline CLI verificados por SHA-256, crea los accesos directos
@@ -105,22 +104,19 @@ function Buscar-CldeshSobreWeb {
     Where-Object { $_.CommandLine -and $_.CommandLine -match '--profile(?:\s+|=)["'']?web["'']?(?=\s|$)' }
 }
 
-# Modo en-sitio: clon de GitHub (el perfil ya es esta carpeta). Modo ZIP: carpeta `web` hermana.
-$enSitio = Test-Path (Join-Path $PSScriptRoot 'package.json')
-if ($enSitio) {
-  $origen = $PSScriptRoot
-} else {
-  $origen = Join-Path $PSScriptRoot 'web'
-  if (-not (Test-Path (Join-Path $origen 'package.json'))) {
-    Fallo "No se encontró ni un clon del repo junto a INSTALAR.ps1 (package.json en esta carpeta) ni la carpeta 'web' del ZIP. Clona el repo en %USERPROFILE%\.dsh\profiles\web o descomprime el ZIP completo antes de ejecutar."
-  }
+$origen = Join-Path $PSScriptRoot 'web'
+if (-not (Test-Path (Join-Path $origen 'package.json'))) {
+  Fallo "No se encontró la carpeta 'web' junto a INSTALAR.ps1. Descomprime el ZIP completo antes de ejecutar."
 }
 
 Paso 1 'Verificando Node.js, pnpm y Python...'
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
-if (-not $nodeCmd) { Fallo 'Node.js no está instalado. Instala Node.js 22 o superior desde https://nodejs.org y vuelve a ejecutar.' }
-$nodeVer = (& node -p "process.versions.node.split('.')[0]") 2>$null
-if ([int]$nodeVer -lt 22) { Fallo "Se requiere Node.js 22 o superior (encontrado: $(& node -v))." }
+if (-not $nodeCmd) { Fallo 'Node.js no está instalado. Instala Node.js 24 LTS (24.22.3 o posterior) desde https://nodejs.org y vuelve a ejecutar.' }
+. (Join-Path $origen 'scripts\launcher-node.ps1')
+$nodeVer = & node -p "process.versions.node"
+if ($LASTEXITCODE -ne 0 -or $nodeVer -notmatch '^\d+\.\d+\.\d+$' -or !(Test-DshNodeVersion $nodeVer)) {
+  Fallo "Se requiere Node.js 24 desde 24.22.3 o Node.js 26.13.1 en adelante (encontrado $nodeVer)."
+}
 Ok "Node $(& node -v)"
 
 if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
@@ -145,34 +141,19 @@ if (-not (Test-Path -LiteralPath $lockFile)) {
   Fallo "Falta $lockFile. Descomprime de nuevo el ZIP completo."
 }
 $lockTexto = [System.IO.File]::ReadAllText($lockFile)
-$hostLock = [regex]::Match($lockTexto, '(?m)^\s+''?@deepseek-ai/dsh''?:\s*\r?\n\s+specifier:\s*''?[^''\s]+''?\s*\r?\n\s+version:\s*''?(0\.2\.[0-9A-Za-z.-]+)')
+$hostLock = [regex]::Match($lockTexto, '(?m)^\s+''?@deepseek-ai/dsh''?:\s*\r?\n\s+specifier:\s*''?[^''\s]+''?\s*\r?\n\s+version:\s*''?(0\.3\.[0-9A-Za-z.-]+)')
 if (-not $hostLock.Success) {
-  Fallo 'El pnpm-lock.yaml del paquete no fija @deepseek-ai/dsh 0.2.x. Este paquete no es el de CLDESH 0.2: vuelve a descargarlo.'
+  Fallo 'El pnpm-lock.yaml del paquete no fija @deepseek-ai/dsh 0.3.x. Este paquete no es el de CLDESH 0.3: vuelve a descargarlo.'
 }
 Ok "pnpm-lock.yaml fija @deepseek-ai/dsh $($hostLock.Groups[1].Value); se instalará dentro del perfil en el paso 5"
 
-if ($enSitio) { Paso 3 'Instalando en el sitio (clon de GitHub)...' } else { Paso 3 'Copiando el perfil a %USERPROFILE%\.dsh\profiles\web...' }
+Paso 3 'Copiando el perfil a %USERPROFILE%\.dsh\profiles\web...'
 $dshHome     = Join-Path $env:USERPROFILE '.dsh'
 $profilesDir = Join-Path $dshHome 'profiles'
 $destino     = Join-Path $profilesDir 'web'
-if ($enSitio) { $destino = $origen }
-$perfilNombre = Split-Path -Leaf $destino
-if ($enSitio -and $perfilNombre -ne 'web') { Aviso "Esta carpeta se llama '$perfilNombre': NO soportado. Las rutas saneadas del perfil y varios scripts esperan el perfil 'web': mueve el clon a %USERPROFILE%\.dsh\profiles\web y vuelve a ejecutar. El Paso 8 validará con --profile $perfilNombre, pero el arranque normal puede fallar fuera de 'web'." }
 New-Item -ItemType Directory -Force -Path $profilesDir | Out-Null
 
-if ($enSitio) {
-  try {
-    $abiertosEnSitio = @(Buscar-CldeshSobreWeb)
-    if ($abiertosEnSitio.Count -gt 0) {
-      $pids = ($abiertosEnSitio | ForEach-Object { $_.ProcessId }) -join ', '
-      Fallo "CLDESH está abierto con el perfil 'web' (proceso node con PID $pids). Ciérralo y vuelve a ejecutar INSTALAR.ps1. No se escribió ni se instaló nada."
-    }
-  } catch {
-    Aviso "No se pudo comprobar si CLDESH está abierto ($($_.Exception.Message)). Si lo está, ciérralo antes de seguir."
-  }
-}
-
-if (-not $enSitio -and (Test-Path $destino)) {
+if (Test-Path $destino) {
   $abiertos = $null
   try {
     $abiertos = @(Buscar-CldeshSobreWeb)
@@ -189,37 +170,33 @@ if (-not $enSitio -and (Test-Path $destino)) {
   Move-Item -LiteralPath $destino -Destination $backup
 }
 
-if ($enSitio) {
-  Ok "Perfil en su sitio: $destino (sin copia)"
-} else {
-  Copy-Item -LiteralPath $origen -Destination $destino -Recurse -Force
-  Ok "Copiado en $destino"
-}
+Copy-Item -LiteralPath $origen -Destination $destino -Recurse -Force
+Ok "Copiado en $destino"
 
 Paso 4 'Ajustando rutas del perfil para este usuario...'
 $homeWin           = $env:USERPROFILE.TrimEnd('\', '/')
 $homeFwd           = $homeWin -replace '\\', '/'
-$homeBackslashJson = $homeWin -replace '\\', '\\\\'
+$homeBackslashJson = $homeWin -replace '\\', '\\'
 $pythonYaml        = $pythonPath -replace "'", "''"
+$nodeYaml          = $nodeCmd.Source -replace "'", "''"
 
 $extensionesTexto = @('.yml', '.yaml', '.json', '.md', '.mjs', '.js', '.cjs', '.ps1', '.txt', '.patch', '.gitignore', '.py', '.html', '.css', '.svg', '.jsonc', '.toml')
-# En modo en-sitio este propio script y los documentos de la raíz mencionan los placeholders:
-# no se reescriben a sí mismos. Tampoco se tocan `.git`, `node_modules/` ni `patches/`
-# (reescribir un `.patch` rompería el hash SHA-256 que pnpm verifica contra el lockfile).
-$archivosTexto = Get-ChildItem -LiteralPath $destino -Recurse -File -Force | Where-Object { ($_.Extension -in $extensionesTexto -or $_.Name -eq '.gitignore') -and $_.Extension -ne '.patch' -and $_.FullName -notlike "$destino\.git\*" -and $_.FullName -notlike "$destino\node_modules\*" -and $_.FullName -notlike "$destino\patches\*" -and -not ($_.DirectoryName -eq $destino -and $_.Name -in @('INSTALAR.ps1', 'README.md', 'LEEME.txt')) }
+$archivosTexto = Get-ChildItem -LiteralPath $destino -Recurse -File -Force | Where-Object { $_.Extension -in $extensionesTexto -or $_.Name -eq '.gitignore' }
 foreach ($f in $archivosTexto) {
   $raw = [System.IO.File]::ReadAllText($f.FullName)
   if (
     $raw.Contains('{{USERPROFILE}}') -or
     $raw.Contains('{{USERPROFILE_FWD}}') -or
     $raw.Contains('{{USERPROFILE_JSON}}') -or
-    $raw.Contains('{{PYTHON_CMD}}')
+    $raw.Contains('{{PYTHON_CMD}}') -or
+    $raw.Contains('{{NODE_CMD}}')
   ) {
     $nuevo = $raw.
       Replace('{{USERPROFILE_JSON}}', $homeBackslashJson).
       Replace('{{USERPROFILE_FWD}}', $homeFwd).
       Replace('{{USERPROFILE}}', $homeWin).
-      Replace('{{PYTHON_CMD}}', $pythonYaml)
+      Replace('{{PYTHON_CMD}}', $pythonYaml).
+      Replace('{{NODE_CMD}}', $nodeYaml)
     $sourceBytes = [System.IO.File]::ReadAllBytes($f.FullName)
     $hasBom = $sourceBytes.Length -ge 3 -and $sourceBytes[0] -eq 0xEF -and $sourceBytes[1] -eq 0xBB -and $sourceBytes[2] -eq 0xBF
     [System.IO.File]::WriteAllText($f.FullName, $nuevo, (New-Object System.Text.UTF8Encoding($hasBom)))
@@ -318,7 +295,7 @@ try {
   $antes = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
   try {
-    $dump = & node $localHost --profile $perfilNombre --dump-config 2>&1
+    $dump = & node $localHost --profile web --dump-config 2>&1
     $dumpCodigo = $LASTEXITCODE
   } finally {
     $ErrorActionPreference = $antes
@@ -332,7 +309,7 @@ try {
 } finally {
   Pop-Location
 }
-Ok "El perfil $perfilNombre de CLDESH carga y verifica sin errores con el host del perfil"
+Ok 'El perfil web de CLDESH carga y verifica sin errores con el host del perfil'
 
 Write-Host "`n============================================================" -ForegroundColor Green
 Write-Host '  INSTALACIÓN DE CLDESH COMPLETA' -ForegroundColor Green

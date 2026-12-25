@@ -114,7 +114,7 @@ try {
         startedBundles: profile.layers.map((layer) => layer.packageName),
         cwd: workspace,
         home: verificationHome,
-        overlays: [],
+        overlays: [], overlayPaths: [],
         telemetryDisabledEnv: '1',
       });
     },
@@ -146,7 +146,7 @@ try {
   assert.match((await ctx.skills.get('thermo-nuclear-review', scope)).content, /ONLY report issues related to code/u);
   assert.match((await ctx.skills.get('thermo-nuclear-code-quality-review', scope)).content, /code judo/u);
 
-  const toolSchema = ctx.tools.schemas(handle.agent);
+  const toolSchema = ctx.tools.getAll(handle.agent);
   const skillTool = toolSchema.find((tool) => tool.name === 'skill');
   assert.ok(skillTool, 'no se registró el loader real de skills');
   const subagentTool = toolSchema.find((tool) => tool.name === 'subagent');

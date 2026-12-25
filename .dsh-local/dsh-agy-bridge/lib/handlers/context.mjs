@@ -17,7 +17,7 @@ export function contextHandlers({ pickCwd, rememberProject, declaredIdentity }) 
         body = section;
       }
       if (args.max_chars !== undefined) body = tailHandoff(body, args.max_chars);
-      return ok(`${body}\n\n${h.file} · actualizado ${h.updatedAt}`);
+      return ok(`${body}\n\nArchivo: ${h.file} · actualizado ${h.updatedAt}`);
     },
     dsh_context_write(args) {
       const mode = args.mode === 'replace' ? 'replace' : args.mode === 'section' ? 'section' : 'append';

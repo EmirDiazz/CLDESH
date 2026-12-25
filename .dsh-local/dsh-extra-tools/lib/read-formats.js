@@ -70,20 +70,22 @@ export function pdfAbortError(signal) {
  * devuelve texto vacío: quien llama decide si eso es un error.
  * @param {string} binary @param {string} file @param {{ first: number, last: number }} range
  * @param {AbortSignal} [signal]
+ * @param {typeof execFile} [execFileImpl] inyectable solo para pruebas
  * @returns {Promise<string>}
  */
-export function runPdfToText(binary, file, { first, last }, signal) {
+export function runPdfToText(binary, file, { first, last }, signal, execFileImpl = execFile) {
   return new Promise((resolve, reject) => {
     const aborted = pdfAbortError(signal);
     if (aborted) return reject(aborted);
-    execFile(binary, ['-f', String(first), '-l', String(last), '-layout', '-enc', 'UTF-8', file, '-'], {
+    execFileImpl(binary, ['-f', String(first), '-l', String(last), '-layout', '-enc', 'UTF-8', file, '-'], {
       encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60_000, windowsHide: true, ...(signal ? { signal } : {}),
     }, (error, stdout, stderr) => {
       const aborted = pdfAbortError(signal);
       if (aborted) return reject(aborted);
-      if (error && !stdout) {
+      if (error) {
         const detail = String(stderr || error.message).trim().split(/\r?\n/)[0];
-        reject(new Error(`could not extract text from the PDF: ${detail}`));
+        const partial = stdout ? ` (after ${stdout.length} characters of partial output)` : '';
+        reject(new Error(`could not extract text from the PDF${partial}: ${detail}`));
         return;
       }
       resolve(stdout);

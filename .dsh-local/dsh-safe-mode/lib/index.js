@@ -12,12 +12,12 @@ export const name = 'dsh-safe-mode';
 
 export function apply(ctx) {
   const { DSH_HOME, LOCALAPPDATA } = process.env;
-  const folder = DSH_HOME && LOCALAPPDATA && ['dsh-cldesh', 'dsh-web-next', 'dsh-web'].find((name) =>
+  const folder = DSH_HOME && LOCALAPPDATA && ['dsh-web-next', 'dsh-web'].find((name) =>
     path.resolve(LOCALAPPDATA, name, 'dsh-home').toLowerCase() === path.resolve(DSH_HOME).toLowerCase());
   const args = process.argv.slice(2);
   const profile = args.find((arg) => arg.startsWith('--profile='))?.slice('--profile='.length)
     ?? (args.includes('--profile') ? args[args.indexOf('--profile') + 1] : undefined);
-  const text = bootGuardScript({ logFolder: folder || (profile?.toLowerCase() === 'web-next' ? 'dsh-web-next' : 'dsh-cldesh') });
+  const text = bootGuardScript({ logFolder: folder || (profile?.toLowerCase() === 'web-next' ? 'dsh-web-next' : 'dsh-web') });
   ctx.on('webserver/index-inject', (table) => {
     table.push({ kind: 'script', placement: 'head', text });
   });

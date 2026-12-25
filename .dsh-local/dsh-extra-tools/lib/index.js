@@ -4,6 +4,7 @@ import { registerPlanReview } from './plan-review.js';
 import { sharedToolGapStore } from './tool-gaps.js';
 import { installGapCapture } from './tool-gaps-capture.js';
 import { installJobHints } from './job-hints.js';
+import { installMcpHints } from './mcp-status.js';
 
 export const name = 'extra-tools';
 // planMode se monta por sesión, no al arrancar: tools.js lo busca con ctx.get y avisa si falta.
@@ -36,6 +37,8 @@ export function apply(ctx) {
     const installHints = () => installJobHints(ctx);
     if (typeof ctx.effect === 'function') ctx.effect(installHints, 'extra-tools: pistas de trabajos');
     else installHints();
+    if (typeof ctx.effect === 'function') ctx.effect(() => installMcpHints(ctx), 'extra-tools: estado de los servidores MCP');
+    else installMcpHints(ctx);
   }
   // `DSH_TOOL_GAPS=0` apaga la captura sin desmontar el resto: sirve para aislar si un fallo viene de
   // este canal (y para que la persona lo apague sin editar código).

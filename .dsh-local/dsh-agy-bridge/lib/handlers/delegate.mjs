@@ -8,6 +8,7 @@ import { externalRequestIdV2 } from '../agent-identity.mjs';
 import { BRIDGE_FLASH_POLICY, requestedBridgePreset } from '../../../dsh-subagent-routing/lib/bridge-model-contract.js';
 import { AGENT_HINTS, DEFAULT_TIMEOUT_S, MAX_TIMEOUT_S, clipResult } from '../tools-schema.mjs';
 import { errorResult, fail, ok } from '../mcp-result.mjs';
+import { classifySlash, parseSlash, readCommandCatalog } from '../slash-commands.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function waitForSignal(operation, signal) {
@@ -50,6 +51,12 @@ export function createDelegate({ client, env, sessions, pickCwd, pickConsumer, r
       verifiedPreset = resolved.agentPreset;
       rememberProject(args, projectCwd);
       if (resolved.workspaceId) location.workspaceId = resolved.workspaceId;
+      const slash = parseSlash(task);
+      if (slash) {
+        const route = classifySlash(slash, await readCommandCatalog({ client, sessionId }));
+        // Aquí la tarea va envuelta en instrucciones: un comando llegaría como texto. Una skill sí funciona.
+        if (route.kind === 'command' || route.kind === 'interface') return fail(`La tarea empieza con /${route.name}, que es un comando: dsh_delegate lo enviaría como texto. Usa dsh_command con este session_id. Si es parte de la tarea, escribe algo antes de la barra. No se envió nada.`, { ...identity(), submitted: false, reason: 'command-as-task' });
+      }
       const hint = AGENT_HINTS[agent];
       const watcher = monitor(projectCwd);
       if (watcher) {
@@ -130,7 +137,7 @@ export function createDelegate({ client, env, sessions, pickCwd, pickConsumer, r
           const usage = `${u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens} entrada (${u.cacheReadTokens} de caché) · ${u.outputTokens} salida`;
           const body = result.isError ? `${result.cause}${result.text ? `\n\nÚltimo texto publicado antes del cierre:\n${result.text}` : ''}`
             : result.text || '(DSH completó el turno sin texto final)';
-          const response = `${clipResult(body)}\n\nDSH · sesión ${sessionId} · solicitud ${requestId} · carpeta ${projectCwd} · ${result.steps} pasos · ${usage}`;
+          const response = `${clipResult(body)}\n\nCLDESH · sesión ${sessionId} · solicitud ${requestId} · carpeta ${projectCwd} · ${result.steps} pasos · ${usage}`;
           return (result.isError ? fail : ok)(response, { ...identity(), ...result });
         }
       }

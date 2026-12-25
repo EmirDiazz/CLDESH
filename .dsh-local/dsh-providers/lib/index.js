@@ -29,6 +29,7 @@ import {
   requireString, safe, stripAnsi, validateLoginCode, validatePromptAnswer, validateUrl,
 } from './helpers.js';
 import { defaultKillTree, defaultLoadPiCatalog, resolveNativeBinary } from './native.js';
+import { withholdSubscriptionLogin } from './subscription-guard.js';
 import { createCatalog } from './catalog.js';
 import { createExternalViews } from './external.js';
 import { registerRoutes } from './transport.js';
@@ -68,6 +69,7 @@ const ACCOUNT_META = {
  * @param {object} [deps.logger]
  * @param {()=>Promise<{providers:any[], models:(id:string)=>any[]}>} [deps.loadPiCatalog]
  * @param {Record<string,string|undefined>} [deps.env]
+ * @param {string} [deps.platform]
  */
 export function createProvidersHost(deps = {}) {
   const getService = deps.getService ?? (() => undefined);
@@ -80,6 +82,7 @@ export function createProvidersHost(deps = {}) {
   const timeouts = { ...DEFAULT_TIMEOUTS, ...(deps.timeouts ?? {}) };
   const logger = deps.logger;
   const env = deps.env ?? process.env;
+  const platform = deps.platform ?? process.platform;
   const loadPiCatalog = deps.loadPiCatalog ?? defaultLoadPiCatalog;
   const getExternalAgents = deps.getExternalAgents ?? (() => getService('externalAgents'));
 
@@ -133,15 +136,17 @@ export function createProvidersHost(deps = {}) {
     return piCatalogPromise;
   };
 
-  // -- child processes -------------------------------------------------------
+  // child processes
 
-  async function startChild(kind, args) {
+  async function startChild(kind, args, { launch } = {}) {
     const bin = resolveBinary(kind);
     if (!bin) throw new ProvidersError('not_installed', kind === 'claude' ? 'No se encontró Claude Code en este equipo.' : 'No se encontró Codex en este equipo.');
     const cwd = await makeTempDir();
     let child;
     try {
-      child = spawn(bin, args, { cwd, env: childEnv(env), shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      child = launch
+        ? launch(bin, cwd)
+        : spawn(bin, args, { cwd, env: childEnv(env), shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (error) {
       await removeTempDir(cwd);
       throw new ProvidersError('spawn_failed', mapErrorText(error?.message, 'No se pudo iniciar el proceso.'));
@@ -201,6 +206,19 @@ export function createProvidersHost(deps = {}) {
     };
   }
 
+  /** Abre el binario oficial en su propia ventana de terminal; su entrada y su salida no pasan por CLDESH. */
+  function startTerminal(kind, args) {
+    if (platform !== 'win32') throw new ProvidersError('unsupported', MESSAGES.claudeTerminal);
+    return startChild(kind, args, {
+      launch: (bin, cwd) => {
+        // `"` y `%` romperían la línea de cmd; ninguna instalación normal los lleva en la ruta.
+        if (/["%]/u.test(bin)) throw new Error('ruta no admitida');
+        const line = `"start "Claude Code: inicio de sesión" /wait "${bin}" ${args.join(' ')}"`;
+        return spawn(env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', line], { cwd, env: childEnv(env), shell: false, windowsHide: true, windowsVerbatimArguments: true, stdio: 'ignore' });
+      },
+    });
+  }
+
   /** Run a short command to completion with a timeout. */
   async function runCommand(kind, args, timeoutMs) {
     const handle = await startChild(kind, args);
@@ -216,7 +234,7 @@ export function createProvidersHost(deps = {}) {
     return { ...result, timedOut };
   }
 
-  // -- accounts ---------------------------------------------------------------
+  // accounts
 
   /** Labels of pi-ai logins found in `authorization.list()` that ACCOUNT_META does not name. */
   const discoveredPi = new Map();
@@ -346,8 +364,12 @@ export function createProvidersHost(deps = {}) {
     return view;
   }
 
-  function infoView() {
-    return { ...baseView('anthropic-oauth'), note: MESSAGES.anthropicInfo };
+  async function infoView() {
+    const view = { ...baseView('anthropic-oauth'), note: MESSAGES.anthropicInfo };
+    const credentials = getService('credentials');
+    const record = credentials ? await safe(() => credentials.describeRecord?.(credentialKey(PI_SCOPE, 'anthropic'))) : undefined;
+    if (record?.configured === true && record.kind !== 'api-key') view.note = MESSAGES.anthropicStored;
+    return view;
   }
 
   async function computeAccount(id) {
@@ -409,7 +431,7 @@ export function createProvidersHost(deps = {}) {
     return id;
   }
 
-  // -- login flows ------------------------------------------------------------
+  // login flows
 
   function publicFlow(flow) {
     if (!flow) return null;
@@ -460,56 +482,26 @@ export function createProvidersHost(deps = {}) {
     flow.timer.unref?.();
   }
 
+  /**
+   * Anthropic solo admite la suscripción dentro de su binario oficial y sin intermediarios: la persona
+   * inicia sesión en la ventana de Claude Code y CLDESH no ve ni la dirección ni el código.
+   */
   async function startClaudeLogin(flow) {
-    const handle = await startChild('claude', ['auth', 'login', '--claudeai']);
+    const handle = await startTerminal('claude', ['auth', 'login', '--claudeai']);
     if (disposed || TERMINAL.has(flow.view.phase)) { handle.kill(); return; }
     flow.handle = handle;
-    let successSeen = false;
-    let submitted = false;
-    let recent = ''; // text seen since the last phase decision (prompts are matched on new text only)
     flow.cancel = () => handle.kill();
-    const off = handle.onOutput((output, chunk) => {
+    flow.cleanup.push(() => handle.kill());
+    flow.set({ phase: 'waiting_terminal' });
+    handle.exited.then(async (result) => {
       if (TERMINAL.has(flow.view.phase)) return;
-      recent = (recent + chunk).slice(-4096);
-      const patch = {};
-      if (!flow.view.authUrl) {
-        const url = firstAllowedUrl(output, URL_ALLOWLISTS.claude);
-        if (url) patch.authUrl = url;
-      }
-      if (/login successful/i.test(recent)) {
-        if (!successSeen) {
-          successSeen = true;
-          handle.write('\n'); // the CLI asks to press Enter after success
-        }
-        patch.phase = 'verifying';
-        patch.prompt = undefined;
-        recent = '';
-      } else if (/paste code here/i.test(recent) && !successSeen) {
-        patch.phase = 'waiting_input';
-        patch.prompt = 'Pega aquí el código que muestra la página oficial.';
-        if (submitted) patch.message = 'El código no fue aceptado. Cópialo de nuevo y vuelve a intentarlo.';
-        recent = '';
-      } else if (patch.authUrl && flow.view.phase === 'starting') {
-        patch.phase = 'waiting_browser';
-      }
-      if (Object.keys(patch).length > 0) flow.set(patch);
-    });
-    flow.cleanup.push(off, () => handle.kill());
-    flow.submit = (raw) => {
-      const code = validateLoginCode(raw);
-      if (!['waiting_input', 'waiting_browser'].includes(flow.view.phase)) throw new ProvidersError('invalid_state', 'El inicio de sesión no está esperando un código.');
-      const ok = handle.write(`${code}\n`);
-      if (!ok) throw new ProvidersError('write_failed', 'No se pudo enviar el código al proceso de inicio de sesión.');
-      submitted = true;
-      recent = '';
-      flow.set({ phase: 'verifying', prompt: undefined, message: undefined });
-    };
-    handle.exited.then((result) => {
-      if (TERMINAL.has(flow.view.phase)) return;
+      flow.set({ phase: 'verifying' });
       invalidate('claude-code');
-      if (result.code === 0) flow.set({ phase: 'authenticated', prompt: undefined, message: 'Sesión iniciada.' });
-      else flow.set({ phase: 'failed', prompt: undefined, message: mapErrorText(result.error?.message ?? result.output, 'No se pudo iniciar sesión en Claude Code.') });
-    });
+      // El código de salida de `start /wait` no es fiable: la sesión se comprueba en el propio Claude Code.
+      const view = result.error ? undefined : await claudeView();
+      if (view?.state === 'connected') flow.set({ phase: 'authenticated', message: 'Sesión iniciada.' });
+      else flow.set({ phase: 'failed', message: result.error ? MESSAGES.claudeTerminal : view.state === 'error' && view.error ? view.error : MESSAGES.claudeNotFinished });
+    }).catch((error) => flow.set({ phase: 'failed', message: mapErrorText(error?.message, MESSAGES.generic) }));
   }
 
   async function startCodexLogin(flow, method) {
@@ -615,10 +607,24 @@ export function createProvidersHost(deps = {}) {
       if (!controller.signal.aborted) controller.abort(new Error('finished'));
     });
     flow.run = authorization.begin({ key, method: 'oauth', signal: controller.signal, interaction })
-      .then((outcome) => {
+      .then(async (outcome) => {
         invalidate(`pi:${providerId}`);
-        if (outcome?.status === 'authorized') flow.set({ phase: 'authenticated', prompt: undefined, options: undefined, message: 'Sesión iniciada.' });
-        else flow.set({ phase: 'cancelled', prompt: undefined, options: undefined });
+        if (outcome?.status !== 'authorized') {
+          flow.set({ phase: 'cancelled', prompt: undefined, options: undefined });
+          return;
+        }
+        // La credencial OAuth sola no registra una ruta: el adaptador solo publica las de
+        // `profiles()`. Si el proveedor no estaba declarado en ajustes, la cuenta quedaría
+        // «Conectada» sin modelos utilizables. Se materializa su ruta vacía (sin apiKeyEnv para
+        // que autentique con el registro OAuth) antes de dar el login por terminado.
+        let message = 'Sesión iniciada.';
+        try {
+          await catalogViews.ensureProviderRoute(providerId);
+        } catch (error) {
+          log('warn', 'dsh-providers: ruta %s sin activar tras OAuth: %s', providerId, error?.message);
+          message = 'Sesión iniciada. La cuenta quedó conectada, pero no se pudo activar el proveedor en Modelos; vuelve a intentarlo desde Proveedores.';
+        }
+        flow.set({ phase: 'authenticated', prompt: undefined, options: undefined, message });
       }, (error) => {
         invalidate(`pi:${providerId}`);
         if (TERMINAL.has(flow.view.phase)) return;
@@ -685,7 +691,7 @@ export function createProvidersHost(deps = {}) {
     return { cancelled: terminate(flows.get(id), 'cancelled') };
   }
 
-  // -- logout -----------------------------------------------------------------
+  // logout
 
   async function logout(payload) {
     const id = assertAccountId(payload);
@@ -717,7 +723,7 @@ export function createProvidersHost(deps = {}) {
     throw new ProvidersError('unsupported', 'Esta cuenta no admite desconexión.');
   }
 
-  // -- test -------------------------------------------------------------------
+  // test
 
   async function test(payload) {
     const id = assertAccountId(payload);
@@ -743,12 +749,12 @@ export function createProvidersHost(deps = {}) {
     }
   }
 
-  // -- catálogo, claves API y agentes externos (catalog.js, external.js) -----
+  // catálogo, claves API y agentes externos (catalog.js, external.js)
 
   const catalogViews = createCatalog({ getService, piCatalog, piOauthIds, accountView, logout, invalidate, log, discoveryMs: deps.discoveryMs });
   const external = createExternalViews({ getService, getExternalAgents, log });
 
-  // -- dispatch ---------------------------------------------------------------
+  // dispatch
 
   const handlers = {
     'accounts/status': accountsStatus,
@@ -761,6 +767,10 @@ export function createProvidersHost(deps = {}) {
     catalog: catalogViews.catalog,
     'agents/status': external.externalAgentsStatus,
     'agents/refresh': external.externalAgentsRefresh,
+    'agents/connect/start': external.externalAgentsConnectStart,
+    'agents/connect/status': external.externalAgentsConnectStatus,
+    'agents/connect/submit': external.externalAgentsConnectSubmit,
+    'agents/connect/cancel': external.externalAgentsConnectCancel,
     'sources/models': external.sourcesModels,
     'provider/connect-key': catalogViews.connectKey,
     'provider/disconnect': catalogViews.disconnectProvider,
@@ -813,6 +823,11 @@ export function apply(ctx, _config, overrides = {}) {
     ...overrides,
   });
   ctx.effect(() => () => host.dispose(), 'dsh-providers: kill login children');
+  ctx.inject(['authorization'], (authorizationContext) => authorizationContext.effect(() => {
+    const restore = withholdSubscriptionLogin(authorizationContext.authorization, credentialKey(PI_SCOPE, 'anthropic'));
+    if (!restore) ctx.logger?.warn?.('dsh-providers: el host cambió la forma de `authorization`; no se pudo retirar el inicio con Claude Pro/Max');
+    return restore ?? (() => {});
+  }, 'dsh-providers: sin inicio con Claude Pro/Max fuera de Claude Code'));
   ctx.inject(['connection'], (connectionContext) => connectionContext.effect(
     () => registerRoutes(connectionContext.connection, host.handle, { logger: ctx.logger }),
     'dsh-providers: account and provider RPC',

@@ -7,6 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import * as fsHost from '@deepseek-ai/dsh-tool-fs';
+import * as fsObservationPolicy from '@deepseek-ai/dsh-fs-observation-policy';
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { officeTextLines } from '../../dsh-office/lib/extract.js';
 import { buildMultiEditDefinition, normalizeEol, occurrences, resolveSessionPath } from './multi-edit.js';
@@ -66,11 +67,21 @@ function readWindowArgs(args, maxLimit) {
   };
   const offset = args.offset === undefined ? 1 : positive(args.offset, 'offset');
   const limit = args.limit === undefined ? maxLimit : positive(args.limit, 'limit');
-  if (limit > maxLimit) throw new Error(`limit must be less than or equal to ${maxLimit}`);
   return { offset, limit };
 }
 
 const PDF_HEADER = Buffer.from('%PDF-');
+const DECODE_MAX_BYTES = 2 * 1024 * 1024;
+const CP1252_HIGH = [
+  '\u20AC', '\u0081', '\u201A', '\u0192', '\u201E', '\u2026', '\u2020', '\u2021',
+  '\u02C6', '\u2030', '\u0160', '\u2039', '\u0152', '\u008D', '\u017D', '\u008F',
+  '\u0090', '\u2018', '\u2019', '\u201C', '\u201D', '\u2022', '\u2013', '\u2014',
+  '\u02DC', '\u2122', '\u0161', '\u203A', '\u0153', '\u009D', '\u017E', '\u0178',
+];
+function decodeWindows1252(bytes) {
+  // Node 22.20 mapea windows-1252 a latin1 en el fast-path de TextDecoder y deja 0x80-0x9F sin traducir.
+  return bytes.toString('latin1').replace(/[\u0080-\u009F]/gu, (ch) => CP1252_HIGH[ch.charCodeAt(0) - 0x80]);
+}
 
 /** Primeros bytes de un archivo local: alcanzan para `%PDF-` y no leen el archivo entero. */
 function firstBytes(file, count = PDF_HEADER.length) {
@@ -122,18 +133,19 @@ export function extendRead(def, ctx, caps, { findPdf = findPdfToText, run = runP
     description: `PDF only: e.g. "3" or "1-5" (max ${PDF_MAX_PAGES}; default the first ${PDF_MAX_PAGES}).`,
   };
   const hostExecute = def.execute;
-  def.execute = async (args, exec) => {
+  // Un `limit` sobre el tope se acota: el pie «Showing lines 1-600 of N. Use offset=601» ya dice que falta.
+  const clampLimit = (args) => (args?.limit > caps.limit ? { ...args, limit: caps.limit } : args);
+  def.execute = async (rawArgs, exec) => {
+    const args = clampLimit(rawArgs);
     if (args?.offset !== undefined && (!Number.isInteger(args.offset) || args.offset < 1)) throw new Error('offset must be a positive integer (1-based; omit it to start at 1)');
     // Mismos textos que el host: las suites fijan esos mensajes y un fallo temprano no debe cambiarlos.
     if (args?.limit !== undefined && (!Number.isInteger(args.limit) || args.limit < 1)) throw new Error('limit must be a positive integer');
-    if (args?.limit !== undefined && args.limit > caps.limit) throw new Error(`limit must be less than or equal to ${caps.limit}`);
     const format = typeof args?.file_path === 'string' ? readFormatOf(args.file_path) : undefined;
     if (format !== 'pdf' && args?.pages !== undefined) throw new Error('pages only applies to PDF files');
     if (format === undefined) {
       const reason = await pdfWithoutExtension(ctx, args, exec, headOf);
       if (reason) throw new Error(reason);
-      // UTF-16 con BOM (típico de una redirección pwsh): el host lo rechaza como binario.
-      // Se decodifica en local con el mismo criterio que dsh-drive, con el mismo tope.
+      // UTF-16 con BOM o CP1252 (logs Windows): una sola resolución y stat antes de decidir si decodificar.
       if (typeof args?.file_path === 'string') {
         try {
           const cwd = sessionCwd(ctx, exec);
@@ -142,50 +154,36 @@ export function extendRead(def, ctx, caps, { findPdf = findPdfToText, run = runP
           const head = headOf(local, 2);
           const isLe = head?.length === 2 && head[0] === 0xff && head[1] === 0xfe;
           const isBe = head?.length === 2 && head[0] === 0xfe && head[1] === 0xff;
-          if (isLe || isBe) {
+          const isWinTextExt = ['.log', '.txt', '.csv', '.ini'].includes(path.extname(args.file_path).toLowerCase());
+          if (isLe || isBe || isWinTextExt) {
             const info = await ctx.fs.stat(target, exec.signal);
             const size = fs.statSync(local).size;
-            if (info?.type === 'file' && size <= caps.maxBytes) {
+            if (info?.type === 'file' && size <= DECODE_MAX_BYTES) {
               const bytes = fs.readFileSync(local);
-              let text = bytes.subarray(2).toString('utf16le');
-              if (isBe) { const swapped = Buffer.from(bytes.subarray(2)); swapped.swap16?.(); text = swapped.toString('utf16le'); }
-              const all = text.replace(/\r\n/gu, '\n').replace(/\r/gu, '\n').split('\n');
-              if (all.length && all[all.length - 1] === '') all.pop();
-              const { offset, limit } = readWindowArgs(args, caps.limit);
-              const window = windowLines(all, { offset, limit, maxBytes: caps.maxBytes, maxLineLength: caps.maxLineLength }, target.displayPath);
-              ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec);
-              return { path: target.displayPath, offset, lines: window.lines, totalLines: window.totalLines };
-            }
-          }
-        } catch { /* sin BOM o sin acceso: sigue el camino del host */ }
-      }
-      // .log/.txt/.csv/.ini sin BOM UTF-16 y con bytes altos CP1252 (logs Windows): un texto CP1252
-      // NO tiene bytes 0x00 (un binario real sí, o tiene extensión binaria). Si el UTF-8 estricto falla
-      // y no hay NUL, se decodifica como latin1/windows-1252 con nota breve.
-      if (typeof args?.file_path === 'string' && ['.log', '.txt', '.csv', '.ini'].includes(path.extname(args.file_path).toLowerCase())) {
-        try {
-          const cwd = sessionCwd(ctx, exec);
-          const target = await ctx.fs.resolve(args.file_path, { ...(cwd === undefined ? {} : { cwd }), signal: exec.signal });
-          const local = path.isAbsolute(target.displayPath) ? target.displayPath : path.resolve(cwd ?? '', target.displayPath);
-          const info = await ctx.fs.stat(target, exec.signal);
-          const size = fs.statSync(local).size;
-          if (info?.type === 'file' && size <= caps.maxBytes) {
-            const bytes = fs.readFileSync(local);
-            if (!bytes.includes(0x00)) {
-              let isUtf8 = true;
-              try { new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { isUtf8 = false; }
-              if (!isUtf8) {
-                const text = '[Nota: archivo decodificado como Windows-1252/latin1 (codificación detectada)]\n' + bytes.toString('latin1');
-                const all = text.replace(/\r\n/gu, '\n').replace(/\r/gu, '\n').split('\n');
+              let decodedText;
+              let encoding;
+              if (isLe || isBe) {
+                decodedText = bytes.subarray(2).toString('utf16le');
+                if (isBe) { const swapped = Buffer.from(bytes.subarray(2)); swapped.swap16?.(); decodedText = swapped.toString('utf16le'); }
+              } else if (!bytes.includes(0x00)) {
+                let isUtf8 = true;
+                try { new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { isUtf8 = false; }
+                if (!isUtf8) {
+                  decodedText = decodeWindows1252(bytes);
+                  encoding = 'windows-1252';
+                }
+              }
+              if (decodedText !== undefined) {
+                const all = decodedText.replace(/\r\n/gu, '\n').replace(/\r/gu, '\n').split('\n');
                 if (all.length && all[all.length - 1] === '') all.pop();
                 const { offset, limit } = readWindowArgs(args, caps.limit);
                 const window = windowLines(all, { offset, limit, maxBytes: caps.maxBytes, maxLineLength: caps.maxLineLength }, target.displayPath);
                 ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec);
-                return { path: target.displayPath, offset, lines: window.lines, totalLines: window.totalLines };
+                return { path: target.displayPath, offset, lines: window.lines, totalLines: window.totalLines, ...(encoding ? { encoding } : {}) };
               }
             }
           }
-        } catch { /* sigue el camino del host */ }
+        } catch { /* sin BOM, binario o sin acceso: sigue el camino del host */ }
       }
       return hostExecute.call(def, args, exec);
     }
@@ -232,6 +230,24 @@ export function extendRead(def, ctx, caps, { findPdf = findPdfToText, run = runP
     ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec);
     return { path: target.displayPath, offset, lines: window.lines, totalLines: window.totalLines };
   };
+  if (def.output?.schema?.properties) {
+    def.output.schema = { ...def.output.schema, properties: { ...def.output.schema.properties, encoding: { type: 'string' } } };
+  }
+  const hostOutputRender = def.output?.render;
+  if (typeof hostOutputRender === 'function') {
+    def.output.render = (renderArgs, value) => {
+      const blocks = hostOutputRender(clampLimit(renderArgs), value);
+      if (value?.encoding !== 'windows-1252' || !Array.isArray(blocks) || !blocks.length) return blocks;
+      const first = blocks[0];
+      if (first?.type !== 'text' || typeof first.text !== 'string') return blocks;
+      // La nota va dentro de <content> para conservar intacto el match de presentResult y no correr líneas +1.
+      const note = '[Nota: archivo decodificado como Windows-1252/latin1 (codificación detectada)]\n';
+      const updated = first.text.includes('<content>\n')
+        ? first.text.replace('<content>\n', `<content>\n${note}`)
+        : `${note}${first.text}`;
+      return [{ ...first, text: updated }, ...blocks.slice(1)];
+    };
+  }
   return def;
 }
 
@@ -317,7 +333,7 @@ export function addReadHints(def, ctx, { listDir = (dir) => fs.readdirSync(dir) 
       if (/^Find it with glob/u.test(hint)) {
         const cwd = sessionCwd(ctx, exec);
         const located = cwd === undefined ? [] : await findByNameWithin(cwd, path.basename(String(args?.file_path ?? '')));
-        if (located.length) hint = `Con ese nombre hay ${located.length === 1 ? 'esta ruta' : 'estas rutas'} dentro del directorio del chat: ${located.map((rel) => JSON.stringify(rel)).join(', ')}. Leé una de esas.`;
+        if (located.length) hint = `Con ese nombre hay ${located.length === 1 ? 'esta ruta' : 'estas rutas'} dentro del directorio del chat: ${located.map((rel) => JSON.stringify(rel)).join(', ')}. Lee una de esas.`;
       }
       const better = new Error(`${error.message}. ${hint}`, { cause: error });
       if (error?.code !== undefined) Object.assign(better, { code: error.code });
@@ -515,8 +531,8 @@ const STALE = (error) => error?.code === 'FS_STALE_VERSION' || /changed since it
 const SCRATCH_DIR = /^(?:\.tmp|tmp|scratch|temp)$/iu;
 
 /**
- * Rutas de usar y tirar: no exigen lectura previa. Solo dos lugares (ronda 154; antes valía un segmento
- * `tmp`/`temp`/`scratch` en CUALQUIER parte de la ruta, así que `src/temp/config.js` se pisaba sin leerlo):
+ * Rutas de usar y tirar: no exigen lectura previa. Solo dos lugares (un segmento `tmp` en cualquier
+ * parte no vale: `src/temp/config.js` se pisaría sin leerlo):
  * - una carpeta `.tmp`, `tmp`, `temp` o `scratch` de PRIMER nivel del directorio del chat (`tmp/x.txt`);
  * - cualquier ruta dentro del temporal del sistema (os.tmpdir()).
  * @param {unknown} filePath ruta como la pasó el modelo.
@@ -629,14 +645,14 @@ export function addWhitespaceMatch(def, ctx, readFile = readForExcerpt) {
     if (typeof wanted !== 'string' || wanted === '') throw new Error('edit: `match: "whitespace"` necesita `old_string`.');
     const file = await readFile(ctx, rest.file_path, exec);
     if (file?.content === undefined) {
-      throw new Error('edit: no pude leer el archivo para comparar sin espacios; usá el match exacto.');
+      throw new Error('edit: no pude leer el archivo para comparar sin espacios; usa el match exacto.');
     }
     const located = locateWhitespaceBlock(file.content, wanted);
     if (located.count === 0) {
-      throw new Error('edit: el texto no aparece ni tal cual ni ignorando espacios; revisá el contenido con read.');
+      throw new Error('edit: el texto no aparece ni tal cual ni ignorando espacios; revisa el contenido con read.');
     }
     if (located.count > 1) {
-      throw new Error(`edit: ignorando espacios el texto aparece ${located.count} veces; agregá líneas de contexto para que sea único. No se cambió nada.`);
+      throw new Error(`edit: ignorando espacios el texto aparece ${located.count} veces; agrega líneas de contexto para que sea único. No se cambió nada.`);
     }
     return inner.call(this, { ...rest, old_string: located.text }, exec);
   };
@@ -854,9 +870,18 @@ export function addReplaceCount(def) {
 /** @param {import('@deepseek-ai/cordis').Context} ctx */
 export function apply(ctx, config = {}) {
   const { overrides, ...hostConfig } = config;
-  const table = { ...FS_OVERRIDES, ...(overrides ?? {}) };
   const resolved = fsHost.Config(hostConfig);
   const caps = { limit: resolved.readLimit, maxBytes: resolved.readMaxBytes, maxLineLength: resolved.readMaxLineLength };
+  const dynamicReadOverride = {
+    ...FS_OVERRIDES.read,
+    description: FS_OVERRIDES.read.description.replace('up to 2000 lines', `up to ${caps.limit} lines`),
+    parameters: { ...FS_OVERRIDES.read.parameters, limit: `Max lines (default ${caps.limit}).` },
+  };
+  const table = { ...FS_OVERRIDES, read: dynamicReadOverride, ...(overrides ?? {}) };
+  // 0.3.x: la fila `fs-observation-policy` de dsh-base viene desactivada; sin ella `edit`/`write` dejan de
+  // exigir lectura previa. El envoltorio reemplaza a `tool-fs`, así que monta la misma política (0.2 la traía
+  // activa). En fixtures sin Cordis (`schema-size.mjs`) no hay `plugin`.
+  if (typeof ctx.plugin === 'function') ctx.plugin(fsObservationPolicy);
   fsHost.apply(wrapContext(ctx, {
     register: (def, register) => {
       const adjusted = overrideDefinition(def, table[def.name]);

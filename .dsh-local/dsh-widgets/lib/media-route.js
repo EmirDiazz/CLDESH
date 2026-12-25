@@ -21,6 +21,18 @@ export const MEDIA_TYPES = Object.freeze({
 });
 export const MEDIA_EXTENSIONS = Object.freeze(Object.keys(MEDIA_TYPES));
 
+/** Validador de la imagen: tamaño, tiempos con precisión sub-ms e identidad del archivo. */
+export function mediaEtag(stat) {
+  const stamp = (value, fallback) => {
+    const number = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+    return Math.round(number * 1000).toString(36);
+  };
+  const mtime = stamp(stat?.mtimeMs, stat?.mtime instanceof Date ? stat.mtime.getTime() : 0);
+  const ctime = stamp(stat?.ctimeMs, 0);
+  const identity = Number.isFinite(Number(stat?.ino)) ? Number(stat.ino).toString(36) : '0';
+  return `W/"${Number(stat?.size || 0).toString(16)}-${mtime}-${ctime}-${identity}"`;
+}
+
 const SESSION_ID = /^[A-Za-z0-9_.:-]{1,200}$/u;
 /** Segmentos que nunca se sirven, aunque estén dentro del cwd. */
 const FORBIDDEN_SEGMENTS = new Set(['.credentials.yaml', 'settings.yaml', '.env', 'storages', 'sessions']);
@@ -178,6 +190,45 @@ async function deniedByRules(service, resolvedPath, cwd) {
   return false;
 }
 
+const CHUNK_BYTES = 64 * 1024;
+
+/** Cuerpo por tramos desde el descriptor ya comprobado: nunca más de `size` bytes y siempre lo cierra. */
+function streamBody(handle, size, signal) {
+  let position = 0;
+  let closed = false;
+  let onAbort;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    signal?.removeEventListener('abort', onAbort);
+    try { await handle.close(); } catch { /* ya cerrado */ }
+  };
+  return new ReadableStream({
+    start(controller) {
+      onAbort = () => { controller.error(signal.reason); void close(); };
+      if (signal?.aborted) onAbort();
+      else signal?.addEventListener('abort', onAbort, { once: true });
+    },
+    async pull(controller) {
+      try {
+        const chunk = new Uint8Array(Math.min(CHUNK_BYTES, size - position));
+        const { bytesRead } = chunk.length ? await handle.read(chunk, 0, chunk.length, position) : { bytesRead: 0 };
+        if (closed) return;
+        // Se acortó: cortar con error antes que dar por buena una imagen incompleta.
+        if (chunk.length && !bytesRead) throw new Error('image truncated');
+        position += bytesRead;
+        if (bytesRead) controller.enqueue(chunk.subarray(0, bytesRead));
+        if (position >= size) { await close(); controller.close(); }
+      } catch (error) {
+        if (closed) return;
+        await close();
+        controller.error(error);
+      }
+    },
+    cancel: close,
+  }, { highWaterMark: 0 });
+}
+
 function fail(status, message) {
   return new Response(message, { status, headers: { 'X-Content-Type-Options': 'nosniff' } });
 }
@@ -246,22 +297,42 @@ export function createMediaRoute(deps = {}) {
         }
         if (!isStrictlyInside(realFile, realRoot)) return fail(403, 'outside workspace');
         if (isForbiddenMediaPath(realFile)) return fail(403, 'forbidden path');
-        let stat;
-        try { stat = await fileSystem.stat(realFile); } catch { lastStatus = 404; continue; }
-        if (!stat || typeof stat.isFile !== 'function' || !stat.isFile()) return fail(404, 'not a file');
         const ext = path.extname(realFile).toLowerCase();
         const type = MEDIA_TYPES[ext];
         if (!type) return fail(400, 'unsupported image type');
-        if (stat.size > MAX_MEDIA_BYTES) return fail(413, 'image too large');
         if (await deniedByRules(service, realFile, realRoot)) return fail(403, 'denied by permission rules');
-        let bytes;
-        try { bytes = await fileSystem.readFile(realFile); } catch { return fail(404, 'not a file'); }
-        if (bytes.length > MAX_MEDIA_BYTES) return fail(413, 'image too large');
-        return new Response(bytes, {
+        // Un solo descriptor para comprobar y servir: el archivo medido es el enviado.
+        let handle;
+        try { handle = await fileSystem.open(realFile, 'r'); } catch { lastStatus = 404; continue; }
+        let stat;
+        try { stat = await handle.stat(); } catch { stat = undefined; }
+        const rejected = !stat || typeof stat.isFile !== 'function' || !stat.isFile() ? [404, 'not a file']
+          : stat.size > MAX_MEDIA_BYTES ? [413, 'image too large'] : undefined;
+        if (rejected) { await handle.close(); return fail(...rejected); }
+        const etag = mediaEtag(stat);
+        const ifNoneMatch = request.headers && typeof request.headers.get === 'function' ? request.headers.get('if-none-match') : null;
+        const unchanged = typeof ifNoneMatch === 'string' && ifNoneMatch.split(',').some((candidate) => {
+          const value = candidate.trim();
+          return value === etag || value === '*';
+        });
+        if (unchanged) {
+          await handle.close();
+          return new Response(null, {
+            status: 304,
+            headers: {
+              'ETag': etag,
+              'Cache-Control': 'private, max-age=60',
+              'X-Content-Type-Options': 'nosniff',
+              'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+            },
+          });
+        }
+        return new Response(streamBody(handle, stat.size, request.signal), {
           status: 200,
           headers: {
             'Content-Type': type,
-            'Content-Length': String(bytes.length),
+            'Content-Length': String(stat.size),
+            'ETag': etag,
             'X-Content-Type-Options': 'nosniff',
             'Cache-Control': 'private, max-age=60',
             'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",

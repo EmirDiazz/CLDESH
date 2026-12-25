@@ -3,20 +3,47 @@ import { Service } from '@deepseek-ai/cordis';
 import { MAX_BODY_BYTES as SHARED_MAX_BODY_BYTES, createRouteFetch as createSharedRouteFetch, readJsonBody as readSharedJsonBody } from '../../dsh-rpc-shared/transport.js';
 import z from '@deepseek-ai/schemastery';
 import { isVolatile } from '@deepseek-ai/cosmokit';
-import { parentAgentOptionsForDelegation } from '@deepseek-ai/dsh-subagent';
 import { assertBridgeRoute, bridgePolicyForAgent, bridgeToolDenial, createBridgeRequestGuard, createBridgeStreamGuard } from './bridge-model-policy.js';
+import { parentAgentOptionsForDelegation, readModelSelection } from './model-selection-compat.js';
+import { isSubagentHeader } from './control-plane.js';
 
 export const name = 'subagent-routing';
 export const inject = ['settings', 'tools'];
 // DSH 0.2.x: el valor editable en caliente es un campo `volatile` (referencia `.get()` que el servicio
 // de ajustes actualiza al escribir); las rutas ya no viven en `ctx.settings.get(<ns>)`.
-export const Config = z.object({ nativeRoutes: z.array(z.object({ provider: z.string().min(1).required(), model: z.string().min(1).required() })).default([]).volatile() });
+export const Config = z.object({
+  nativeRoutes: z.array(z.object({ provider: z.string().min(1).required(), model: z.string().min(1).required() })).default([]).volatile(),
+  // Herramientas `acp_*` que la persona habilitó en «Tus subagentes». Vacío = ninguna.
+  acpRoutes: z.array(z.string().min(1)).default([]).volatile(),
+});
 // En 0.2.x el espacio de nombres de los ajustes es el id de la fila del perfil, no un nombre libre.
 export const SETTINGS_NS = 'dsh-subagent-routing';
 export const MODEL_SELECTION_NS = 'subagent-model-selection-settings';
 const key = r => `${r.provider}\0${r.model}`;
 const same = (a, b) => a?.provider === b?.provider && a?.model === b?.model;
-const DENIAL = 'Esta ruta de subagente no la eligió la persona. Usá select_subagent_model para elegir el proveedor y el modelo exactos; nunca sustituyas la ruta por tu cuenta.';
+const DENIAL = 'Esta ruta de subagente no la eligió la persona. Usa select_subagent_model para elegir el proveedor y el modelo exactos; nunca sustituyas la ruta por tu cuenta.';
+const ACP_DENIAL = 'Ese agente externo no está habilitado para delegar: la persona tiene que marcarlo en «Tus subagentes». Pídele que lo active ahí; no uses otro agente por tu cuenta.';
+
+/** Runtime al que pertenece una herramienta `acp_*` (para agruparla y nombrarla en el panel). */
+export function acpRuntime(toolName) {
+  if (toolName.startsWith('acp_cline')) return { id: 'cline', label: 'Cline CLI' };
+  if (toolName.startsWith('acp_opencode')) return { id: 'opencode', label: 'OpenCode CLI' };
+  if (toolName.startsWith('acp_kiro')) return { id: 'kiro', label: 'Kiro CLI' };
+  if (toolName.startsWith('acp_devin')) return { id: 'devin', label: 'Devin CLI' };
+  return { id: toolName, label: toolName };
+}
+
+/** Nombre corto de una ruta ACP; el resto del texto (modelo fijado, etc.) queda en `label`. */
+export function acpDisplayName(toolName) {
+  const rest = toolName.slice('acp_'.length);
+  const known = {
+    devin: 'Devin', kiro: 'Kiro', cline: 'Cline', cline_free: 'Cline · gratis',
+    opencode: 'OpenCode', opencode_free: 'OpenCode · gratis',
+  };
+  if (known[rest]) return known[rest];
+  if (rest.startsWith('opencode_free_')) return 'OpenCode gratis · ' + rest.slice('opencode_free_'.length).replaceAll('_', ' ');
+  return rest.replaceAll('_', ' ');
+}
 
 // Parse ONLY literal known fields. Never evaluate !!js/env entries in these patches.
 export function extractModelVersion(text) {
@@ -46,12 +73,14 @@ export function routePresentationOrder(routes) {
 /** Descripción corta de una opción: runtime o API, versión pedida, estado real de la ruta. */
 export function routeOptionDescription(route, { versionMismatch = false, requested = '' } = {}) {
   const partes = [];
-  if (route.kind === 'native') {
+  if (route.kind === 'acp') {
+    partes.push('agente externo por ACP');
+  } else if (route.kind === 'native') {
     const runtime = String(route.label ?? '').split(' · ')[0].trim();
     partes.push(runtime && runtime.length <= 40 && !runtime.includes(':') && runtime !== route.provider && runtime !== route.model
       ? `${runtime} (CLI oficial)` : 'CLI oficial (nativo)');
   } else {
-    partes.push(route.providerName && route.providerName !== route.provider ? `${route.providerName} (API de DSH)` : 'API de DSH');
+    partes.push(route.providerName && route.providerName !== route.provider ? `${route.providerName} (API en CLDESH)` : 'API en CLDESH');
   }
   if (versionMismatch) partes.push(`versión distinta a ${requested}`);
   if (route.selected) partes.push('ya habilitada');
@@ -68,7 +97,7 @@ export function literalRows(text) {
     return [{ plugin, providerName: field('providerName'), provider: field('provider'), model: field('model'), toolName: field('toolName'), reasoningEffort: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'].includes(effort) ? effort : null }];
   });
 }
-export function readPins(nativeText, apiText) {
+export function readPins(nativeText, apiText, acpText = '') {
   const native = literalRows(nativeText).filter(r => /dsh-subagent-(claude-code|codex)$/.test(r.plugin) && r.model).map(r => {
     const provider = r.providerName ?? (r.plugin.endsWith('claude-code') ? 'claude-code' : 'codex');
     return { provider, model: r.model, kind: 'native', toolName: `subagent_${provider.replaceAll('-', '_')}`, reasoningEffort: r.reasoningEffort, label: `${r.plugin.endsWith('claude-code') ? 'Claude Code' : 'Codex'} · ${provider} / ${r.model}: CLI oficial; autenticación configurada en el CLI` };
@@ -79,7 +108,12 @@ export function readPins(nativeText, apiText) {
     const provider = [...block.matchAll(/^\s+provider:\s*([^\r\n#]+)/gm)].at(-1)?.[1].trim();
     return { provider, model: r.model, kind: 'api', toolName: r.toolName, reasoningEffort: r.reasoningEffort, label: `${provider} / ${r.model}: modelos de CLDESH; conexión del proveedor` };
   });
-  return { native, aliases };
+  // Herramientas fijas de agentes externos (dsh-extra-tools/subagent con toolName acp_*), tal como
+  // las monta el preset del perfil: aquí solo se leen literales, nunca se ejecuta nada del YAML.
+  const acp = literalRows(acpText)
+    .filter(r => r.toolName && r.toolName.startsWith('acp_') && r.plugin === 'dsh-extra-tools/subagent' && typeof r.provider === 'string' && r.provider)
+    .map(r => ({ toolName: r.toolName, provider: r.provider }));
+  return { native, aliases, acp };
 }
 
 /** Lee `nativeRoutes` de una referencia volatile (0.2.x) o de un arreglo plano (fixtures). */
@@ -88,11 +122,33 @@ export function readNativeRoutes(source) {
   return Array.isArray(value) ? value : [];
 }
 
-export function createRoutingHost({ getService, pins = { native: [], aliases: [] }, nativeRoutes = () => [] }) {
+/**
+ * Los literales de los parches se leen cuando hacen falta, no en cada montaje del plugin.
+ * @param {() => { native: any[], aliases: any[], acp?: any[] }} [load]
+ */
+export function lazyPins(load = () => readPins(
+  readFileSync(new URL('../../dsh-native-agents/cordis.patch.yml', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../dsh-api-agents/preset.fragment.yml', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../cordis.patch.yml', import.meta.url), 'utf8'),
+)) {
+  let value;
+  const read = () => (value ??= load());
+  return {
+    get native() { return read().native; },
+    get aliases() { return read().aliases; },
+    get acp() { return read().acp; },
+  };
+}
+
+/**
+ * @param {{ getService: (name: string) => any, pins?: { native: any[], aliases: any[], acp?: any[] }, nativeRoutes?: () => any[], acpRoutes?: () => string[] }} options
+ */
+export function createRoutingHost({ getService, pins = { native: [], aliases: [] }, nativeRoutes = () => [], acpRoutes = () => [] }) {
   const settings = () => getService('settings');
-  const apiPreference = () => getService('subagentModelSelection')?.current() ?? { enabled: false, allowedModels: [] };
+  const apiPreference = () => readModelSelection(getService('subagentModelSelection'));
   function selected(route) {
     if (route.kind === 'native') return nativeRoutes().some(r => same(r, route));
+    if (route.kind === 'acp') return acpRoutes().includes(route.toolName);
     const pref = apiPreference();
     return pref.enabled && pref.allowedModels.some(r => same(r, route));
   }
@@ -198,24 +254,42 @@ export function createRoutingHost({ getService, pins = { native: [], aliases: []
       if (route.toolName) api.get(key(route)).reasoningEffort = route.reasoningEffort ?? null;
     }
     routes.push(...[...api.values()].map(r => ({ ...r, selected: selected(r) })));
+    // Agentes externos por ACP (Devin, Kiro, Cline, OpenCode y sus variantes gratuitas): son
+    // herramientas fijas del preset, no modelos del catálogo LLM. Se pueden habilitar o quitar por
+    // separado; `selected` solo refleja la lista guardada, no prueba sesión ni cuota.
+    const seenAcp = new Set();
+    for (const pin of Array.isArray(pins.acp) ? pins.acp : []) {
+      if (!pin || typeof pin.toolName !== 'string' || !pin.toolName.startsWith('acp_') || seenAcp.has(pin.toolName)) continue;
+      seenAcp.add(pin.toolName);
+      const runtime = acpRuntime(pin.toolName);
+      const name = acpDisplayName(pin.toolName);
+      routes.push({
+        kind: 'acp', provider: pin.provider, model: pin.toolName, toolName: pin.toolName, name,
+        runtime: runtime.label, runtimeId: runtime.id,
+        label: `${name} · ${runtime.label}: agente externo por ACP`,
+        available: !!subagents?.getProvider(pin.provider),
+        selected: acpRoutes().includes(pin.toolName),
+      });
+    }
     return { routes, failures, fixedRoutes: fixedRoutes(), scope: 'profile', note: 'La disponibilidad confirma que el agente o modelo aparece registrado en el catálogo; no comprueba el inicio de sesión, la conexión ni la cuota. Los catálogos integrados son instantáneas de sesión; usa authorized_subagent para rutas API recién elegidas.' };
   }
   async function setSelection(payload) {
     if (!payload || typeof payload.provider !== 'string' || typeof payload.model !== 'string' || typeof payload.selected !== 'boolean') throw refusal('Se necesitan el proveedor, el modelo y el estado (selected) exactos.');
-    if (payload.kind !== undefined && !['native', 'api'].includes(payload.kind)) throw refusal('El tipo de ruta debe ser native o api.');
+    if (payload.kind !== undefined && !['native', 'api', 'acp'].includes(payload.kind)) throw refusal('El tipo de ruta debe ser native, api o acp.');
     const candidates = (await catalog()).routes.filter(r => same(r, payload) && (payload.kind === undefined || r.kind === payload.kind));
     if (candidates.length > 1) throw refusal('Hay dos rutas con ese proveedor y modelo: indica native o api.');
     const route = candidates[0];
     if (!route) throw refusal('No existe una ruta con ese proveedor y modelo exactos.');
     if (payload.selected && !route.available) throw refusal('Esa ruta exacta no está disponible. No se activará otro proveedor.');
-    const ns = route.kind === 'native' ? SETTINGS_NS : MODEL_SELECTION_NS;
-    const field = route.kind === 'native' ? 'nativeRoutes' : 'allowedModels';
+    const ns = route.kind === 'api' ? MODEL_SELECTION_NS : SETTINGS_NS;
+    const field = route.kind === 'native' ? 'nativeRoutes' : route.kind === 'acp' ? 'acpRoutes' : 'allowedModels';
     // Revision checked, path addressed: preserve unrelated settings and reject stale writes.
     const descriptor = settings().describe({ redactSecrets: true }).find(d => d.ns === ns);
     if (!descriptor) throw refusal(`El espacio de ajustes ${ns} no está registrado.`);
-    const before = route.kind === 'native' ? nativeRoutes() : apiPreference().allowedModels;
-    const routes = before.filter(r => !same(r, route));
-    if (payload.selected) routes.push({ provider: route.provider, model: route.model });
+    const before = route.kind === 'native' ? nativeRoutes() : route.kind === 'acp' ? acpRoutes() : apiPreference().allowedModels;
+    const routes = route.kind === 'acp'
+      ? before.filter(name => name !== route.toolName).concat(payload.selected ? [route.toolName] : [])
+      : before.filter(r => !same(r, route)).concat(payload.selected ? [{ provider: route.provider, model: route.model }] : []);
     const ops = [{ op: 'set', path: [field], value: routes }];
     if (route.kind === 'api') ops.push({ op: 'set', path: ['enabled'], value: routes.length > 0 });
     await settings().mutate(ns, ops, descriptor.revision);
@@ -239,6 +313,10 @@ export function createRoutingHost({ getService, pins = { native: [], aliases: []
       route = [...pins.native, ...pins.aliases].find(r => r.toolName === exec.name);
       if (!route) return 'Unpinned or unsupported native subagent tool; choose an exact pinned provider/model instead.';
       if (args.provider !== undefined || args.model !== undefined || args.reasoning_effort !== undefined) return 'Pinned subagent tools cannot override their provider/model/effort; use authorized_subagent for API routes.';
+    } else if (exec.name.startsWith('acp_')) {
+      const pin = (Array.isArray(pins.acp) ? pins.acp : []).find(r => r.toolName === exec.name);
+      if (!pin) return;
+      return acpRoutes().includes(pin.toolName) ? undefined : `${ACP_DENIAL} (${acpDisplayName(pin.toolName)})`;
     } else return;
     return selected(route) ? undefined : DENIAL;
   }
@@ -306,7 +384,7 @@ export function createRoutingHost({ getService, pins = { native: [], aliases: []
     // Labels map back to server-held candidates, never model-supplied booleans or a fabricated answer.
     const versionTag = exactVersionMatch ? '' : ' (versión distinta)';
     const labels = new Map(routePresentationOrder(routes).map(r => [`${r.provider} / ${r.model} [${r.kind}]${versionTag}`, r]));
-    const cancel = 'Cancel: enable nothing';
+    const cancel = 'Cancelar: no habilitar nada';
     const id = 'subagent-route';
     const questionText = exactVersionMatch
       ? '¿Qué proveedor y modelo quieres habilitar como subagente?'
@@ -348,9 +426,9 @@ export function createRoutingHost({ getService, pins = { native: [], aliases: []
 
 export class SubagentRouting extends Service {
   bridgeModelPolicyVersion = 1;
-  constructor(ctx, pins, nativeRoutes) {
+  constructor(ctx, pins, nativeRoutes, acpRoutes = () => []) {
     super(ctx, 'subagentRouting');
-    this.host = createRoutingHost({ getService: n => ctx.get(n), pins, nativeRoutes });
+    this.host = createRoutingHost({ getService: n => ctx.get(n), pins, nativeRoutes, acpRoutes });
   }
   catalog() { return this.host.catalog(); }
   setSelection(payload) { return this.host.setSelection(payload); }
@@ -407,7 +485,7 @@ export function createDelegatedRequestGuard(routing) {
   return async (payload, next) => {
     const agent = payload.agent;
     const header = agent?.session?.header;
-    if (header?.origin !== 'subagent' && header?.parentSession === undefined) return next();
+    if (!isSubagentHeader(header)) return next();
     let route = pinned.get(agent);
     if (!route) {
       const options = parentAgentOptionsForDelegation(agent);
@@ -425,8 +503,8 @@ export function createDelegatedRequestGuard(routing) {
 }
 
 export function apply(ctx, config = {}) {
-  const pins = readPins(readFileSync(new URL('../../dsh-native-agents/cordis.patch.yml', import.meta.url), 'utf8'), readFileSync(new URL('../../dsh-api-agents/preset.fragment.yml', import.meta.url), 'utf8'));
-  const routing = new SubagentRouting(ctx, pins, () => readNativeRoutes(config?.nativeRoutes));
+  const pins = lazyPins();
+  const routing = new SubagentRouting(ctx, pins, () => readNativeRoutes(config?.nativeRoutes), () => readNativeRoutes(config?.acpRoutes));
   ctx.tools.guard(exec => routing.guard(exec));
   ctx.on('agent/request', createDelegatedRequestGuard(routing), { prepend: true });
   ctx.on('agent/request', createBridgeRequestGuard(), { prepend: true });

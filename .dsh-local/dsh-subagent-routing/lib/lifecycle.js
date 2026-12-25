@@ -16,7 +16,8 @@ import {
 } from './diagnostics.js';
 
 // Reexportados para mantener compatibilidad con pruebas y módulos vecinos.
-export { buildSubagentReport, extractPendingLines, isTestCommand, renderSubagentReport, REPORT_LIMIT } from './subagent-report.js';
+export { buildSubagentReport, classifyTestRun, extractPendingLines, isTestCommand, renderSubagentReport, REPORT_LIMIT } from './subagent-report.js';
+import { classifyTestRun } from './subagent-report.js';
 export { createDelegationGate, DEFAULT_QUEUE_WAIT_MS, delegationLimitsFromEnv, isShellJob, SHELL_JOB_KINDS } from './delegation-gate.js';
 export {
   DEFAULT_MAX_INLINE_CHARS,
@@ -216,9 +217,9 @@ export function createSubagentLifecycleManager(ctx, {
    * `phase: 'start'` marca la herramienta en curso y suma a la línea de tiempo; `'end'` la cierra con
    * su resultado. Solo nombres de herramienta y, para shells, el comando recortado: nunca argumentos
    * completos ni salidas (la tarjeta no debe filtrar datos del hijo).
-   * @param {string} agentId @param {{tool: string, phase?: 'start'|'end', ok?: boolean, command?: string, at?: number}} activity
+   * @param {string} agentId @param {{tool: string, phase?: 'start'|'end', ok?: boolean, command?: string, at?: number, callId?: string, background?: boolean, output?: string}} activity
    */
-  function recordToolActivity(agentId, { tool, phase = 'start', ok, command, at = Date.now() } = /** @type {any} */ ({})) {
+  function recordToolActivity(agentId, { tool, phase = 'start', ok, command, callId, background, output, at = Date.now() } = /** @type {any} */ ({})) {
     const entry = activeById.get(agentId);
     if (!entry || typeof tool !== 'string' || !tool) return;
     entry.lastActivityAt = at;
@@ -226,6 +227,12 @@ export function createSubagentLifecycleManager(ctx, {
       if (entry.currentTool === tool) entry.currentTool = null;
       const open = entry.timeline.findLast((item) => item.tool === tool && item.endedAt === undefined);
       if (open) { open.endedAt = at; if (typeof ok === 'boolean') open.ok = ok; }
+      // Por id de llamada: con shells en paralelo, el nombre no alcanza para emparejar.
+      const run = entry.commands.find((item) => item.full !== undefined && item.tool === tool && item.callId === callId);
+      if (run) {
+        Object.assign(run, classifyTestRun({ command: run.full, isError: ok === false, output, background: run.background }));
+        delete run.full;
+      }
       return;
     }
     entry.currentTool = tool;
@@ -233,7 +240,7 @@ export function createSubagentLifecycleManager(ctx, {
     entry.timeline.push({ tool, at });
     if (entry.timeline.length > TIMELINE_LIMIT) entry.timeline.splice(0, entry.timeline.length - TIMELINE_LIMIT);
     if (typeof command === 'string' && command.trim()) {
-      entry.commands.push(command.trim().slice(0, 300));
+      entry.commands.push({ command: command.trim().slice(0, 300), full: command, tool, callId, background });
       if (entry.commands.length > COMMANDS_LIMIT) entry.commands.splice(0, entry.commands.length - COMMANDS_LIMIT);
     }
   }
@@ -676,10 +683,8 @@ export function createSubagentLifecycleManager(ctx, {
       const jobs = ctx?.get?.('jobs');
       const agentsSvc = ctx?.get?.('agents');
       const parentAgent = parentId ? agentsSvc?.get?.(parentId) : undefined;
-      // Con un parent explícito NO se cae a la lista global: si ese parent no existe (o no se puede
-      // resolver), no se toca ningún trabajo de nadie. Un barrido sin parent ni ids no mata shells
-      // (`pwsh-…`, `bash-…`, `terminal-…`): antes `{status:'active'}` a secas cortaba también las
-      // shells en segundo plano de todos los chats. Pedidas por id, sí.
+      // Con parent explícito no se cae a la lista global. Un barrido sin parent ni ids no mata shells
+      // (`pwsh-…`, `bash-…`, `terminal-…`): cortaría las de todos los chats. Pedidas por id, sí.
       const sweepSkipsShells = parentId === null && idSet === null;
       if (jobs?.list && (parentId === null || parentAgent !== undefined)) {
         const jobList = (() => {
@@ -720,11 +725,8 @@ export function createSubagentLifecycleManager(ctx, {
       }
     }
 
-    // Ids completados borrados, agrupados por el parent que los declaró: el drenaje del host es
-    // DIRIGIDO (`drainContinuableChildren(parent, childIds)`, host `dsh-subagent/lib/index.js:2959`
-    // → `drainChildren`, que exige el parent EXACTO y vivo e itera `new Set(childIds)`), así que se
-    // libera cada activación residente por id, nunca «todas las del parent», y sólo si el parent
-    // todavía existe. Sin ids la llamada vieja no drenaba nada (`new Set(undefined)`).
+    // El drenaje del host es dirigido (`drainContinuableChildren(parent, childIds)` exige el parent exacto y vivo
+    // e itera `childIds`): se agrupan los ids por parent y sin ids no drena nada.
     const completedIdsByParent = new Map();
     for (const [id, result] of [...resultsById.entries()]) {
       if (!matchesId(id) || !matchesParent(result.parentId)) continue;

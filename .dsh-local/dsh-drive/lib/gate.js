@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createPermissionRules, decide, DENY_ADVICE } from '../../dsh-permission-rules/lib/index.js';
+import { isInside } from './paths.js';
 
 import { DRIVE_WRITE_TOOLS, createDriveWriteApproval } from '../../dsh-permission-rules/lib/drive.js';
 
@@ -53,16 +54,17 @@ export function isDriveTool(name) {
 /**
  * @param {{ version: 1, rules: any[] }} rulesDoc
  * @param {object} exec ejecución del host ({ name, arguments, agent })
- * @param {{ policy?: string }} [options] política de aprobación del chat ('ask' | 'never')
+ * @param {{ policy?: string, projectedCwd?: string, fs?: typeof fs }} [options]
  * @returns {{ kind: 'deny', reason: string } | { kind: 'ask', reason: string, displayReason: object } | undefined}
  */
-export function decideDrive(rulesDoc, exec, { policy } = {}) {
+export function decideDrive(rulesDoc, exec, { policy, projectedCwd, fs: ioFs } = {}) {
   const targets = driveTargets(exec);
   if (!targets) return undefined;
+  const decideOptions = { ...(projectedCwd ? { projectedCwd } : {}), ...(ioFs ? { fs: ioFs } : {}) };
   let ask;
   for (const [tool, list] of [['read', targets.reads], ['write', targets.writes]]) {
     for (const value of list) {
-      const decision = decide(rulesDoc, { ...exec, name: tool, arguments: { file_path: value } });
+      const decision = decide(rulesDoc, { ...exec, name: tool, arguments: { file_path: value } }, decideOptions);
       if (decision?.kind === 'deny') return { kind: 'deny', reason: `permission-rules: ${decision.reason} (${exec.name}). ${DENY_ADVICE}` };
       if (decision?.kind === 'ask') ask ??= decision.reason;
     }
@@ -93,13 +95,20 @@ export function decideDrive(rulesDoc, exec, { policy } = {}) {
 
 /**
  * Manejador para `ctx.on('tools/pre-execute')`.
- * @param {{ rulesPath?: string, logger?: any, approvalPolicy?: (exec: any) => string | undefined, rules?: { read(): any } }} options
+ * @param {{ rulesPath?: string, logger?: any, approvalPolicy?: (exec: any) => string | undefined, workingDirectory?: (exec: any) => string | undefined, rules?: { read(): any }, fs?: typeof fs }} options
  */
-export function createDriveGate({ rulesPath, logger, approvalPolicy, rules } = {}) {
+export function createDriveGate({ rulesPath, logger, approvalPolicy, workingDirectory, rules, fs: ioFs = fs } = {}) {
   const effectiveRulesPath = rulesPath ?? resolveDefaultRulesPath();
-  const source = rules ?? createPermissionRules({ rulesPath: effectiveRulesPath, requireSource: true, logger });
+  const source = rules ?? createPermissionRules({ rulesPath: effectiveRulesPath, requireSource: true, logger, fs: ioFs });
   const approval = createDriveWriteApproval();
   const policyOf = (exec) => { try { return approvalPolicy?.(exec); } catch { return undefined; } };
+  const askedReads = new WeakSet();
+  const projectedOf = (exec) => {
+    try {
+      const value = workingDirectory?.(exec);
+      return typeof value === 'string' && (path.isAbsolute(value) || /^[a-z]:[\\/]|^\\\\/i.test(value)) ? value : undefined;
+    } catch { return undefined; }
+  };
   async function preExecute(exec, next) {
     if (!isDriveTool(exec?.name)) return next();
     let doc;
@@ -107,17 +116,27 @@ export function createDriveGate({ rulesPath, logger, approvalPolicy, rules } = {
       return { kind: 'deny', reason: `dsh-drive: the permission rules could not be read, so Drive access is refused (${error?.message ?? error})` };
     }
     let decision;
-    try { decision = decideDrive(doc, exec, { policy: policyOf(exec) }); } catch (error) {
+    try { decision = decideDrive(doc, exec, { policy: policyOf(exec), projectedCwd: projectedOf(exec), fs: ioFs }); } catch (error) {
       return { kind: 'deny', reason: `dsh-drive: ${error?.message ?? error}` };
     }
-    if (decision?.kind === 'ask') approval.markRequested(exec);
+    if (decision?.kind === 'ask') {
+      approval.markRequested(exec);
+      if (READ_TOOLS.includes(exec.name)) askedReads.add(exec);
+    }
     return decision ?? next();
   }
-  function createReadFilter() {
+  function createReadFilter(exec) {
     let doc;
     try { doc = source.read(); } catch { return () => 'deny'; }
+    const projectedCwd = projectedOf(exec);
+    const decideOptions = { ...(projectedCwd ? { projectedCwd } : {}), fs: ioFs };
+    const approvedRoot = exec && askedReads.has(exec) ? driveTargets(exec)?.reads?.[0] : undefined;
     return (filePath) => {
-      try { return decide(doc, { name: 'read', arguments: { file_path: filePath } })?.kind; } catch { return 'deny'; }
+      try {
+        const kind = decide(doc, { name: 'read', arguments: { file_path: filePath }, agent: exec?.agent }, decideOptions)?.kind;
+        if (kind === 'ask' && approvedRoot && isInside(filePath, approvedRoot)) return undefined;
+        return kind;
+      } catch { return 'deny'; }
     };
   }
   return { preExecute, guard: approval.guard, path: effectiveRulesPath, createReadFilter };

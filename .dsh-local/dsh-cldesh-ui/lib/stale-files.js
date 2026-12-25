@@ -1,8 +1,5 @@
-// Archivos que cambiaron en disco desde que el agente los leyó o escribió. La política de observación del host
-// (dsh-fs-observation-policy) recién lo nota al editar: el `edit` falla y el agente ya razonó sobre un contenido
-// viejo. Con varios agentes y subagentes en el mismo árbol pasa seguido. Cada lectura o escritura de un agente
-// emite `fs/observed` con la ruta real (targetKey); al empezar su paso siguiente se le avisa qué cambió otro
-// (otro agente, la persona, un proceso o un /undo) desde entonces.
+// Avisa al agente, al empezar su paso, qué archivos leídos o escritos (`fs/observed`, ruta real) cambió otro:
+// el host recién lo nota al editar, cuando ya razonó sobre contenido viejo.
 import fs from 'node:fs';
 import path from 'node:path';
 

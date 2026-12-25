@@ -377,8 +377,14 @@ window.__ModuleLoader__.load({
       return out;
     }
 
+    const EMPTY_SET = Object.freeze(new Set());
+    function allHiddenSet(hidden) {
+      if (!Array.isArray(hidden) || hidden.length === 0) return EMPTY_SET;
+      return memoSanitized("hiddenSet", (value) => new Set(sanitizeKeys(value)), hidden);
+    }
+
     function hiddenSetOf(options) {
-      return options && options.showHidden ? new Set() : new Set(sanitizeKeys(options && options.hidden));
+      return options && options.showHidden ? EMPTY_SET : allHiddenSet(options && options.hidden);
     }
 
     function providerOfView(view) {
@@ -812,7 +818,7 @@ window.__ModuleLoader__.load({
       const view = viewOf(opts);
       const parsed = parseQueryFilters(opts.query);
       const textTokens = parsed.textTokens;
-      const allHidden = new Set(sanitizeKeys(opts.hidden));
+      const allHidden = allHiddenSet(opts.hidden);
       const dropped = hiddenSetOf(opts);
       const favoritesSet = new Set(sanitizeKeys(opts.favorites));
       const capability = { favoritesSet, allowedRoutes: opts.allowedRoutes, metaState: opts.metaState };
@@ -1029,7 +1035,7 @@ window.__ModuleLoader__.load({
       const subscription = buildSubscription(opts.accounts, "");
       let agentCount = 0;
       for (const card of subscription) agentCount += card.agents.length;
-      items.push({ id: VIEW_SUBSCRIPTION, kind: "subscription", label: labels.subscriptionRail, initial: "✻", count: agentCount, failed: subscription.some((card) => card.state === "error") });
+      items.push({ id: VIEW_SUBSCRIPTION, kind: "subscription", label: labels.subscriptionRail, initial: "S", count: agentCount, failed: subscription.some((card) => card.state === "error") });
       return items;
     }
 
@@ -1251,7 +1257,12 @@ window.__ModuleLoader__.load({
           const candidates = SCOPE_ENTRY_CANDIDATES[namespace] || [SCOPE_ENTRY_IDS[namespace] || namespace];
           let fallback = null;
           for (const candidate of candidates) {
-            const scope = forms.get(candidate);
+            let scope;
+            try {
+              scope = forms.get(candidate);
+            } catch {
+              continue;
+            }
             if (!scope) continue;
             if (!fallback) fallback = scope;
             const snap = safeSnapshot(scope);
@@ -1412,6 +1423,17 @@ window.__ModuleLoader__.load({
         });
       };
       let snapshot = compute();
+      const sameList = (a, b) => a.length === b.length && a.every((entry, index) => entry === b[index]);
+      const sameMap = (a, b) => {
+        const keys = Object.keys(a);
+        return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+      };
+      const sameSnapshot = (a, b) => sameList(a.favorites, b.favorites)
+        && sameList(a.recents, b.recents) && sameList(a.hidden, b.hidden)
+        && sameList(a.hiddenProviders, b.hiddenProviders) && sameList(a.pinnedProviders, b.pinnedProviders)
+        && a.prioritizeInGroups === b.prioritizeInGroups
+        && sameMap(a.defaultEfforts, b.defaultEfforts) && sameMap(a.aliases, b.aliases)
+        && a.persistence === b.persistence;
       // Volcado de lo marcado antes de que el scope exista. `flushing` evita que el `publish` que
       // sigue a cada escritura vuelva a entrar acá.
       let flushing = false;
@@ -1427,16 +1449,22 @@ window.__ModuleLoader__.load({
           let write;
           try { write = Promise.resolve(holder.scope.set(field, value)); } catch (error) { write = Promise.reject(error); }
           inFlight.add(field);
-          return write.catch(() => {}).then(() => {
+          // configForms resuelve `false` (sin lanzar) cuando el host rechaza el guardado: también es un fallo.
+          return write.then((result) => result !== false, () => false).then((ok) => {
             inFlight.delete(field);
             if (pending[field] === value) delete pending[field];
+            return ok;
           });
         });
         Promise.all(writes).then(() => { flushing = false; publish(); }, () => { flushing = false; });
       };
       const publish = () => {
-        snapshot = compute();
-        emitter.emit();
+        const next = compute();
+        // Una escritura confirmada con los mismos valores no vuelve a notificar a todos los selectores.
+        if (!sameSnapshot(snapshot, next)) {
+          snapshot = next;
+          emitter.emit();
+        }
         flushPending();
       };
       const set = (field, value) => {
@@ -1447,7 +1475,13 @@ window.__ModuleLoader__.load({
         pending[field] = value;
         if (!usable()) {
           publish();
-          return Promise.resolve();
+          return Promise.resolve(true);
+        }
+        // Con una escritura en vuelo del mismo campo, el último valor queda pendiente y el volcado
+        // lo manda al terminar: una ráfaga de clics no abre una escritura por clic.
+        if (inFlight.has(field)) {
+          publish();
+          return Promise.resolve(true);
         }
         // Se marca antes de publicar: el volcado que dispara `publish` no debe repetir esta escritura.
         inFlight.add(field);
@@ -1458,10 +1492,11 @@ window.__ModuleLoader__.load({
         } catch (error) {
           write = Promise.reject(error);
         }
-        return write.catch(() => {}).then(() => {
+        return write.then((result) => result !== false, () => false).then((ok) => {
           inFlight.delete(field);
           if (pending[field] === value) delete pending[field];
           publish();
+          return ok;
         });
       };
       return {
@@ -1529,12 +1564,12 @@ window.__ModuleLoader__.load({
         getSnapshot: () => snapshot,
         subscribe: emitter.subscribe,
         set(mode) {
-          if (!snapshot.writable || (mode !== "fast" && mode !== "standard")) return Promise.resolve(false);
+          if (!snapshot.writable || snapshot.saving || (mode !== "fast" && mode !== "standard")) return Promise.resolve(false);
           pendingMode = mode;
           publish();
           return Promise.resolve()
             .then(() => holder.scope.set(SPEED_FIELD, mode))
-            .then(() => true, () => false)
+            .then((result) => result !== false, () => false)
             .then((ok) => {
               pendingMode = undefined;
               publish();
@@ -1628,7 +1663,7 @@ window.__ModuleLoader__.load({
           };
           return Promise.resolve()
             .then(write)
-            .then(() => true, () => false)
+            .then((result) => result !== false, () => false)
             .then((ok) => {
               pending = undefined;
               publish();
@@ -2414,15 +2449,16 @@ window.__ModuleLoader__.load({
       footer.push(h("div", { key: "actions", className: "dmp-foot-row" },
         h("button", { type: "button", className: "dmp-link", "data-action": "connect", onMouseDown: (event) => event.preventDefault(), onClick: () => p.onConnect && p.onConnect(undefined) }, labels.connect),
         h("button", { type: "button", className: "dmp-link", "data-action": "refresh", disabled: !!p.refreshing, "aria-busy": p.refreshing ? "true" : undefined, onMouseDown: (event) => event.preventDefault(), onClick: p.onRefresh }, p.refreshing ? [h("span", { key: "s", className: "cldesh-ui-spinner", "aria-hidden": "true" }), " ", labels.refreshing] : labels.refresh),
-        h(Switch, { kind: "show-hidden", label: labels.showHidden, count: totalHiddenCount, checked: !!p.showHidden, onClick: p.onShowHidden }),
-        // Restaurar es la vuelta atrás de «Mostrar ocultos»: aparece cuando esa lista está a la vista.
-        totalHiddenCount > 0 && p.onClearHidden && p.showHidden ? h("button", { type: "button", className: "dmp-link", "data-action": "restore-all-hidden", title: labels.restoreAllHidden + " (" + totalHiddenCount + ")", onMouseDown: (event) => event.preventDefault(), onClick: p.onClearHidden }, labels.restoreAllHidden) : null,
-        p.onTogglePrioritizeInGroups ? h(Switch, { kind: "prioritize-in-groups", label: labels.prioritizeInGroupsLabel, checked: p.prefsState.prioritizeInGroups !== false, onClick: () => p.onTogglePrioritizeInGroups(p.prefsState.prioritizeInGroups === false) }) : null,
         // Las tres teclas de uso diario quedan a la vista; la lista completa, en «Atajos».
         h("span", { className: "dmp-hints-short", "aria-hidden": "true" }, labels.hintsShort),
         h("details", { className: "dmp-help" },
           h("summary", { className: "dmp-help-btn", tabIndex: 0, title: labels.hints }, labels.shortcuts),
           h("p", { className: "dmp-hints" }, labels.hints))));
+      footer.push(h("div", { key: "switches", className: "dmp-foot-row" },
+        h(Switch, { kind: "show-hidden", label: labels.showHidden, count: totalHiddenCount, checked: !!p.showHidden, onClick: p.onShowHidden }),
+        // Restaurar es la vuelta atrás de «Mostrar ocultos»: aparece cuando esa lista está a la vista.
+        totalHiddenCount > 0 && p.onClearHidden && p.showHidden ? h("button", { type: "button", className: "dmp-link", "data-action": "restore-all-hidden", title: labels.restoreAllHidden + " (" + totalHiddenCount + ")", onMouseDown: (event) => event.preventDefault(), onClick: p.onClearHidden }, labels.restoreAllHidden) : null,
+        p.onTogglePrioritizeInGroups ? h(Switch, { kind: "prioritize-in-groups", label: labels.prioritizeInGroupsLabel, checked: p.prefsState.prioritizeInGroups !== false, onClick: () => p.onTogglePrioritizeInGroups(p.prefsState.prioritizeInGroups === false) }) : null));
 
       const renderSectionHeader = (section) => {
         const countEl = h("span", { className: "dmp-section-count", "aria-hidden": "true" }, String(section.rows.length));
@@ -2604,6 +2640,14 @@ window.__ModuleLoader__.load({
         : { left, width, top: rect.bottom + 8, maxHeight: Math.max(160, Math.min(cap, spaceBelow)), narrow, placement: "below" };
     }
 
+    /** Misma geometría: un resize o scroll sin movimiento no debe cambiar el estado ni re-renderizar. */
+    function samePosition(a, b) {
+      if (!a || !b) return a === b;
+      return a.left === b.left && a.width === b.width && a.top === b.top && a.bottom === b.bottom
+        && a.height === b.height && a.maxHeight === b.maxHeight && a.narrow === b.narrow
+        && a.sheet === b.sheet && a.placement === b.placement;
+    }
+
     function routesOf(groups) {
       const routes = [];
       for (const group of Array.isArray(groups) ? groups : []) {
@@ -2697,6 +2741,7 @@ window.__ModuleLoader__.load({
       const mountedRef = React.useRef(true);
       const openRef = React.useRef(null);
       const keyboardNavRef = React.useRef(false);
+      const selectingRef = React.useRef(false);
       const availableRef = React.useRef(available);
       availableRef.current = available;
       // Generación de apertura/cierre: cada abrir o cerrar la invalida para que la respuesta
@@ -2815,7 +2860,7 @@ window.__ModuleLoader__.load({
         const place = () => {
           const nextPos = computeTriggerPosition();
           if (!nextPos) return;
-          setPosition(nextPos);
+          setPosition((previous) => (samePosition(previous, nextPos) ? previous : nextPos));
         };
         const onWindowScroll = (event) => {
           if (panelRef.current && event && event.target && typeof panelRef.current.contains === "function" && panelRef.current.contains(event.target)) return;
@@ -2987,7 +3032,7 @@ window.__ModuleLoader__.load({
       const choose = (row) => {
         if (!row) return;
         // El mismo corte que el clic: con el host seleccionando, Enter no manda una segunda elección.
-        if (state.status === "selecting") return;
+        if (selectingRef.current || state.status === "selecting") return;
         if (row.key === currentKey) {
           close(true);
           return;
@@ -3002,29 +3047,56 @@ window.__ModuleLoader__.load({
         } else if (currentEffort && rowEfforts.some((e) => e && e.id === currentEffort)) {
           selection.reasoningEffort = currentEffort;
         }
+        selectingRef.current = true;
         const generation = generationRef.current;
-        Promise.resolve(props.select(selection)).then((ok) => {
+        let request;
+        try {
+          request = Promise.resolve(props.select(selection));
+        } catch (error) {
+          request = Promise.reject(error);
+        }
+        request.then((ok) => {
+          selectingRef.current = false;
           if (ok) {
             // Si el host confirmó, el modelo queda en Recientes aunque se haya cerrado y
             // reabierto en el medio; solo se suprime cerrar/robar foco si ya es vieja.
             prefs.pushRecent(row.key);
             if (generation === generationRef.current && mountedRef.current) close(true);
           } else failed(generation);
-        }, () => failed(generation));
+        }, () => {
+          selectingRef.current = false;
+          failed(generation);
+        });
       };
       const selectWithEffort = (provider, model, effort) => {
+        if (selectingRef.current || state.status === "selecting") return Promise.resolve(false);
         const selection = { provider, model };
         if (effort !== undefined) selection.reasoningEffort = effort;
         setNotice(null);
+        selectingRef.current = true;
         const generation = generationRef.current;
-        return Promise.resolve(props.select(selection)).then((ok) => {
+        let request;
+        try {
+          request = Promise.resolve(props.select(selection));
+        } catch (error) {
+          request = Promise.reject(error);
+        }
+        return request.then((ok) => {
+          selectingRef.current = false;
           if (!ok) failed(generation);
           return ok;
         }, () => {
+          selectingRef.current = false;
           failed(generation);
           return false;
         });
       };
+      // Las preferencias se guardan con `configForms`: un rechazo resuelve `false` y el cambio local
+      // se revierte. Hay que avisar; si no, el interruptor se apaga solo sin explicación.
+      const reportPrefs = (result) => Promise.resolve(result).then((ok) => {
+        if (ok === false) setNotice("No se pudieron guardar los cambios del selector.");
+        return ok;
+      });
       const chooseEffort = (effort) => {
         if (!current) return;
         const chosen = effectiveEffort(current, (findCurrent(groups, current) || { model: {} }).model.reasoning);
@@ -3032,7 +3104,7 @@ window.__ModuleLoader__.load({
         // La memoria por modelo se guarda recién cuando el host confirmó: si el cambio falla,
         // queda recordado un esfuerzo que no existe y se reintenta el mismo error al volver.
         selectWithEffort(current.provider, current.model, effort).then((ok) => {
-          if (ok && prefs.setDefaultEffort) prefs.setDefaultEffort(keyOf(current.provider, current.model), effort);
+          if (ok && prefs.setDefaultEffort) reportPrefs(prefs.setDefaultEffort(keyOf(current.provider, current.model), effort));
         });
       };
       const chooseRowEffort = (row, effort) => {
@@ -3042,7 +3114,7 @@ window.__ModuleLoader__.load({
         }
         selectWithEffort(row.provider, row.model, effort).then((ok) => {
           if (ok) {
-            if (prefs.setDefaultEffort) prefs.setDefaultEffort(row.key, effort);
+            if (prefs.setDefaultEffort) reportPrefs(prefs.setDefaultEffort(row.key, effort));
             prefs.pushRecent(row.key);
           }
         });
@@ -3337,24 +3409,28 @@ window.__ModuleLoader__.load({
           onEffort: chooseEffort,
           onRowEffort: chooseRowEffort,
           onFast: (mode) => Promise.resolve(fast.set(mode)).then((ok) => { if (!ok) setNotice("No se pudo cambiar el modo rápido."); }),
-          onToggleFavorite: (key) => prefs.toggleFavorite(key),
-          onMoveFavorite: (key, delta) => prefs.moveFavorite && prefs.moveFavorite(key, delta),
-          onToggleHidden: (key) => prefs.toggleHidden(key),
-          onToggleHiddenProvider: (pid) => prefs.toggleHiddenProvider && prefs.toggleHiddenProvider(pid),
-          onTogglePinnedProvider: (pid) => prefs.togglePinnedProvider && prefs.togglePinnedProvider(pid),
+          onToggleFavorite: (key) => reportPrefs(prefs.toggleFavorite(key)),
+          onMoveFavorite: (key, delta) => reportPrefs(prefs.moveFavorite && prefs.moveFavorite(key, delta)),
+          onToggleHidden: (key) => reportPrefs(prefs.toggleHidden(key)),
+          onToggleHiddenProvider: (pid) => reportPrefs(prefs.toggleHiddenProvider && prefs.toggleHiddenProvider(pid)),
+          onTogglePinnedProvider: (pid) => reportPrefs(prefs.togglePinnedProvider && prefs.togglePinnedProvider(pid)),
           onKeepOnlyFavorites: (group) => {
             if (!prefs.hideNonFavoritesInGroup) return;
-            prefs.hideNonFavoritesInGroup(group);
-            setNotice({ kind: "info", text: "Modelos no favoritos ocultados. Activa «Mostrar ocultos» para restaurarlos." });
+            Promise.resolve(prefs.hideNonFavoritesInGroup(group)).then((ok) => {
+              if (ok === false) setNotice("No se pudieron guardar los cambios del selector.");
+              else setNotice({ kind: "info", text: "Modelos no favoritos ocultados. Activa «Mostrar ocultos» para restaurarlos." });
+            });
           },
           onHideMatching: (q) => {
             if (!prefs.hideModelsByPattern) return;
-            prefs.hideModelsByPattern(groups, q);
-            setNotice({ kind: "info", text: "Modelos coincidentes ocultados. Activa «Mostrar ocultos» para restaurarlos." });
+            Promise.resolve(prefs.hideModelsByPattern(groups, q)).then((ok) => {
+              if (ok === false) setNotice("No se pudieron guardar los cambios del selector.");
+              else setNotice({ kind: "info", text: "Modelos coincidentes ocultados. Activa «Mostrar ocultos» para restaurarlos." });
+            });
           },
-          onClearHidden: () => prefs.clearAllHidden && prefs.clearAllHidden(),
-          onTogglePrioritizeInGroups: (enabled) => prefs.setPrioritizeInGroups && prefs.setPrioritizeInGroups(enabled),
-          onModelAlias: (key, alias) => prefs.setModelAlias && prefs.setModelAlias(key, alias),
+          onClearHidden: () => reportPrefs(prefs.clearAllHidden && prefs.clearAllHidden()),
+          onTogglePrioritizeInGroups: (enabled) => reportPrefs(prefs.setPrioritizeInGroups && prefs.setPrioritizeInGroups(enabled)),
+          onModelAlias: (key, alias) => reportPrefs(prefs.setModelAlias && prefs.setModelAlias(key, alias)),
           onToggleAllowed: (route) => allowStore.toggle && Promise.resolve(allowStore.toggle(route)).then((ok) => { if (!ok) setNotice("No se pudo guardar el permiso de subagentes."); }),
           onDismissNotice: () => setNotice(null),
           onConfig: toggleConfig,
@@ -3375,39 +3451,38 @@ window.__ModuleLoader__.load({
 
     const CSS = [
       // Acento/foco/error leídos directo del host (mismo hex, solo cambia el nombre):
-      // --dmp-accent #D97757 = --cldesh-accent; --dmp-accent-solid #B54F2F = --cldesh-accent-solid;
+      // --dmp-accent #2F8A57 = --cldesh-accent; --dmp-accent-solid #1F6B42 = --cldesh-accent-solid;
       // --dmp-accent-soft .12/.18 = --dsw-specific-sidebar-nav-item-active-accent; --dmp-accent-ring .4 = --cldesh-accent-ring (sin usos);
-      // --dmp-focus = --cldesh-focus (#B54F2F/#D97757); --dmp-error = --dsw-alias-state-error-primary (#B53333/#E5826F);
-      // --dmp-warn = --cldesh-warn (#9A5B13/#E3A857). Se conservan --dmp-accent-strong (#9E4427/#EFA085) y --dmp-accent-ring-soft (.22): sin equivalente en el host.
-      // misma animación de marca que dsh-cldesh-ui: si cambia una, cambian todas
-      "@keyframes cldesh-ui-mark{0%{opacity:.55;transform:rotate(0) scale(.94)}50%{opacity:1;transform:rotate(180deg) scale(1)}100%{opacity:.55;transform:rotate(360deg) scale(.94)}}",
-      ".cldesh-ui-spinner{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1em;height:1em;font-size:var(--cldesh-spinner-size,13px);line-height:1;color:var(--cldesh-accent-text,#B54F2F);font-style:normal}",
-      ".cldesh-ui-spinner::before{content:\"✻\";display:block;line-height:1;transform-origin:50% 50%;animation:cldesh-ui-mark 2.4s linear infinite}",
-      "@media (prefers-reduced-motion:reduce){.cldesh-ui-spinner::before{animation:none;opacity:1;transform:none}}",
+      // --dmp-focus = --cldesh-focus (#1F6B42/#2F8A57); --dmp-error = --dsw-alias-state-error-primary (#B53333/#E5826F);
+      // --dmp-warn = --cldesh-warn (#9A5B13/#E3A857). Se conservan --dmp-accent-strong (#175334/#EFA085) y --dmp-accent-ring-soft (.22): sin equivalente en el host.
+      // La marca y su animación las publica dsh-cldesh-ui (lib/logo.js); sin él queda un punto.
+      ".cldesh-ui-spinner{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1em;height:1em;font-size:var(--cldesh-spinner-size,15px);line-height:1;color:var(--cldesh-accent-text,#1F6B42);font-style:normal}",
+      ".cldesh-ui-spinner::before{content:\"\";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards}",
+      "@media (prefers-reduced-motion:reduce){.cldesh-ui-spinner::before{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}",
       // 12 px en el aviso de carga del panel y 11 px dentro del disparador (los dos tamaños chicos del tema).
       ".dmp-panel .cldesh-ui-spinner{--cldesh-spinner-size:12px}",
       ".dmp-trigger .cldesh-ui-spinner{--cldesh-spinner-size:11px}",
       ".dmp-msg > span{display:inline-flex;align-items:center;gap:6px}",
-      ".dmp-root,.dmp-panel{--dmp-accent-strong:#9E4427;--dmp-accent-ring-soft:rgba(217,119,87,.22);--dmp-fg:var(--dsw-alias-label-primary,#141413);--dmp-fg2:var(--dsw-alias-label-secondary,#5E5D59);--dmp-fg3:var(--cldesh-muted,var(--dsw-alias-label-tertiary,#66655F));--dmp-bg:var(--dsw-specific-menu,var(--dsw-alias-bg-base,#FFFFFF));--dmp-bg2:var(--dsw-alias-bg-layer-2,#F5F4ED);--dmp-border:var(--dsw-alias-border-l2,rgba(31,30,29,.12));--dmp-border-soft:var(--dsw-alias-border-l1,rgba(31,30,29,.08));--dmp-hover:var(--dsw-alias-interactive-bg-hover,rgba(31,30,29,.05));--dmp-row-current:rgba(217,119,87,.08);--dmp-row-current-border:rgba(217,119,87,.24);--dmp-ok:#24683F;--dmp-ok-soft:rgba(46,125,79,.10);--dmp-mono:ui-monospace,\"Cascadia Code\",\"JetBrains Mono\",Consolas,monospace}",
-      "body[data-ds-dark-theme] .dmp-root,body[data-ds-dark-theme] .dmp-panel{--dmp-accent-strong:#F5BEA8;--dmp-fg:var(--dsw-alias-label-primary,#FAF9F5);--dmp-fg2:var(--dsw-alias-label-secondary,#C2C0B6);--dmp-fg3:#ADABA3;--dmp-bg:var(--dsw-specific-menu,var(--dsw-alias-bg-base,#30302E));--dmp-bg2:var(--dsw-alias-bg-layer-1,#2B2A27);--dmp-border:var(--dsw-alias-border-l2,rgba(250,249,245,.12));--dmp-border-soft:var(--dsw-alias-border-l1,rgba(250,249,245,.07));--dmp-hover:var(--dsw-alias-interactive-bg-hover,rgba(250,249,245,.06));--dmp-row-current:rgba(217,119,87,.12);--dmp-row-current-border:rgba(217,119,87,.30);--dmp-ok:#7FD79E;--dmp-ok-soft:rgba(108,192,139,.14)}",
+      ".dmp-root,.dmp-panel{--dmp-accent-strong:var(--cldesh-accent-hover,#175334);--dmp-accent-ring-soft:rgb(var(--cldesh-accent-rgb,47 138 87)/.22);--dmp-fg:var(--dsw-alias-label-primary,#171716);--dmp-fg2:var(--dsw-alias-label-secondary,#565652);--dmp-fg3:var(--cldesh-muted,var(--dsw-alias-label-tertiary,#5F5F5B));--dmp-bg:var(--dsw-specific-menu,var(--dsw-alias-bg-base,#FFFFFF));--dmp-bg2:var(--dsw-alias-bg-layer-2,#F5F5F3);--dmp-border:var(--dsw-alias-border-l2,rgba(24,24,22,.12));--dmp-border-soft:var(--dsw-alias-border-l1,rgba(24,24,22,.08));--dmp-hover:var(--dsw-alias-interactive-bg-hover,rgba(24,24,22,.05));--dmp-row-current:rgb(var(--cldesh-accent-rgb,47 138 87)/.08);--dmp-row-current-border:rgb(var(--cldesh-accent-rgb,47 138 87)/.24);--dmp-ok:#24683F;--dmp-ok-soft:rgba(46,125,79,.10);--dmp-mono:ui-monospace,\"Cascadia Code\",\"JetBrains Mono\",Consolas,monospace}",
+      "body[data-ds-dark-theme] .dmp-root,body[data-ds-dark-theme] .dmp-panel{--dmp-accent-strong:var(--cldesh-accent-text,#8ED6AD);--dmp-fg:var(--dsw-alias-label-primary,#FCFCFB);--dmp-fg2:var(--dsw-alias-label-secondary,#BEBEB9);--dmp-fg3:#B0B0AB;--dmp-bg:var(--dsw-specific-menu,var(--dsw-alias-bg-base,#292928));--dmp-bg2:var(--dsw-alias-bg-layer-1,#242423);--dmp-border:var(--dsw-alias-border-l2,rgba(245,245,240,.12));--dmp-border-soft:var(--dsw-alias-border-l1,rgba(245,245,240,.07));--dmp-hover:var(--dsw-alias-interactive-bg-hover,rgba(245,245,240,.06));--dmp-row-current:rgb(var(--cldesh-accent-rgb,98 190 138)/.12);--dmp-row-current-border:rgb(var(--cldesh-accent-rgb,98 190 138)/.30);--dmp-ok:#7FD79E;--dmp-ok-soft:rgba(108,192,139,.14)}",
       ".dmp-root{position:relative;min-width:0;display:flex}",
       ".dmp-trigger{box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:min(360px,45cqw);height:28px;padding:0 8px 0 10px;border:1px solid var(--dmp-border-soft);border-radius:999px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:12.5px;font-weight:500;line-height:20px;cursor:pointer;transition:background .12s,border-color .12s,color .12s;overflow:hidden}",
       ".dmp-trigger:hover:not(:disabled){background:var(--dmp-hover);color:var(--dmp-fg)}",
-      ".dmp-trigger[aria-expanded=\"true\"]{border-color:var(--cldesh-accent,#D97757);color:var(--dmp-fg)}",
-      ".dmp-trigger:focus-visible{outline:2px solid var(--cldesh-focus,#B54F2F);outline-offset:2px;opacity:1}",
+      ".dmp-trigger[aria-expanded=\"true\"]{border-color:var(--cldesh-accent,#2F8A57);color:var(--dmp-fg)}",
+      ".dmp-trigger:focus-visible{outline:2px solid var(--cldesh-focus,#1F6B42);outline-offset:2px;opacity:1}",
       ".dmp-trigger:disabled{opacity:.55;cursor:not-allowed}",
       // Modelo actual no disponible: nombre y texto en color normal (AA en los dos temas) y el aviso en
       // el icono, el sufijo «no disponible», el borde y el fondo tenue. El color nunca va solo.
-      ".dmp-trigger[data-warn]{max-width:min(440px,60cqw);color:var(--dmp-fg);border-color:var(--cldesh-warn,#9A5B13);background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12))}",
-      ".dmp-trigger[data-warn]:hover:not(:disabled){border-color:var(--cldesh-warn,#9A5B13);background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12))}",
+      ".dmp-trigger[data-warn]{max-width:min(440px,60cqw);color:var(--dmp-fg);border-color:var(--cldesh-warn,#9A5B13);background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12))}",
+      ".dmp-trigger[data-warn]:hover:not(:disabled){border-color:var(--cldesh-warn,#9A5B13);background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12))}",
       ".dmp-trigger-warn-icon{flex:none;color:var(--cldesh-warn,#9A5B13)}",
       // El nombre del modelo tiene prioridad: el sufijo cede su espacio antes que él y, en anchos
       // estrechos, se oculta del todo; el estado sigue en el icono y en el `aria-label`.
       ".dmp-trigger-name{flex:1 1 auto;min-width:8ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".dmp-trigger-warn{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--cldesh-warn,#9A5B13);font-weight:600;white-space:nowrap}",
       ".dmp-trigger-sep{color:var(--dmp-fg3);flex:none}",
-      ".dmp-trigger-effort{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dmp-fg3);flex-shrink:1000}",
-      ".dmp-trigger-dot{flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;background:var(--cldesh-accent,#D97757)}",
+      ".dmp-trigger-effort{flex:none;white-space:nowrap;color:var(--dmp-fg3)}",
+      ".dmp-trigger-dot{flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;background:var(--cldesh-accent,#2F8A57)}",
       ".dmp-chevron{flex:none;color:var(--dmp-fg3);transition:transform .12s}",
       ".dmp-trigger[aria-expanded=\"true\"] .dmp-chevron{transform:rotate(180deg)}",
       "@container (width<=360px){.dmp-trigger-sep,.dmp-trigger-effort{display:none}}",
@@ -3415,7 +3490,7 @@ window.__ModuleLoader__.load({
       // y la container query una columna angosta en una ventana ancha.
       "@media (max-width:560px){.dmp-trigger-warn,.dmp-trigger-warn-sep{display:none}}",
       "@container (width<=560px){.dmp-trigger-warn,.dmp-trigger-warn-sep{display:none}}",
-      ".dmp-panel{position:fixed;z-index:1100;box-sizing:border-box;display:flex;flex-direction:column;width:min(580px,calc(100vw - 16px));height:auto;max-height:min(540px,76vh);overflow:hidden;overscroll-behavior:contain;background:var(--dmp-bg);color:var(--dmp-fg);border:1px solid var(--dmp-border);border-radius:14px;box-shadow:var(--dsw-elevation-prominent,0 18px 44px rgba(20,20,19,.18),0 2px 8px rgba(20,20,19,.08));font-family:inherit;font-size:13px;line-height:18px;text-align:left;transform-origin:bottom left;transition:opacity 150ms cubic-bezier(0.2, 0, 0, 1),transform 150ms cubic-bezier(0.2, 0, 0, 1)}",
+      ".dmp-panel{position:fixed;z-index:1100;box-sizing:border-box;display:flex;flex-direction:column;width:min(580px,calc(100vw - 16px));height:auto;max-height:min(540px,76vh);overflow:hidden;overscroll-behavior:contain;background:var(--dmp-bg);color:var(--dmp-fg);border:1px solid var(--dmp-border);border-radius:14px;box-shadow:var(--dsw-elevation-prominent,0 18px 44px rgba(18,18,16,.18),0 2px 8px rgba(18,18,16,.08));font-family:inherit;font-size:13px;line-height:18px;text-align:left;transform-origin:bottom left;transition:opacity 150ms cubic-bezier(0.2, 0, 0, 1),transform 150ms cubic-bezier(0.2, 0, 0, 1)}",
       ".dmp-panel[data-placement=\"below\"]{transform-origin:top left}",
       "@starting-style{.dmp-panel{opacity:0;transform:translateY(6px) scale(0.98)}.dmp-panel[data-placement=\"below\"]{opacity:0;transform:translateY(-6px) scale(0.98)}}",
       ".dmp-panel *{box-sizing:border-box}",
@@ -3425,11 +3500,11 @@ window.__ModuleLoader__.load({
       ".dmp-rail-sep{height:1px;margin:6px 4px;background:var(--dmp-border-soft)}",
       ".dmp-rail-item{flex:none;display:flex;align-items:center;gap:8px;width:100%;min-height:29px;padding:3px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}",
       ".dmp-rail-item:hover{background:var(--dmp-hover);color:var(--dmp-fg)}",
-      ".dmp-rail-item[aria-pressed=\"true\"]{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12));border-color:var(--dmp-accent-ring-soft);color:var(--dmp-accent-strong);font-weight:600}",
+      ".dmp-rail-item[aria-pressed=\"true\"]{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12));border-color:var(--dmp-accent-ring-soft);color:var(--dmp-accent-strong);font-weight:600}",
       ".dmp-rail-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-      ".dmp-rail-count{flex:none;padding:1px 5px;border-radius:5px;background:var(--dmp-hover);color:var(--dmp-fg3);font-size:11px;font-variant-numeric:tabular-nums;line-height:15px}",
-      ".dmp-rail-item[aria-pressed=\"true\"] .dmp-rail-count{background:var(--dmp-accent-ring-soft);color:var(--dmp-accent-strong)}",
-      ".dmp-rail-current{flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;background:var(--cldesh-accent,#D97757)}",
+      ".dmp-rail-count{flex:none;padding:1px 5px;border-radius:5px;background:var(--dmp-hover);color:var(--dmp-fg2);font-size:11px;font-variant-numeric:tabular-nums;line-height:15px}",
+      ".dmp-rail-item[aria-pressed=\"true\"] .dmp-rail-count{background:var(--dsw-alias-bg-base);color:var(--dmp-accent-strong)}",
+      ".dmp-rail-current{flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;background:var(--cldesh-accent,#2F8A57)}",
       ".dmp-dot-err{flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-state-error-primary,#B53333)}",
       // Inicial del agente en las tarjetas de Agentes; el riel ya no usa iniciales de proveedor.
       ".dmp-avatar{flex:none;display:inline-grid;place-items:center;width:19px;height:19px;border-radius:6px;background:var(--dmp-hover);border:1px solid var(--dmp-border-soft);color:var(--dmp-fg2);font-size:10.5px;font-weight:700;line-height:1}",
@@ -3437,12 +3512,12 @@ window.__ModuleLoader__.load({
       ".dmp-head{flex:none;display:flex;align-items:flex-start;gap:10px;padding:10px 12px 8px;border-bottom:1px solid var(--dmp-border-soft)}",
       ".dmp-head-main{flex:1 1 auto;min-width:0}",
       ".dmp-search-wrap{flex:1 1 auto;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 11px;border:1px solid var(--dmp-border);border-radius:9px;background:var(--dmp-bg2);color:var(--dmp-fg3);cursor:text;transition:border-color .12s,box-shadow .12s,background .12s}",
-      ".dmp-search-wrap:focus-within{background:var(--dmp-bg);border-color:var(--cldesh-focus,#B54F2F);box-shadow:0 0 0 3px var(--dmp-accent-ring-soft)}",
+      ".dmp-search-wrap:focus-within{background:var(--dmp-bg);border-color:var(--cldesh-focus,#1F6B42);box-shadow:0 0 0 3px var(--dmp-accent-ring-soft)}",
       ".dmp-search-clear{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dmp-fg3);font:inherit;font-size:12px;cursor:pointer}",
       ".dmp-search-clear:hover{background:var(--dmp-hover);color:var(--dmp-fg)}",
       ".dmp-close{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--dmp-border);border-radius:9px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:14px;cursor:pointer}",
       ".dmp-close:hover{background:var(--dmp-hover);color:var(--dmp-fg)}",
-      ".dmp-close:focus-visible{outline:2px solid var(--cldesh-focus,#B54F2F);outline-offset:2px}",
+      ".dmp-close:focus-visible{outline:2px solid var(--cldesh-focus,#1F6B42);outline-offset:2px}",
       "@media (pointer:coarse),(max-width:760px){.dmp-close{width:44px;height:44px}.dmp-search-wrap{min-height:44px}.dmp-search-clear{width:44px;height:44px}}",
       ".dmp-search-icon{flex:none}",
       ".dmp-search{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--dmp-fg);font:inherit;font-size:13px}",
@@ -3451,8 +3526,8 @@ window.__ModuleLoader__.load({
       ".dmp-msg{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--dmp-border-soft);border-radius:9px;background:var(--dmp-bg2);color:var(--dmp-fg2);font-size:12px}",
       ".dmp-msg[data-kind=\"error\"]{color:var(--dsw-alias-state-error-primary,#B53333);border-color:rgba(181,51,51,.25);background:rgba(181,51,51,.06)}",
       ".dmp-retry{flex:none;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--dmp-accent-strong);font:inherit;font-weight:600;cursor:pointer}",
-      ".dmp-retry:hover{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12))}",
-      ".dmp-retry:focus-visible,.dmp-star:focus-visible,.dmp-gear:focus-visible,.dmp-hide-btn:focus-visible,.dmp-prio-btn:focus-visible,.dmp-cap-chip:focus-visible,.dmp-sec-btn:focus-visible,.dmp-mini-btn:focus-visible,.dmp-search-clear:focus-visible{outline:2px solid var(--cldesh-focus,#B54F2F);outline-offset:1px}",
+      ".dmp-retry:hover{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12))}",
+      ".dmp-retry:focus-visible,.dmp-star:focus-visible,.dmp-gear:focus-visible,.dmp-hide-btn:focus-visible,.dmp-prio-btn:focus-visible,.dmp-cap-chip:focus-visible,.dmp-sec-btn:focus-visible,.dmp-mini-btn:focus-visible,.dmp-search-clear:focus-visible{outline:2px solid var(--cldesh-focus,#1F6B42);outline-offset:1px}",
       ".dmp-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:4px 10px 10px;scrollbar-width:thin}",
       ".dmp-section+.dmp-section{margin-top:6px}",
       ".dmp-section-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px 4px;margin-bottom:2px;background:var(--dmp-bg);border-bottom:1px solid var(--dmp-border-soft)}",
@@ -3471,7 +3546,7 @@ window.__ModuleLoader__.load({
       ".dmp-row[data-current]{background:var(--dmp-row-current);box-shadow:inset 0 0 0 1px var(--dmp-row-current-border)}",
       ".dmp-row[data-active]{background:var(--dmp-hover)}",
       ".dmp-row[data-active][data-current]{background:var(--dmp-row-current)}",
-      ".dmp-row[data-active]::before{content:\"\";position:absolute;left:2px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--cldesh-accent,#D97757)}",
+      ".dmp-row[data-active]::before{content:\"\";position:absolute;left:2px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--cldesh-accent,#2F8A57)}",
       ".dmp-row[aria-disabled=\"true\"]{cursor:not-allowed;background:var(--dmp-bg2)}",
       ".dmp-row[data-hidden]{background:var(--dmp-bg2)}",
       ".dmp-row[data-hidden]:not([data-current]) .dmp-name{color:var(--dmp-fg2)}",
@@ -3492,33 +3567,33 @@ window.__ModuleLoader__.load({
       ".dmp-badge-prov[data-connection=\"missing\"]{background:var(--dmp-bg2);color:var(--cldesh-warn,#9A5B13)}",
       ".dmp-badge-prov[data-connection=\"missing\"]::before{background:var(--cldesh-warn,#9A5B13)}",
       ".dmp-badge[data-badge=\"context\"],.dmp-badge[data-badge=\"price\"]{background:transparent;padding:0 2px;color:var(--dmp-fg3);font-family:var(--dmp-mono);font-size:10.5px;font-variant-numeric:tabular-nums}",
-      ".dmp-badge-reason{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12));color:var(--dmp-accent-strong)}",
+      ".dmp-badge-reason{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12));color:var(--dmp-accent-strong)}",
       ".dmp-badge[data-badge=\"free\"]{background:var(--dmp-ok-soft);color:var(--dmp-ok);font-weight:600}",
-      ".dmp-badge[data-badge=\"subscription\"]{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12));color:var(--dmp-accent-strong)}",
+      ".dmp-badge[data-badge=\"subscription\"]{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12));color:var(--dmp-accent-strong)}",
       ".dmp-star,.dmp-gear,.dmp-hide-btn,.dmp-prio-btn{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dmp-fg3);font-size:13px;line-height:1;cursor:pointer;opacity:0;transition:opacity .12s,background .12s,color .12s}",
       ".dmp-row:hover .dmp-star,.dmp-row:focus-within .dmp-star,.dmp-row[data-active] .dmp-star,.dmp-star[aria-pressed=\"true\"],.dmp-row:hover .dmp-gear,.dmp-row:focus-within .dmp-gear,.dmp-row[data-active] .dmp-gear,.dmp-gear[aria-pressed=\"true\"],.dmp-row:hover .dmp-hide-btn,.dmp-row:focus-within .dmp-hide-btn,.dmp-row[data-active] .dmp-hide-btn,.dmp-hide-btn[aria-pressed=\"true\"],.dmp-row:hover .dmp-prio-btn,.dmp-row:focus-within .dmp-prio-btn,.dmp-row[data-active] .dmp-prio-btn{opacity:1}",
       ".dmp-prio-btn:disabled{opacity:0;cursor:not-allowed}",
       ".dmp-row:hover .dmp-prio-btn:disabled,.dmp-row:focus-within .dmp-prio-btn:disabled,.dmp-row[data-active] .dmp-prio-btn:disabled{opacity:.3}",
       ".dmp-star[aria-pressed=\"true\"],.dmp-gear[aria-pressed=\"true\"]{color:var(--dmp-accent-strong)}",
       ".dmp-hide-btn[aria-pressed=\"true\"]{color:var(--dsw-alias-state-error-primary,#B53333)}",
-      ".dmp-star:hover,.dmp-gear:hover,.dmp-prio-btn:hover:not(:disabled){background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12));color:var(--dmp-accent-strong)}",
+      ".dmp-star:hover,.dmp-gear:hover,.dmp-prio-btn:hover:not(:disabled){background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12));color:var(--dmp-accent-strong)}",
       ".dmp-hide-btn:hover{background:rgba(181,51,51,.12);color:var(--dsw-alias-state-error-primary,#B53333)}",
-      ".dmp-rank{flex:none;padding:1px 6px;border-radius:6px;background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12));color:var(--dmp-accent-strong);font-family:var(--dmp-mono);font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:16px}",
+      ".dmp-rank{flex:none;padding:1px 6px;border-radius:6px;background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12));color:var(--dmp-accent-strong);font-family:var(--dmp-mono);font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:16px}",
       ".dmp-cap-bar{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:6px}",
-      ".dmp-cap-chip{height:23px;padding:0 6px;border:1px solid var(--dmp-border-soft);border-radius:999px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:10.5px;font-weight:500;cursor:pointer;transition:background .12s,border-color .12s,color .12s}",
+      ".dmp-cap-chip{height:24px;padding:0 7px;border:1px solid var(--dmp-border-soft);border-radius:999px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:10.5px;font-weight:500;cursor:pointer;transition:background .12s,border-color .12s,color .12s}",
       ".dmp-cap-chip:hover{background:var(--dmp-hover);color:var(--dmp-fg)}",
-      ".dmp-cap-chip[aria-pressed=\"true\"]{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12));border-color:var(--cldesh-accent,#D97757);color:var(--dmp-accent-strong);font-weight:600}",
+      ".dmp-cap-chip[aria-pressed=\"true\"]{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12));border-color:var(--cldesh-accent,#2F8A57);color:var(--dmp-accent-strong);font-weight:600}",
       ".dmp-cap-hide-match{margin-left:auto;border-style:dashed;color:var(--dmp-fg3)}",
       ".dmp-cap-hide-match:hover{border-color:var(--dsw-alias-state-error-primary,#B53333);color:var(--dsw-alias-state-error-primary,#B53333)}",
       ".dmp-section-actions{display:flex;align-items:center;gap:4px;opacity:0;transition:opacity .12s}",
       ".dmp-section:hover .dmp-section-actions,.dmp-section:focus-within .dmp-section-actions{opacity:1}",
       ".dmp-sec-btn{height:22px;padding:0 8px;border:1px solid var(--dmp-border-soft);border-radius:6px;background:transparent;color:var(--dmp-fg3);font:inherit;font-size:11px;cursor:pointer}",
-      ".dmp-sec-btn:hover,.dmp-sec-btn[aria-pressed=\"true\"]{border-color:var(--cldesh-accent,#D97757);color:var(--dmp-accent-strong);background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12))}",
+      ".dmp-sec-btn:hover,.dmp-sec-btn[aria-pressed=\"true\"]{border-color:var(--cldesh-accent,#2F8A57);color:var(--dmp-accent-strong);background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12))}",
       ".dmp-alias-input{flex:1 1 180px;height:28px;padding:0 10px;border:1px solid var(--dmp-border);border-radius:7px;background:var(--dmp-bg);color:var(--dmp-fg);font:inherit;font-size:12px;outline:0}",
-      ".dmp-alias-input:focus{border-color:var(--cldesh-accent,#D97757)}",
-      ".dmp-alias-input:focus-visible{border-color:var(--cldesh-focus,#B54F2F);box-shadow:0 0 0 1px var(--cldesh-focus,#B54F2F)}",
+      ".dmp-alias-input:focus{border-color:var(--cldesh-accent,#2F8A57)}",
+      ".dmp-alias-input:focus-visible{border-color:var(--cldesh-focus,#1F6B42);box-shadow:0 0 0 1px var(--cldesh-focus,#1F6B42)}",
       ".dmp-mini-btn{height:24px;padding:0 8px;border:1px solid var(--dmp-border-soft);border-radius:6px;background:var(--dmp-bg);color:var(--dmp-fg2);font:inherit;font-size:11.5px;cursor:pointer}",
-      ".dmp-mini-btn:hover:not(:disabled){border-color:var(--cldesh-accent,#D97757);color:var(--dmp-accent-strong)}",
+      ".dmp-mini-btn:hover:not(:disabled){border-color:var(--cldesh-accent,#2F8A57);color:var(--dmp-accent-strong)}",
       ".dmp-mini-btn:disabled{opacity:.4;cursor:not-allowed}",
       ".dmp-config{display:flex;flex-direction:column;gap:10px;margin:0 0 6px;padding:12px 14px 14px 36px;border:1px solid var(--dmp-border-soft);border-top:0;border-radius:0 0 10px 10px;background:var(--dmp-bg2);font-size:12px}",
       ".dmp-config-details{padding-bottom:6px;border-bottom:1px solid var(--dmp-border-soft);color:var(--dmp-fg3);font-family:var(--dmp-mono);font-size:11px}",
@@ -3527,10 +3602,10 @@ window.__ModuleLoader__.load({
       ".dmp-config-switches{display:flex;flex-wrap:wrap;gap:6px 16px}",
       ".dmp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px 20px;color:var(--dmp-fg3);text-align:center}",
       ".dmp-empty-action{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border:1px solid var(--dmp-border);border-radius:8px;background:var(--dmp-bg2);color:var(--dmp-accent-strong);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}",
-      ".dmp-empty-action:hover{border-color:var(--cldesh-accent,#D97757);background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12))}",
-      ".dmp-empty-action:focus-visible{outline:2px solid var(--cldesh-focus,#B54F2F);outline-offset:1px}",
+      ".dmp-empty-action:hover{border-color:var(--cldesh-accent,#2F8A57);background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12))}",
+      ".dmp-empty-action:focus-visible{outline:2px solid var(--cldesh-focus,#1F6B42);outline-offset:1px}",
       ".dmp-more{display:block;width:100%;margin-top:6px;padding:8px;border:1px dashed var(--dmp-border);border-radius:9px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:12px;font-weight:500;cursor:pointer}",
-      ".dmp-more:hover{color:var(--dmp-accent-strong);border-color:var(--cldesh-accent,#D97757);background:var(--dmp-hover)}",
+      ".dmp-more:hover{color:var(--dmp-accent-strong);border-color:var(--cldesh-accent,#2F8A57);background:var(--dmp-hover)}",
       ".dmp-sub{margin-top:8px}",
       ".dmp-sub-note{margin:0 8px 8px;color:var(--dmp-fg3);font-size:12px;line-height:17px}",
       ".dmp-sub-card{margin:0 2px 8px;padding:10px 12px;border:1px solid var(--dmp-border-soft);border-radius:10px;background:var(--dmp-bg2)}",
@@ -3544,27 +3619,27 @@ window.__ModuleLoader__.load({
       ".dmp-sub-card[data-state=\"error\"] .dmp-sub-state{color:var(--dsw-alias-state-error-primary,#B53333)}",
       ".dmp-sub-agents{margin:6px 0 0;padding:0 0 0 26px;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:3px 12px}",
       ".dmp-sub-agent{display:flex;align-items:baseline;gap:8px;min-width:0;min-height:22px}",
-      ".dmp-btn-primary{flex:none;height:26px;padding:0 12px;border:0;border-radius:7px;background:var(--cldesh-accent-solid,#B54F2F);color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}",
-      ".dmp-btn-primary:hover:not(:disabled){background:var(--cldesh-accent-hover,#9E4326)}",
+      ".dmp-btn-primary{flex:none;height:26px;padding:0 12px;border:0;border-radius:7px;background:var(--cldesh-accent-solid,#1F6B42);color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}",
+      ".dmp-btn-primary:hover:not(:disabled){background:var(--cldesh-accent-hover,#175334)}",
       ".dmp-foot{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px 12px;border-top:1px solid var(--dmp-border-soft);background:var(--dmp-bg2)}",
       ".dmp-foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}",
       ".dmp-foot-group{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}",
       ".dmp-foot-label{color:var(--dmp-fg3);font-size:11.5px;font-weight:600}",
       ".dmp-link{flex:none;height:26px;padding:0 7px;border:0;border-radius:6px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:12px;font-weight:500;cursor:pointer}",
-      ".dmp-link:hover{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12));color:var(--dmp-accent-strong)}",
+      ".dmp-link:hover{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12));color:var(--dmp-accent-strong)}",
       ".dmp-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:8px;background:var(--dmp-hover)}",
       ".dmp-config .dmp-seg{background:var(--dmp-bg)}",
       ".dmp-seg-btn{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:12px;cursor:pointer}",
       ".dmp-seg-btn:hover:not(:disabled){color:var(--dmp-fg)}",
-      ".dmp-seg-btn[aria-checked=\"true\"]{background:var(--dmp-bg);color:var(--dmp-fg);box-shadow:inset 0 0 0 1px var(--cldesh-accent,#D97757);font-weight:600}",
-      ".dmp-config .dmp-seg-btn[aria-checked=\"true\"]{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgba(217,119,87,.12))}",
+      ".dmp-seg-btn[aria-checked=\"true\"]{background:var(--dmp-bg);color:var(--dmp-fg);box-shadow:inset 0 0 0 1px var(--cldesh-accent,#2F8A57);font-weight:600}",
+      ".dmp-config .dmp-seg-btn[aria-checked=\"true\"]{background:var(--dsw-specific-sidebar-nav-item-active-accent,rgb(var(--cldesh-accent-rgb,47 138 87)/.12))}",
       ".dmp-seg-btn:disabled{opacity:.55;cursor:not-allowed}",
-      ".dmp-switch{display:inline-flex;align-items:center;gap:6px;padding:2px 4px;border:0;border-radius:6px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:12px;cursor:pointer}",
+      ".dmp-switch{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:2px 4px;border:0;border-radius:6px;background:transparent;color:var(--dmp-fg2);font:inherit;font-size:12px;cursor:pointer}",
       ".dmp-switch:hover:not(:disabled){color:var(--dmp-fg)}",
       ".dmp-switch:disabled{opacity:.5;cursor:not-allowed}",
       ".dmp-switch-track{position:relative;flex:none;width:28px;height:16px;border-radius:999px;corner-shape:round;background:var(--dmp-border);transition:background .12s}",
       ".dmp-switch-track::after{content:\"\";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;corner-shape:round;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .12s}",
-      ".dmp-switch[aria-checked=\"true\"] .dmp-switch-track{background:var(--cldesh-accent,#D97757)}",
+      ".dmp-switch[aria-checked=\"true\"] .dmp-switch-track{background:var(--cldesh-accent,#2F8A57)}",
       ".dmp-switch[aria-checked=\"true\"] .dmp-switch-track::after{transform:translateX(12px)}",
       ".dmp-hints{margin:0;padding:8px 10px;border:1px solid var(--dmp-border);border-radius:8px;background:var(--dmp-bg);color:var(--dmp-fg2);font-family:var(--dmp-mono);font-size:10.5px;line-height:15px;white-space:normal;overflow-wrap:anywhere}",
       // Tres teclas a la vista; el resto, tras «Atajos» (un <details> real, sin estado propio).
@@ -3573,22 +3648,22 @@ window.__ModuleLoader__.load({
       ".dmp-help-btn{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1px solid var(--dmp-border-soft);border-radius:6px;background:transparent;color:var(--dmp-fg3);font:inherit;font-size:11.5px;cursor:pointer;list-style:none}",
       ".dmp-help-btn::-webkit-details-marker{display:none}",
       ".dmp-help-btn:hover{color:var(--dmp-fg);border-color:var(--dmp-border)}",
-      ".dmp-help-btn:focus-visible{outline:2px solid var(--cldesh-focus,#B54F2F);outline-offset:2px}",
-      ".dmp-help[open] .dmp-help-btn{color:var(--dmp-accent-strong);border-color:var(--cldesh-accent,#D97757)}",
+      ".dmp-help-btn:focus-visible{outline:2px solid var(--cldesh-focus,#1F6B42);outline-offset:2px}",
+      ".dmp-help[open] .dmp-help-btn{color:var(--dmp-accent-strong);border-color:var(--cldesh-accent,#2F8A57)}",
       // Abierto ocupa su propio renglón del pie: la lista de teclas crece sin tapar los controles.
       ".dmp-help[open]{flex:1 1 100%}",
       ".dmp-help .dmp-hints{margin:6px 0 0;width:auto;box-shadow:none}",
       ".dmp-switch-count{flex:none;padding:0 5px;border-radius:4px;background:var(--dmp-hover);color:var(--dmp-fg3);font-size:10.5px;line-height:15px;font-variant-numeric:tabular-nums}",
-      ".dmp-rail-item:focus-visible,.dmp-star:focus-visible,.dmp-gear:focus-visible,.dmp-hide-btn:focus-visible,.dmp-prio-btn:focus-visible,.dmp-cap-chip:focus-visible,.dmp-sec-btn:focus-visible,.dmp-mini-btn:focus-visible,.dmp-retry:focus-visible,.dmp-seg-btn:focus-visible,.dmp-switch:focus-visible,.dmp-link:focus-visible,.dmp-btn-primary:focus-visible,.dmp-more:focus-visible,.dmp-search-clear:focus-visible{outline:2px solid var(--cldesh-focus,#B54F2F);outline-offset:2px;opacity:1}",
+      ".dmp-rail-item:focus-visible,.dmp-star:focus-visible,.dmp-gear:focus-visible,.dmp-hide-btn:focus-visible,.dmp-prio-btn:focus-visible,.dmp-cap-chip:focus-visible,.dmp-sec-btn:focus-visible,.dmp-mini-btn:focus-visible,.dmp-retry:focus-visible,.dmp-seg-btn:focus-visible,.dmp-switch:focus-visible,.dmp-link:focus-visible,.dmp-btn-primary:focus-visible,.dmp-more:focus-visible,.dmp-search-clear:focus-visible{outline:2px solid var(--cldesh-focus,#1F6B42);outline-offset:2px;opacity:1}",
       // narrow: rail becomes a chips row
       ".dmp-panel[data-narrow] .dmp-body{display:flex;flex-direction:column}",
       ".dmp-panel[data-narrow] .dmp-rail{flex:none;flex-direction:row;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding:8px 24px 8px 12px;border-right:0;border-bottom:1px solid var(--dmp-border-soft);scrollbar-width:none;mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 20px),transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 20px),transparent 100%)}",
       ".dmp-panel[data-narrow] .dmp-rail::-webkit-scrollbar{display:none}",
       ".dmp-panel[data-narrow] .dmp-rail-head,.dmp-panel[data-narrow] .dmp-rail-sep{display:none}",
       ".dmp-panel[data-narrow] .dmp-rail-item{width:auto;min-height:30px;padding:0 10px;border:1px solid var(--dmp-border-soft);border-radius:8px;white-space:nowrap;scroll-snap-align:start}",
-      ".dmp-panel[data-narrow] .dmp-rail-item[aria-pressed=\"true\"]{border-color:var(--cldesh-accent,#D97757)}",
+      ".dmp-panel[data-narrow] .dmp-rail-item[aria-pressed=\"true\"]{border-color:var(--cldesh-accent,#2F8A57)}",
       ".dmp-panel[data-narrow] .dmp-badges{max-width:100%}",
-      ".dmp-panel[data-narrow] .dmp-help{flex:1 1 100%}",
+      ".dmp-panel[data-narrow] .dmp-help:not([open]){margin-left:auto}",
       ".dmp-panel[data-narrow] .dmp-hints-short{display:none}",
       // En pantalla táctil las cinco acciones de fila ocupaban un renglón entero: prioridad vive en la
       // configuración de la fila (⚙) y aquí quedan ★, ocultar y ⚙ dentro del objetivo de 44 px.
@@ -3600,6 +3675,7 @@ window.__ModuleLoader__.load({
       // se acota y rueda dentro de sí mismo, así siempre se ven modelos y no se pierde ningún control.
       ".dmp-panel[data-narrow] .dmp-foot{max-height:42%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}",
       "@media (pointer:coarse),(max-width:760px){.dmp-trigger,.dmp-rail-item,.dmp-cap-chip,.dmp-sec-btn,.dmp-mini-btn,.dmp-btn-primary,.dmp-link,.dmp-seg-btn,.dmp-switch,.dmp-retry,.dmp-more,.dmp-alias-input,.dmp-help-btn,.dmp-empty-action{min-height:44px}.dmp-star,.dmp-gear,.dmp-hide-btn,.dmp-prio-btn{width:44px;height:44px}.dmp-row{min-height:44px}}",
+      "@media (pointer:coarse){.dmp-panel[data-narrow] .dmp-rail-item{min-height:44px}}",
       "@media (pointer:coarse),(max-width:760px){.dmp-panel[data-narrow] .dmp-cap-bar{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-right:20px;mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 20px),transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 20px),transparent 100%)}.dmp-panel[data-narrow] .dmp-cap-bar::-webkit-scrollbar{display:none}.dmp-panel[data-narrow] .dmp-cap-chip,.dmp-panel[data-narrow] .dmp-link,.dmp-panel[data-narrow] .dmp-switch{flex:none;white-space:nowrap;scroll-snap-align:start}.dmp-panel[data-narrow] .dmp-row{flex-wrap:wrap;row-gap:4px}.dmp-panel[data-narrow] .dmp-copy{flex:1 1 calc(100% - 30px)}.dmp-panel[data-narrow] .dmp-badges{max-width:100%}}",
       "@media (hover:none){.dmp-section-actions{opacity:1}.dmp-star,.dmp-gear,.dmp-hide-btn,.dmp-prio-btn{opacity:1}}",
       ".dmp-trigger,.dmp-close,.dmp-rail-item,.dmp-row,.dmp-cap-chip,.dmp-mini-btn,.dmp-btn-primary,.dmp-seg-btn,.dmp-star,.dmp-gear,.dmp-hide-btn,.dmp-prio-btn,.dmp-sec-btn,.dmp-retry,.dmp-more,.dmp-empty-action,.dmp-link,.dmp-switch,.dmp-search-clear{transition:background .12s,border-color .12s,color .12s,opacity .12s,transform 100ms cubic-bezier(0.2, 0, 0, 1)}",
@@ -3620,10 +3696,14 @@ window.__ModuleLoader__.load({
         }
       };
       const rpcFor = (prefix) => () => {
-        const connection = getService("connection");
-        const rpc = connection && connection.rpc;
-        if (!rpc || typeof rpc.call !== "function") return undefined;
-        return (endpoint, payload, signal) => rpc.call("/api", prefix + endpoint, payload === undefined ? {} : payload, signal);
+        try {
+          const connection = getService("connection");
+          const rpc = connection && connection.rpc;
+          if (!rpc || typeof rpc.call !== "function") return undefined;
+          return (endpoint, payload, signal) => rpc.call("/api", prefix + endpoint, payload === undefined ? {} : payload, signal);
+        } catch {
+          return undefined;
+        }
       };
       const prefs = createPrefs();
       const fast = createFast(rpcFor("codex-subscription/"));
@@ -3631,7 +3711,11 @@ window.__ModuleLoader__.load({
       const meta = createMeta(rpcFor(""));
       const accounts = createAccounts(rpcFor(""));
       const hub = createHub();
-      if (typeof ctx.provide === "function") ctx.provide("modelPickerUi", Object.freeze({ open: (detail) => hub.open(detail, true) }));
+      try {
+        if (typeof ctx.provide === "function") ctx.provide("modelPickerUi", Object.freeze({ open: (detail) => hub.open(detail, true) }));
+      } catch {
+        // Sin el servicio opcional el selector sigue montado en su ranura.
+      }
       const bindScopes = () => {
         const bind = scopeBinder(getService);
         if (!bind) return;
@@ -3701,7 +3785,7 @@ window.__ModuleLoader__.load({
         const models = scope.modelDirectories || (typeof scope.get === "function" ? scope.get("modelDirectories") : undefined);
         if (!models || typeof models.directoryFor !== "function") return;
         const slots = scope.slots || (typeof scope.get === "function" ? scope.get("slots") : undefined);
-        if (!slots) return;
+        if (!slots || typeof slots.inject !== "function" || typeof slots.register !== "function") return;
         const effect = typeof scope.effect === "function" ? scope.effect.bind(scope) : ctx.effect.bind(ctx);
         effect(() => {
           if (typeof document === "undefined" || !document.head) return undefined;
@@ -3720,10 +3804,15 @@ window.__ModuleLoader__.load({
             bindScopes();
             const sessions = getService("sessions");
             let directory;
+            let directoryStore;
             let selectFailure = null;
             try {
               directory = models.directoryFor(sessionId);
+              directoryStore = directory && directory.store;
             } catch {
+              directory = null;
+            }
+            if (!directory || !directoryStore) {
               return Object.assign({ available: false, directory: EMPTY_DIRECTORY, load: () => {}, refresh: () => {}, select: () => Promise.resolve(false), selectError: () => null }, shared);
             }
             const available = !sessions || typeof sessions.subagentAddress !== "function" || sessions.subagentAddress(sessionId) === undefined;
@@ -3737,27 +3826,28 @@ window.__ModuleLoader__.load({
             };
             return Object.assign({
               available,
-              directory: directory.store,
+              directory: directoryStore,
               load,
               // Catálogo vivo de los proveedores locales (OpenCode gratis): el botón del pie lo pide
               // antes de invalidar el catálogo del host, así las novedades entran en la lista.
               refreshCatalog: () => {
                 const call = rpcFor("");
                 const rpc = typeof call === "function" ? call : undefined;
-                if (typeof rpc !== "function") return Promise.resolve(undefined);
-                return rpc("dsh-opencode-models/refresh", {});
+                const invoke = typeof rpc === "function" ? rpc() : undefined;
+                if (typeof invoke !== "function") return Promise.resolve(undefined);
+                return invoke("dsh-opencode-models/refresh", {});
               },
               // "Actualizar catálogo": invalidate the shared Host catalog when the service exposes it.
               refresh: () => {
                 if (!available) return;
-                const catalog = models.catalog;
-                if (catalog && typeof catalog.refresh === "function") {
-                  try {
+                try {
+                  const catalog = models.catalog;
+                  if (catalog && typeof catalog.refresh === "function") {
                     catalog.refresh();
                     return;
-                  } catch {
-                    // fall back to load()
                   }
+                } catch {
+                  // fall back to load()
                 }
                 load();
               },
@@ -3766,7 +3856,7 @@ window.__ModuleLoader__.load({
               select: (selection) => {
                 if (!available) return Promise.resolve(false);
                 selectFailure = null;
-                const beforeStore = directory.store;
+                const beforeStore = directoryStore;
                 const beforeCurrent = beforeStore && typeof beforeStore.getSnapshot === "function" ? beforeStore.getSnapshot()?.current : undefined;
                 return Promise.resolve()
                   .then(() => directory.select(selection))
@@ -3778,7 +3868,7 @@ window.__ModuleLoader__.load({
                     }
                     // El host confirma con `current` en el store. Antes se escribía `catalog.value.default`
                     // con la selección pedida aunque no se hubiera guardado: se mostraba como «predeterminado».
-                    const store = directory.store;
+                    const store = directoryStore;
                     const snapshot = store && typeof store.getSnapshot === "function" ? store.getSnapshot() : undefined;
                     const current = snapshot ? snapshot.current : undefined;
                     const confirmed = current !== null && typeof current === "object"
@@ -3792,11 +3882,8 @@ window.__ModuleLoader__.load({
                       return false;
                     }
                     if (!confirmed) {
-                      // El host guardó la selección (ok) pero su store todavía muestra la anterior:
-                      // la proyección de la sesión puede llegar tarde o no llegar en esta pestaña, y la
-                      // etiqueta quedaba congelada aunque el nivel ya hubiera cambiado en el servidor.
-                      // Se refleja lo guardado al instante, solo si nadie más movió `current` mientras
-                      // tanto; el predeterminado del catálogo no se toca sin confirmación del host.
+                      // La proyección de la sesión puede llegar tarde o nunca: se refleja lo guardado solo si nadie
+                      // movió `current` mientras tanto. El predeterminado del catálogo exige confirmación del host.
                       const sameSelection = (a, b) => a?.provider === b?.provider && a?.model === b?.model && a?.reasoningEffort === b?.reasoningEffort;
                       if (snapshot && typeof store.set === "function" && sameSelection(current, beforeCurrent)) {
                         store.set(Object.assign({}, snapshot, {
@@ -3835,9 +3922,11 @@ window.__ModuleLoader__.load({
     exports.inject = inject;
     exports.__test = {
       openQuery,
+      samePosition,
       matchesTokens,
       searchStats,
       highlightRanges,
+      hiddenSetOf,
       filterModels,
       parseQueryFilters,
       sortModelsByPriority,

@@ -1,7 +1,7 @@
 {
   "name": "dsh-external-agents",
   "version": "0.1.0-local",
-  "description": "Inventario y sondeo de agentes externos (Cline por ACP); no delega sin autorización.",
+  "description": "Inventario y sondeo de agentes externos (Cline, Kiro y Devin por ACP); no delega sin autorización.",
   "private": true,
   "type": "module",
   "main": "./lib/index.js",
@@ -15,6 +15,6 @@
   "peerDependencies": {
     "@agentclientprotocol/sdk": "*",
     "@deepseek-ai/cordis": "^4.0.2",
-    "@deepseek-ai/schemastery": "0.2.1-rc.5"
+    "@deepseek-ai/schemastery": "~3.20.0"
   }
 }

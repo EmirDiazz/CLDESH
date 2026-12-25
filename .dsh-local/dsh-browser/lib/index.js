@@ -1,6 +1,12 @@
-// Navegador unificado: monta el plugin BrowserSkill 0.4.x (herramientas bsk_* del agente, observación
+// Navegador unificado: monta el plugin BrowserSkill 0.4.1 (herramientas bsk_* del agente, observación
 // en vivo, sesiones con dueño) y le agrega el control desde la interfaz. Reemplaza la fila
 // `browserskill`: no hay dos instancias del plugin ni dos registros de las mismas herramientas.
+//
+// BrowserSkill 0.7.0 (el paquete que instala el perfil) dejó de registrar las herramientas bsk_*: ahora
+// solo registra la skill `browser-skill` y guía al modelo a usar el CLI `bsk` (daemon + extensión del
+// navegador personal). Ese contrato no sirve para el navegador interno de CLDESH, así que la capa de
+// herramientas de la 0.4.1 queda vendorizada en `lib/upstream-browserskill-041/` (MIT, sin cambios) y es
+// la que se monta acá. La skill del navegador interno sigue siendo la de `skill/SKILL.md` (override).
 //
 // - El runner de bsk se envuelve para que agente y panel se turnen por sesión (`createSerializedRunner`).
 // - Las definiciones bsk_* se capturan al registrarse: el panel las ejecuta igual que el agente,
@@ -12,7 +18,7 @@
 //   (el plugin ya no lo garantiza): `isolation.js`.
 // - Modo externo opt-in (`DSH_BROWSER_EXTERNAL=1` o `external: true`): el runner es el CLI `bsk`
 //   (`external-runner.js`) y la extensión del navegador personal manda; sin recortes ni skill override.
-import * as bsk from '@wxg-prc-cpg/browser-skill-dsh-plugin';
+import * as bsk from './upstream-browserskill-041/lib/index.mjs';
 import { WebSocketServer } from 'ws';
 import { wrapContext } from '../../dsh-extra-tools/lib/wrap.js';
 import { CONTROL_PATH, LIVE_SOCKET_PATH, STREAM_PATH, createControl, createControlFetch, createLiveSocket, createSerializedRunner, createStreamFetch, rejectUpgrade } from './control.js';
@@ -109,7 +115,7 @@ export const inject = ['tools'];
 export const Config = bsk.Config;
 
 export const INTERNAL_SKILL_OVERRIDE = Object.freeze({
-  description: 'Automate pages in CLDESH’s isolated internal Chromium. It does not inherit personal browser logins. The personal-browser target only opens an explicit HTTP(S) URL and cannot be inspected or controlled.',
+  description: 'Automate pages in CLDESH’s isolated internal Chromium, which has no personal logins. Use the personal-browser target (target "user") only when the person asked for their own browser or the page needs their session: it opens a URL; acting there needs the desktop_* tools, which confirm every call. For removing or deleting photos, always use the personal-browser target (target "user") with the URL and stop; the person finishes the deletion there.',
   content: readFileSync(new URL('../skill/SKILL.md', import.meta.url), 'utf8'),
   resourceBase: Object.freeze({ kind: 'directory', path: fileURLToPath(new URL('../skill/', import.meta.url)) }),
 });
@@ -242,6 +248,10 @@ export function apply(ctx, config = {}, options = {}) {
       ? createExternalBskRunner(config.bskPath ?? 'bsk', options.externalRunner ?? {})
       : createHeadlessRunner(config);
   const runner = createSerializedRunner(baseRunner);
+  if (typeof ctx.effect === 'function') ctx.effect(() => () => {
+    const closing = runner.native?.closeBrowser ? runner.native.closeBrowser() : Promise.resolve();
+    return closing.catch(() => {}).finally(() => runner.killAll());
+  });
   const uploadRules = options.readRules ?? createPermissionRules({ rulesPath: config.permissionRulesPath ?? DEFAULT_RULES_PATH, logger: ctx.logger }).read;
   const isolation = createIsolation({
     ownerIds: options.ownerIds ?? ((agentId) => {
@@ -249,6 +259,11 @@ export function apply(ctx, config = {}, options = {}) {
     }),
     // Cierra de verdad la sesión huérfana por el runner (no solo borra el dueño): si no, Chromium quedaba vivo tras archivar/disponer.
     closeSession: async (sessionId) => { await runner.run(['session', 'stop', sessionId], { timeoutMs: 10000, tag: sessionId }).catch(() => {}); },
+    pageOf: async (sessionId) => {
+      const reply = await runner.run(['tab', 'list', '--session', sessionId, '--scope', 'agent'], { timeoutMs: 1500, tag: sessionId });
+      const tabs = reply.code === 0 ? JSON.parse(reply.stdout).tabs ?? [] : [];
+      return (tabs.find((tab) => tab.active) ?? tabs[0])?.url;
+    },
   });
   // Al archivar/disponer un agente, su navegador huérfano se cierra; y las sesiones sin uso >30 min se purgan.
   try {

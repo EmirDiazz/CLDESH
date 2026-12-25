@@ -143,7 +143,6 @@ const HINT_MARK = '\nNext step: ';
 
 /**
  * Captura que no responde ni tras el reintento del runner: qué probar, en orden de lo que suele servir.
- * Carencia del 06/11/2026: «CDP timeout en Page.captureScreenshot» sin decir nada más.
  */
 const SCREENSHOT_TIMEOUT_HINT = `the screenshot did not come back even after a longer retry: ask for less to capture (an @eN ref, or a narrower viewport with ${TOOL.assist}({ action: "resize" })), repeat with animations: "disabled" so a moving page stops repainting, and check ${TOOL.inspect}({ action: "network" }) for requests that never finish`;
 

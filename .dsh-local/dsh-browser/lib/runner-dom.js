@@ -40,19 +40,19 @@ const el = (${lookupTarget})(raw, ${openDomRoots});`;
  * Valida sintaxis del selector y evalúa `bodyExpr` (que recibe `el` en ámbito) sobre la pestaña CDP.
  * Si `returnByValue` es false, devuelve el resultado crudo de `Runtime.evaluate`.
  */
-export async function evalOnTarget(sendCdp, tab, target, bodyExpr, { returnByValue = true, timeoutMs } = {}) {
+export async function evalOnTarget(sendCdp, tab, target, bodyExpr, { returnByValue = true, timeoutMs, signal } = {}) {
   if (typeof target !== 'string' || target.trim() === '') throw missingTargetError();
   const syntax = playwrightSyntaxError(target);
   if (syntax) throw syntax;
   const expression = `(() => {\n${targetLookupExpr(target)}\n${bodyExpr}\n})()`;
-  const res = await sendCdp('Runtime.evaluate', { expression, returnByValue }, tab.cdpSessionId, timeoutMs);
+  const res = await sendCdp('Runtime.evaluate', { expression, returnByValue }, tab.cdpSessionId, timeoutMs, signal);
   const selectorFail = invalidSelectorError(res?.exceptionDetails, target);
   if (selectorFail) throw selectorFail;
   return returnByValue ? res?.result?.value : res;
 }
 
 /** Centro visible de un elemento (tras desplazarlo al centro si `scrollFirst` es true). */
-export async function resolveElementCenter(sendCdp, tab, target, scrollFirst = true) {
+export async function resolveElementCenter(sendCdp, tab, target, scrollFirst = true, signal = undefined) {
   const val = await evalOnTarget(sendCdp, tab, target, `
     if (!el) return null;
     if (${scrollFirst ? 'true' : 'false'}) {
@@ -66,7 +66,7 @@ export async function resolveElementCenter(sendCdp, tab, target, scrollFirst = t
       height: Math.round(r.height),
       tag: (el.tagName || '').toLowerCase(),
     };
-  `);
+  `, { signal });
   if (!val) throw Object.assign(new Error(`Elemento no encontrado en la página: ${target} (observa de nuevo: las refs cambian al navegar)`), { code: 'not_found' });
   return val;
 }

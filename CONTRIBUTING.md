@@ -6,7 +6,7 @@ host): la raíz del repo es la carpeta del perfil, que se clona en
 
 ## Antes de empezar
 
-- Windows 10/11 x64, PowerShell 5.1+, Node.js 22 o superior, pnpm e Internet
+- Windows 10/11 x64, PowerShell 5.1+, Node.js 24.22.3 o superior (o 26.13.1+), pnpm e Internet
   la primera vez (`pnpm install` baja el host fijado en `pnpm-lock.yaml`).
 - Instalación: `powershell -ExecutionPolicy Bypass -File .\INSTALAR.ps1`
   (ver el README para las opciones `-SinOffice`/`-SinCline`/`-SinAccesoDirecto`).

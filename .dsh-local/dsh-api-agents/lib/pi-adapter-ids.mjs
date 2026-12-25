@@ -59,11 +59,47 @@ export async function* withUniqueToolCallIds(chunks, messages) {
   }
 }
 
-/** Adaptador del host con `stream` y `prepareCall().stream` pasando por `withUniqueToolCallIds`. */
-export function uniqueIdAdapter(adapter) {
-  const wrapStream = (stream) => (options) => withUniqueToolCallIds(stream(options), options?.messages);
+// El log admite primero la tarea. Solo al enviar adelantamos la base, el catálogo y el snapshot iniciales,
+// sin elevarlos a system ni mover actualizaciones, políticas de sesión o recordatorios finales.
+function sharedPrefix(messages) {
+  const [system, task, base] = messages;
+  if (system?.role !== 'system' || system.source?.kind !== 'system-prompt' || task?.role !== 'user') return messages;
+  const source = task.source;
+  if (source?.kind !== 'user' && !(source?.kind === 'agent-message' && source.form === 'relay')) return messages;
+
+  const meta = base?.source;
+  const hasBase = base?.role === 'user' && meta?.kind === 'agent-instructions' && meta.form === 'instructions'
+    && meta.baseline === true && typeof meta.baselineIdentity === 'string' && meta.baselineIdentity.length > 0 && Array.isArray(meta.changes);
+  const contextIndex = hasBase ? 3 : 2;
+  const context = messages[contextIndex];
+  const catalog = messages[contextIndex + 1];
+  const skills = catalog?.source;
+  if (context?.role === 'user' && context.source?.kind === 'runtime-context' && context.source.form === 'snapshot'
+      && catalog?.role === 'user' && skills?.kind === 'skill-catalog' && skills.form === 'catalog'
+      && !skills.update && !skills.incomplete && Array.isArray(skills.entries)) {
+    const prefix = hasBase ? [base, catalog, context] : [catalog, context];
+    return messages.toSpliced(1, contextIndex + 1, ...prefix, task);
+  }
+  return hasBase ? messages.toSpliced(1, 2, base, task) : messages;
+}
+
+// Marca que lee `dsh-extra-tools/deferred`: solo las rutas de este adaptador recortan la lista de herramientas.
+const PROJECTS_DEFERRED = Symbol.for('cldesh.projects-deferred-tools');
+
+export function uniqueIdAdapter(adapter, getDeferredTools) {
+  const wrapStream = (stream) => (options) => {
+    let request = options;
+    if (options && options.purpose === undefined && options.sessionId && Array.isArray(options.messages)) {
+      // El reordenamiento de la base solo está medido con este modelo; la lista diferida vale para todos.
+      const messages = options.model === 'deepseek-v4.1-flash-1214' ? sharedPrefix(options.messages) : options.messages;
+      const tools = options.tools?.length ? getDeferredTools?.()?.project(options) ?? options.tools : options.tools;
+      if (messages !== options.messages || tools !== options.tools) request = { ...options, messages, tools };
+    }
+    return withUniqueToolCallIds(stream(request), options?.messages);
+  };
   return new Proxy(adapter, {
     get(target, key) {
+      if (key === PROJECTS_DEFERRED) return getDeferredTools !== undefined;
       if (key === 'stream') return wrapStream((options) => target.stream(options));
       if (key === 'prepareCall') {
         return async (...args) => {
@@ -78,10 +114,10 @@ export function uniqueIdAdapter(adapter) {
 }
 
 /** `ctx.llm` cuyo `registerAdapter` registra el adaptador con ids únicos. */
-function wrapLlm(llm) {
+function wrapLlm(llm, getDeferredTools) {
   return new Proxy(llm, {
     get(target, key) {
-      if (key === 'registerAdapter') return (providers, adapter) => target.registerAdapter(providers, uniqueIdAdapter(adapter));
+      if (key === 'registerAdapter') return (providers, adapter) => target.registerAdapter(providers, uniqueIdAdapter(adapter, getDeferredTools));
       const value = Reflect.get(target, key, target);
       return typeof value === 'function' ? value.bind(target) : value;
     },
@@ -89,7 +125,7 @@ function wrapLlm(llm) {
 }
 
 export function apply(ctx, config) {
-  const llm = wrapLlm(ctx.llm);
+  const llm = wrapLlm(ctx.llm, () => ctx.get('cldeshDeferredTools'));
   const wrapped = new Proxy(ctx, {
     get(target, key) {
       if (key === 'llm') return llm;

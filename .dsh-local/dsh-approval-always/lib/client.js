@@ -197,6 +197,12 @@ window.__ModuleLoader__.load({
       if (BROWSER_TOOLS.includes(tool)) return { action: "Usar el navegador integrado", target: str(a.url) || str(a.action) || str(a.target) || str(a.expression), label: "Navegador" };
       if (tool === "web_fetch") return { action: "Abrir una página web", target: str(a.url), label: "Dirección" };
       if (tool === "web_search") return { action: "Buscar en la web", target: Array.isArray(a.queries) ? a.queries.filter((q) => typeof q === "string").join(" · ") || undefined : str(a.query), label: "Consulta" };
+      if (tool.startsWith("desktop_")) {
+        const action = tool === "desktop_input" ? "Usar el mouse y el teclado de tu computadora"
+          : tool === "desktop_window_control" ? "Cambiar una ventana de tu computadora"
+            : tool === "desktop_clipboard" ? "Usar el portapapeles de tu computadora" : "Mirar el escritorio de tu computadora";
+        return { action, target: str(a.title) || str(a.window), label: "Ventana" };
+      }
       return { action: "Usar la herramienta " + tool, target: str(a.command) || str(a.file_path) || str(a.path) || str(a.url), label: "Detalle" };
     }
 
@@ -238,20 +244,24 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * «Rechazar con motivo»: responde `rejected` y después le manda el motivo al chat
-     * como mensaje de la persona (steer; si el host no lo admite, a la cola).
-     * Devuelve { delivered } para avisar si el motivo no llegó.
+     * «Rechazar con motivo»: primero manda el motivo al chat como mensaje de la persona
+     * (steer; si el host no lo admite, a la cola) y solo entonces responde `rejected`.
+     * Si el motivo no se pudo admitir, no rechaza y quien llama muestra el error.
      */
     async function rejectWithReason({ why, answer, send }) {
       const text = typeof why === "string" ? why.trim() : "";
       if (!text) throw new Error("Escribe el motivo o usa «Rechazar».");
-      await answer("rejected");
+      let outcome;
       try {
-        const outcome = await send(text);
-        return { delivered: Boolean(outcome && outcome.ok) };
+        outcome = await send(text);
       } catch (_) {
-        return { delivered: false };
+        outcome = undefined;
       }
+      if (!outcome || outcome.ok !== true) {
+        throw new Error("No se pudo enviar tu motivo al chat; la aprobación sigue pendiente. Reintenta o pulsa «Rechazar».");
+      }
+      await answer("rejected");
+      return { delivered: true };
     }
 
     function isApproval(pending) {
@@ -275,6 +285,13 @@ window.__ModuleLoader__.load({
       return event.key === "Enter" ? "allowed-once" : "rejected";
     }
 
+    /** Ctrl+Shift+Enter y Ctrl+Shift+Backspace responden desde cualquier parte: nadie los escribe sin querer. */
+    function chordOutcome(event) {
+      if (!event || event.defaultPrevented || event.repeat || event.isComposing) return undefined;
+      if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return undefined;
+      return event.key === "Enter" ? "allowed-once" : event.key === "Backspace" ? "rejected" : undefined;
+    }
+
     /** Estado de un chat según la proyección `permissions` del host: full | auto | otro. */
     function accessKind(selection) {
       const value = selection && typeof selection.currentValue === "string" ? selection.currentValue : undefined;
@@ -286,13 +303,16 @@ window.__ModuleLoader__.load({
     /** Subchats (en cualquier nivel) de `sessionId` que esperan una aprobación. */
     function pendingChildApprovals(sessionId, byId, status) {
       if (!sessionId || !byId || !status || typeof status.forEach !== "function") return [];
+      const parentOf = (row) => typeof row?.parentId === "string" ? row.parentId
+        : typeof row?.parentSessionId === "string" ? row.parentSessionId : null;
       const descends = (id) => {
         const seen = new Set();
         let cursor = byId[id];
-        while (cursor && cursor.parentSessionId && !seen.has(cursor.parentSessionId)) {
-          if (cursor.parentSessionId === sessionId) return true;
-          seen.add(cursor.parentSessionId);
-          cursor = byId[cursor.parentSessionId];
+        while (cursor && parentOf(cursor) && !seen.has(parentOf(cursor))) {
+          const parent = parentOf(cursor);
+          if (parent === sessionId) return true;
+          seen.add(parent);
+          cursor = byId[parent];
         }
         return false;
       };
@@ -343,18 +363,17 @@ window.__ModuleLoader__.load({
     const CSS = [
       ".daa-root{padding:8px calc(var(--dsh-composer-side-clearance,0px) + 16px) 12px;display:flex;flex-direction:column;align-items:center;outline:none}",
       ".daa-card{width:100%;max-width:var(--dsh-chat-content-width,748px);border:1px solid var(--dsw-alias-state-warn-secondary);background:var(--dsw-specific-input-major);box-shadow:var(--dsw-shadow-lv2);border-radius:20px;overflow:hidden;box-sizing:border-box}",
-      ".daa-root,.daa-band{--daa-ring:var(--cldesh-focus,#B54F2F)}",
-      "body[data-ds-dark-theme] .daa-root,body[data-ds-dark-theme] .daa-band{--daa-ring:var(--cldesh-focus,#D97757)}",
+      ".daa-root,.daa-band{--daa-ring:var(--cldesh-focus,#1F6B42)}",
+      "body[data-ds-dark-theme] .daa-root,body[data-ds-dark-theme] .daa-band{--daa-ring:var(--cldesh-focus,#62BE8A)}",
       // Anillo sólido: el halo translúcido de antes no llegaba a 3:1 sobre la tarjeta.
       ".daa-root:focus-visible .daa-card{box-shadow:0 0 0 2px var(--daa-ring)}",
       ".daa-strip{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:13px;line-height:18px;background:var(--dsw-alias-state-warn-tertiary);color:var(--dsw-alias-label-primary)}",
       ".daa-strip-text{flex:1;min-width:0}",
       ".daa-origin{font-size:12px;color:var(--dsw-alias-label-secondary)}",
       ".daa-dot{flex:none;width:8px;height:8px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-state-warn-primary)}",
-      ".daa-spinner{flex:none;width:14px;height:14px;border-radius:50%;corner-shape:round;border:2px solid currentColor;border-right-color:transparent;animation:daa-spin 2.4s linear infinite;box-sizing:border-box}",
-      "@keyframes daa-spin{to{transform:rotate(360deg)}}",
+      ".daa-spinner{flex:none;display:inline-block;width:15px;height:15px;background:currentColor;-webkit-mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;mask:var(--cldesh-mark-quick,radial-gradient(circle,#000 36%,transparent 40%)) center/100% 100% no-repeat;animation:cldesh-mark-long 1ms 5.2s step-end forwards}",
       // Con movimiento reducido queda quieto y visible: el anillo y su hueco se leen igual.
-      "@media (prefers-reduced-motion:reduce){.daa-spinner{animation:none}}",
+      "@media (prefers-reduced-motion:reduce){.daa-spinner{animation:none;-webkit-mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%));mask-image:var(--cldesh-mark,radial-gradient(circle,#000 36%,transparent 40%))}}",
       ".daa-body{display:flex;flex-direction:column;gap:8px;padding:12px 16px 0;max-height:var(--dsh-composer-text-max-height,240px);overflow-y:auto;box-sizing:border-box;outline:none}",
       ".daa-body:focus-visible{box-shadow:inset 0 0 0 2px var(--daa-ring)}",
       ".daa-headline{font-size:15px;font-weight:500;line-height:24px;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}",
@@ -377,10 +396,10 @@ window.__ModuleLoader__.load({
       ".daa-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}",
       ".daa-btn:disabled{opacity:.5;cursor:not-allowed}",
       ".daa-btn:focus-visible{outline:2px solid var(--daa-ring);outline-offset:2px}",
-      ".daa-primary{background:var(--cldesh-accent-solid,#B54F2F);border-color:transparent;color:#fff}",
-      ".daa-primary:hover:not(:disabled){background:var(--cldesh-accent-solid,#B54F2F);filter:brightness(1.08)}",
+      ".daa-primary{background:var(--cldesh-accent-solid,#1F6B42);border-color:transparent;color:#fff}",
+      ".daa-primary:hover:not(:disabled){background:var(--cldesh-accent-solid,#1F6B42);filter:brightness(1.08)}",
       ".daa-reject:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--cldesh-error,var(--dsw-alias-state-error-primary));border-color:transparent}",
-      ".daa-kbd{font-family:var(--cldesh-mono,monospace);font-size:11px;line-height:14px;padding:0 4px;border-radius:4px;border:1px solid currentColor;opacity:.75}",
+      ".daa-kbd{font-family:var(--cldesh-mono,monospace);font-size:11px;line-height:14px;padding:0 4px;border-radius:4px;border:1px solid currentColor;opacity:.9}",
       // Banda de acceso total (conversation.input.dock).
       ".daa-band{box-sizing:border-box;width:100%;max-width:var(--dsh-chat-content-width,748px);margin:0 auto 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;border-radius:12px;border:1px solid var(--dsw-alias-state-warn-secondary);background:var(--dsw-alias-state-warn-tertiary);color:var(--dsw-alias-label-primary);font-size:13px;line-height:18px}",
       ".daa-band-text{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px}",
@@ -409,15 +428,8 @@ window.__ModuleLoader__.load({
     const useRef = (v) => (typeof React.useRef === "function" ? React.useRef(v) : { current: v });
     const useEffect = (fn, deps) => (typeof React.useEffect === "function" ? React.useEffect(fn, deps) : undefined);
 
-    // Slot hijo PROPIO. El ledger de declaraciones de slots es global
-    // (`records` en SlotCore): declarar la misma clave desde dos entradas lanza
-    // «slot "X" is already declared (by an entry in "Y")», y
-    // `conversation.approval.detail` ya lo declara la entrada de
-    // @deepseek-ai/dsh-client-ui-approval en `conversation.composer`.
-    // Además el `renderSlot` de props solo acepta claves declaradas por la
-    // PROPIA entrada (SlotOwnershipError «is not declared by this entry's
-    // children»), así que no se puede pintar el slot hijo ajeno: nombre propio
-    // y detalle propio con el mismo contenido (el comando de la llamada).
+    // Slot hijo propio: las declaraciones son globales (`conversation.approval.detail` ya es de
+    // dsh-client-ui-approval) y `renderSlot` solo pinta claves de la propia entrada (SlotOwnershipError).
     const DETAIL_SLOT = "conversation.approval.detail.always";
 
     // Mismo criterio que commandOf() de dsh-client-ui-chat/ApprovalCommand.
@@ -456,7 +468,7 @@ window.__ModuleLoader__.load({
         const argsRaw = argsFor(useChat, callId);
         const info = useSessions((s) => (approval.sessionId === undefined || !s || !s.byId ? undefined : s.byId[approval.sessionId]));
         const cwd = info ? info.cwd : undefined;
-        const fromSubagent = Boolean(info && (info.origin === "subagent" || info.parentSessionId));
+        const fromSubagent = Boolean(info && (info.origin === "subagent" || info.parentSessionId || info.parentId));
         const [busy, setBusy] = React.useState(false);
         const [error, setError] = React.useState(null);
         const [asking, setAsking] = React.useState(false);
@@ -519,6 +531,19 @@ window.__ModuleLoader__.load({
             send: (text) => deps.send(approval.sessionId, rejectionMessage(approval.toolName, request.target, text))
           }).catch(fail);
         };
+        useEffect(() => {
+          if (busy || asking || typeof document === "undefined" || typeof document.addEventListener !== "function") return undefined;
+          const onChord = (event) => {
+            const outcome = chordOutcome(event);
+            // Con varias tarjetas a la vista responde solo la primera.
+            if (outcome === undefined || document.querySelector("[data-approval-always]") !== rootRef.current) return;
+            event.preventDefault();
+            event.stopPropagation();
+            respond(outcome);
+          };
+          document.addEventListener("keydown", onChord, true);
+          return () => document.removeEventListener("keydown", onChord, true);
+        }, [busy, asking]);
         const onKeyDown = (event) => {
           if (busy) return;
           if (asking && event.key === "Escape" && !event.shiftKey) {
@@ -543,7 +568,7 @@ window.__ModuleLoader__.load({
         };
 
         const btn = (label, className, onClick, disabled, title, kbd) =>
-          h("button", { type: "button", className: "daa-btn " + className, disabled, onClick, title, "aria-keyshortcuts": kbd === "Esc" ? "Escape" : kbd || undefined },
+          h("button", { type: "button", className: "daa-btn " + className, disabled, onClick, title, "aria-keyshortcuts": kbd === "Esc" ? "Escape Control+Shift+Backspace" : kbd === "Enter" ? "Enter Control+Shift+Enter" : undefined },
             label, kbd ? h("span", { className: "daa-kbd", "aria-hidden": "true" }, kbd) : null);
 
         const targetText = request.target !== undefined ? request.target : detail;
@@ -553,10 +578,10 @@ window.__ModuleLoader__.load({
               btn("Rechazar y enviar el motivo", "daa-primary", onRejectWhy, busy || !why.trim(), "El modelo recibe la negativa y tu motivo")
             ]
           : [
-              btn("Rechazar", "daa-reject", () => respond("rejected"), busy, "Rechazar esta llamada (Esc)", "Esc"),
+              btn("Rechazar", "daa-reject", () => respond("rejected"), busy, "Rechazar esta llamada (Esc con el foco aquí, o Ctrl+Shift+Backspace)", "Esc"),
               btn("Rechazar con motivo", "", () => { setAsking(true); setError(null); }, busy, "Rechazar y explicarle al modelo por qué"),
               btn("Permitir siempre", "", onAlways, busy || !rule.ok, rule.ok ? "Guarda la regla " + rule.line + " para todos los chats" : rule.reason),
-              btn("Permitir una vez", "daa-primary", () => respond("allowed-once"), busy, "Permitir solo esta llamada (Enter)", "Enter")
+              btn("Permitir una vez", "daa-primary", () => respond("allowed-once"), busy, "Permitir solo esta llamada (Enter con el foco aquí, o Ctrl+Shift+Enter)", "Enter")
             ];
 
         return h("div", {
@@ -616,6 +641,7 @@ window.__ModuleLoader__.load({
         const [busy, setBusy] = React.useState(false);
         const [error, setError] = React.useState(null);
         const [defaultFull, setDefaultFull] = React.useState(false);
+        const waiting = useRef(false);
         useEffect(() => {
           if (kind === undefined || collapsed || typeof deps.catalog !== "function") return undefined;
           let live = true;
@@ -624,19 +650,21 @@ window.__ModuleLoader__.load({
         }, [kind, collapsed]);
         if (kind === undefined || collapsed) return null;
         const restore = () => {
-          if (busy) return;
+          if (busy || waiting.current) return;
+          waiting.current = true;
           setBusy(true);
           setError(null);
           Promise.resolve().then(() => deps.command(props.sessionId, "/permission " + SAFE_PRESET)).then((outcome) => {
+            waiting.current = false;
             setBusy(false);
             if (!outcome || outcome.ok !== true) setError(outcome && outcome.error ? outcome.error : "No se pudo cambiar el modo.");
-          }, (e) => { setBusy(false); setError(e && e.message ? e.message : String(e)); });
+          }, (e) => { waiting.current = false; setBusy(false); setError(e && e.message ? e.message : String(e)); });
         };
         const title = kind === "full" ? "Acceso total en este chat" : "Revisión automática en este chat";
         const detail = (kind === "full"
           ? "Los comandos corren sin aislamiento y sin pedir aprobación."
           : "Los comandos corren sin aislamiento; un modelo revisa cada llamada antes de ejecutarla.")
-          + " Tus reglas /deny siguen bloqueando y las /ask se rechazan sin preguntar."
+          + " Tus reglas /deny siguen bloqueando y las /ask se rechazan sin preguntar. Usar tu mouse, tu teclado o tus ventanas siempre te pregunta."
           + (defaultFull ? " Los chats nuevos también empiezan así (Ajustes, General, Permisos)." : "");
         const dismiss = () => {
           writeBandCollapsed(true);
@@ -696,8 +724,15 @@ window.__ModuleLoader__.load({
           return undefined;
         }
       };
+      const sessionsOf = () => {
+        try {
+          return ctx.sessions || svc("sessions");
+        } catch (_) {
+          return svc("sessions");
+        }
+      };
       const liveSession = (sessionId) => {
-        const sessions = ctx.sessions || svc("sessions");
+        const sessions = sessionsOf();
         try {
           const binding = sessions && sessions.binding ? sessions.binding(sessionId) : undefined;
           return binding ? binding.session : undefined;
@@ -711,9 +746,15 @@ window.__ModuleLoader__.load({
         // En 0.2.x leer `ctx.remote.commands` sin declararlo en `inject` lanza
         // «cannot get property "remote.commands" without inject»: por eso va en `inject` y,
         // por si otro host no lo trae, la lectura queda protegida y cae a session.command.
+        let remote;
+        try {
+          remote = ctx.remote;
+        } catch (_) {
+          remote = undefined;
+        }
+        if (!remote) remote = svc("remote");
         let commands;
         try {
-          const remote = ctx.remote || svc("remote");
           commands = remote && remote.commands;
         } catch (_) {
           commands = undefined;
@@ -744,22 +785,38 @@ window.__ModuleLoader__.load({
       // Catálogo de presets (para saber si los chats nuevos también arrancan en acceso total).
       // Opcional: sin dsh-permission-presets la banda funciona igual, sin esa frase.
       let presetsRemote;
+      let catalogInFlight;
       if (typeof ctx.inject === "function") {
         try {
           ctx.inject(["remote.permissionPresets"], (pctx) => {
-            presetsRemote = pctx.remote.permissionPresets;
-            if (typeof pctx.effect === "function") pctx.effect(() => () => { presetsRemote = undefined; });
+            // El callback corre cuando el servicio está disponible: si el proxy lanza, la banda sigue.
+            try {
+              const presets = pctx.remote.permissionPresets;
+              presetsRemote = presets;
+              if (typeof pctx.effect === "function") pctx.effect(() => () => { if (presetsRemote === presets) presetsRemote = undefined; });
+            } catch (_) {
+              presetsRemote = undefined;
+            }
           });
         } catch (_) { /* sin presets */ }
       }
       const catalog = async () => {
         const presets = presetsRemote;
         if (!presets || typeof presets.catalog !== "function") return undefined;
-        const result = await presets.catalog();
-        return result && result.ok === true ? result.value : result && result.ok === false ? undefined : result;
+        if (catalogInFlight) return catalogInFlight;
+        const pending = Promise.resolve().then(() => presets.catalog()).then(
+          (result) => (result && result.ok === true ? result.value : result && result.ok === false ? undefined : result),
+          () => undefined
+        );
+        catalogInFlight = pending;
+        pending.then(
+          () => { if (catalogInFlight === pending) catalogInFlight = undefined; },
+          () => { if (catalogInFlight === pending) catalogInFlight = undefined; }
+        );
+        return pending;
       };
       const open = (sessionId) => {
-        const sessions = ctx.sessions || svc("sessions");
+        const sessions = sessionsOf();
         if (!sessions || typeof sessionId !== "string" || !sessionId) return;
         if (typeof sessions.openSubagent === "function") {
           let address;
@@ -830,6 +887,7 @@ window.__ModuleLoader__.load({
     exports.rejectWithReason = rejectWithReason;
     exports.rejectionMessage = rejectionMessage;
     exports.keyOutcome = keyOutcome;
+    exports.chordOutcome = chordOutcome;
     exports.accessKind = accessKind;
     exports.pendingChildApprovals = pendingChildApprovals;
     exports.isApproval = isApproval;

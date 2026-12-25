@@ -1,13 +1,10 @@
 // Explicit provider discovery through the official CLI, with no prompt or credential-file access.
 import { spawn as nodeSpawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { cachedSha256File, loadCline, probeEnv } from './index.js';
+import { PIN, cachedSha256File, loadCline, probeEnv } from './index.js';
 import { stopChild, parseJsonLine, spawnProblem, startFailureMessage, waitForClose } from './child-io.js';
-
-const PIN = JSON.parse(readFileSync(new URL('../cline.json', import.meta.url), 'utf8'));
 export const ACCOUNT_PROVIDERS = Object.freeze(['cline', 'cline-pass']);
 const MAX_OUTPUT = 2 * 1024 * 1024;
 const validId = value => typeof value === 'string' && value.length > 0 && value.length <= 240 && !/[\x00-\x1f\x7f]/u.test(value);

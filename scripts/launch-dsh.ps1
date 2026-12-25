@@ -42,7 +42,7 @@ if ($testHomeMode) {
   $sha = [Security.Cryptography.SHA1]::Create()
   $launcherMutexName = 'Local\DSHWebLauncherTest-' + ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($TestHome.ToLowerInvariant()))) -replace '-', '').Substring(0, 12)
 } else {
-  $logDir = Join-Path $env:LOCALAPPDATA 'dsh-cldesh'
+  $logDir = Join-Path $env:LOCALAPPDATA 'dsh-web-next'
   # El mismo mutex que usan dsh-tray.ps1 y /restart (contrato en dsh-tray-restart-contract.md).
   $launcherMutexName = 'Local\DSHWebLauncher-8f473d9a'
 }
@@ -60,11 +60,11 @@ $script:splashStage = ''
 # Modo pedido y registro del modo con que arrancó la instancia (para no abrir en silencio una instancia
 # normal cuando se pidió acceso total, o al revés).
 $requestedMode = if ($env:DSH_PERMISSION_MODE -eq 'danger-full-access') { 'acceso total' } else { 'normal' }
-# Navegador externo (BrowserSkill en Comet/Chrome personal) por defecto en este perfil: el agente usa la
-# extensión vía el CLI `bsk`. Con DSH_BROWSER_EXTERNAL=0 en el entorno se vuelve al navegador interno.
-if (-not $testHomeMode -and $null -eq $env:DSH_BROWSER_EXTERNAL) { $env:DSH_BROWSER_EXTERNAL = '1' }
+# Navegador interno por defecto (coherente con cordis.patch.yml: external: false).
+# Para usar el navegador externo desde el lanzador, definir DSH_BROWSER_EXTERNAL=1 antes de ejecutarlo.
 $modeRecord = Join-Path $logDir 'modo.json'
 $bootLog = Join-Path $logDir 'arranques.jsonl'
+$preloadResult = Join-Path $logDir 'arranque-precarga.json'
 
 # Prueba determinista del mismo mutex de coordinación, sin inspeccionar procesos
 # ni iniciar el backend. La usa verify-dsh-tray.ps1 con un nombre efímero.
@@ -88,7 +88,7 @@ if (-not [string]::IsNullOrWhiteSpace($CoordinationTestRoot)) {
 
 # ¿Acepta conexiones el puerto? Unos milisegundos, sin listar procesos ni conexiones (eso tarda ~1 s y
 # compite por CPU con el arranque).
-function Test-PortOpen([int]$p, [int]$timeoutMs = 300) {
+function Test-PortOpen([int]$p, [int]$timeoutMs = 80) {
   $client = New-Object System.Net.Sockets.TcpClient
   try {
     $pending = $client.BeginConnect('127.0.0.1', $p, $null, $null)
@@ -107,7 +107,7 @@ function Get-ProfileOf([string]$commandLine) {
 
 # Todos los procesos DSH (cualquier perfil).
 function Get-AnyDshProcess {
-  @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
+  @(Get-CimInstance Win32_Process -Filter "Name='node.exe' AND CommandLine LIKE '%bin.js%'" |
     Where-Object { $_.CommandLine -match $ProcessPattern })
 }
 
@@ -220,6 +220,16 @@ function Get-TypicalBootSeconds {
   } catch { return 0 }
 }
 
+# Lo elegido en Ajustes -> Aspecto (dsh-cldesh-ui/lib/aspecto.js), para que la pantalla de carga ya salga así.
+function Get-DshLook([string]$key) {
+  $dataHome = if ($testHomeMode) { $TestHome } else { Join-Path $logDir 'dsh-home' }
+  try {
+    $value = [string](Get-Content -LiteralPath (Join-Path $dataHome 'aspecto\aspecto.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).$key
+    if ($value -cmatch '^[a-z]{1,20}$') { return $value }
+  } catch { }
+  return $null
+}
+
 # Abre la ventana con la pantalla de carga mientras CLDESH arranca. Se llama una sola vez.
 function Show-Splash {
   if ($script:splashShown -or $NoWindow -or -not (Test-Path $splashPage)) { return }
@@ -227,6 +237,10 @@ function Show-Splash {
   Remove-Item $splashDest -ErrorAction SilentlyContinue
   $query = 'port=' + $Port + '&dest=' + [uri]::EscapeDataString(([uri]$splashDest).AbsoluteUri) + '&log=' + [uri]::EscapeDataString($errLog) +
     '&perfil=' + [uri]::EscapeDataString($profileName) + '&modo=' + [uri]::EscapeDataString($requestedMode)
+  foreach ($pair in @(@('acento', 'accent'), @('carga', 'loader'))) {
+    $value = Get-DshLook $pair[1]
+    if ($value) { $query += '&' + $pair[0] + '=' + $value }
+  }
   $typical = Get-TypicalBootSeconds
   if ($typical -gt 0) { $query += '&tipico=' + $typical }
   Open-AppWindow ((([uri]$splashPage).AbsoluteUri) + '?' + $query)
@@ -308,6 +322,7 @@ function Write-BootRecord([datetime]$started, $portAt, $readyAt, [string]$result
       modo = $requestedMode
       segundosHastaPuerto = if ($portAt) { [math]::Round(($portAt - $started).TotalSeconds, 1) } else { $null }
       segundosHastaListo = if ($readyAt) { [math]::Round(($readyAt - $started).TotalSeconds, 1) } else { $null }
+      precarga = if (Test-Path -LiteralPath $preloadResult) { Get-Content -LiteralPath $preloadResult -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
       cargaAlInicio = $loadAtStart
       cargaAlTerminar = Get-MachineLoad -Quick
     }
@@ -331,20 +346,46 @@ function Read-ModeRecord([int[]]$pids) {
   return $null
 }
 
+# Precarga: recién encendido Windows, cada archivo que DSH abre por primera vez tarda ~10 ms y son ~2.600, de a uno.
+# boot-preload.mjs los lee de a 16 (~1,7 ms cada uno) mientras DSH arranca. La lista la escribe el propio CLDESH
+# (dsh-cldesh-ui/lib/boot-files.js); sin lista, el arranque es el de siempre.
+function Start-BootPreload([string]$node) {
+  Remove-Item -LiteralPath $preloadResult -ErrorAction SilentlyContinue
+  $list = Join-Path $env:DSH_HOME 'arranque-archivos.txt'
+  $script = Join-Path $PSScriptRoot 'boot-preload.mjs'
+  if (-not ((Test-Path -LiteralPath $list) -and (Test-Path -LiteralPath $script))) { return }
+  $previous = $env:UV_THREADPOOL_SIZE
+  try {
+    $env:UV_THREADPOOL_SIZE = '16'
+    Start-Process -FilePath $node -ArgumentList "`"$script`"", "`"$list`"", "`"$preloadResult`"" -WindowStyle Hidden | Out-Null
+  } catch { }
+  finally { if ($null -eq $previous) { Remove-Item Env:\UV_THREADPOOL_SIZE -ErrorAction SilentlyContinue } else { $env:UV_THREADPOOL_SIZE = $previous } }
+}
+
+# La prioridad es una ayuda: si Windows no deja cambiarla, el arranque sigue igual.
+function Set-DshPriority($process, [string]$level) {
+  try { $process.PriorityClass = $level } catch { }
+}
+
 function Start-Dsh {
   if (-not $testHomeMode) {
     $Port = Find-DshFreePort $Port
     $env:DSH_HOME = Initialize-DshIsolatedHome $profileRoot $profileName $logDir
   }
   if (-not (Test-PortOpen $Port)) { Show-Splash }
-  # Un perfil que trae su propio host (0.2.x, instalado en su node_modules) arranca con ese; si no, el global.
+  # Un perfil que trae su propio host (0.3.x, instalado en su node_modules) arranca con ese; si no, el global.
   $profileBin = Join-Path $profileRoot 'node_modules\@deepseek-ai\dsh\lib\bin.js'
   $dshArgs = @('--profile', $profileName, '--port', $Port, '--no-open')
   $direct = Test-Path -LiteralPath $profileBin
   if ($direct) {
-    $dsh = (Get-Command node.exe -ErrorAction SilentlyContinue).Source
-    if (-not $dsh) { Report-Failure 'No se encontró node.exe en el PATH. Instala Node.js 22 o más nuevo y vuelve a abrir CLDESH.'; exit 1 }
+    . (Join-Path $PSScriptRoot 'launcher-node.ps1')
+    $dsh = Resolve-DshNode (Join-Path $env:LOCALAPPDATA 'dsh-web-next\runtime\node-v24.24.0-win-x64')
+    if (-not $dsh) { Report-Failure 'DSH 0.3 requiere Node.js 24 desde 24.22.3 o Node.js 26.13.1 en adelante.'; exit 1 }
+    # Los procesos hijos deben resolver el mismo Node que el host.
+    $env:Path = (Split-Path -Parent $dsh) + ';' + $env:Path
     $dshArgs = @("`"$profileBin`"") + $dshArgs
+    New-Item -ItemType Directory -Force $logDir | Out-Null
+    Start-BootPreload $dsh
   } else {
     $dsh = (Get-Command dsh.cmd -ErrorAction SilentlyContinue).Source
     if (-not $dsh) {
@@ -361,12 +402,15 @@ function Start-Dsh {
     -WorkingDirectory $profileRoot `
     -RedirectStandardOutput $log -RedirectStandardError $errLog `
     -WindowStyle Hidden -PassThru
+  # Recién encendido Windows, DSH compite con todos los programas de inicio: ahí tardaba 43-62 s y con la PC
+  # tranquila, 7. Con 14 hilos de carga, esta prioridad bajó el arranque de 12,1 a 6,1 s. Solo dura el arranque.
+  if ($direct) { Set-DshPriority $child 'AboveNormal' }
   $started = Get-Date
   Write-SplashStage 'proceso'
   # Con node directo el proceso es el de DSH: se sigue por su PID y el puerto con una conexión de prueba,
   # sin listar procesos ni conexiones en cada vuelta (eso costaba ~1 s de CPU cada medio segundo).
   if ($direct) { Write-ModeRecord $child.Id }
-  $loadAtStart = Get-MachineLoad -Quick
+  $loadAtStart = $null
   $deadline = $started.AddSeconds($waitSeconds)
   $portAt = $null
   while ($true) {
@@ -387,15 +431,19 @@ function Start-Dsh {
       exit 1
     }
     if (-not $portAt -and $portOpen) { $portAt = Get-Date; Write-SplashStage 'puerto' }
-    if (Get-TokenUrl $Port $pids) { break }
+    # Antes de que el puerto escuche no puede haber dirección: buscarla costaba ~8 ms de CPU en cada vuelta.
+    if ($portOpen -and (Get-TokenUrl $Port $pids)) { break }
     if ((Get-Date) -gt $deadline) {
+      if ($direct) { Set-DshPriority $child 'Normal' }
       Write-BootRecord $started $portAt $null 'tope' $loadAtStart
       Report-Failure "CLDESH no terminó de arrancar en $waitSeconds s y sigue abierto en segundo plano. Revisa el registro: $errLog"
       exit 1
     }
-    Start-Sleep -Milliseconds 250
+    if ($null -eq $loadAtStart) { $loadAtStart = Get-MachineLoad -Quick }
+    Start-Sleep -Milliseconds 100
   }
   Write-SplashStage 'token'
+  if ($direct) { Set-DshPriority $child 'Normal' }
   if (-not $direct) { Write-ModeRecord ([int]$pids[0]) }
   Write-BootRecord $started $portAt (Get-Date) 'listo' $loadAtStart
   $script:startedPids = @($pids)
@@ -471,7 +519,7 @@ try {
       $ids = ($procs | ForEach-Object { $_.ProcessId }) -join ', '
       $answer = Show-Message "Hay un CLDESH abierto (PID $ids) que no responde tras $waitSeconds s.`n`n¿Cerrarlo y abrir CLDESH de nuevo? Si estaba respondiendo en un chat, esa respuesta se corta." 'YesNo' 'Warning'
       if ("$answer" -ne 'Yes') {
-        Report-Failure 'Elegiste no cerrar el CLDESH que no responde. Puedes cerrarlo desde la bandeja (Cerrar CLDESH y salir) y volver a abrir.'
+        Report-Failure 'Elegiste no cerrar el CLDESH que no responde. Puedes cerrarlo desde la bandeja (Cerrar CLDESH…) y volver a abrir.'
         exit 1
       }
       Stop-DshAndWait $procs

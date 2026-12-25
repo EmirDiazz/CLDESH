@@ -1,4 +1,4 @@
-import { parentAgentOptionsForDelegation } from '@deepseek-ai/dsh-subagent';
+import { parentAgentOptionsForDelegation } from './model-selection-compat.js';
 import { scopeOf, scopeChainOf } from '@deepseek-ai/dsh-scope';
 
 import { BRIDGE_FLASH_PRESET, BRIDGE_FLASH_POLICY } from './bridge-model-contract.js';
@@ -6,6 +6,8 @@ export { BRIDGE_FLASH_PRESET, BRIDGE_FLASH_POLICY } from './bridge-model-contrac
 const DENIAL = 'Este chat está restringido a river/deepseek-ai/DeepSeek-V4.1-Flash-1017 con razonamiento max. No se ejecutó otra ruta.';
 const delegationTools = new Set(['subagent', 'subagent_fork', 'subagent_explore', 'subagent_plan', 'authorized_subagent']);
 const policies = new Map();
+/** Cordis 4.2 ya no expone `ctx.root`: la raíz es el símbolo de `Context.root`. */
+const rootOf = (ctx) => { try { return ctx?.[Symbol.for('cordis.root')]; } catch { return undefined; } };
 
 export function bridgePolicyForAgent(agent) {
   for (const scope of scopeChainOf(agent?.ctx ? scopeOf(agent.ctx) : undefined)) if (policies.has(scope)) return policies.get(scope);
@@ -25,6 +27,7 @@ export function assertBridgeRoute(route, { effort = true } = {}) {
 export function bridgeToolDenial(exec) {
   if (!bridgePolicyForAgent(exec.agent)) return undefined;
   if (exec.name === 'select_subagent_model') return DENIAL;
+  if (exec.name?.startsWith('acp_')) return DENIAL;
   if (!exec.name?.startsWith('subagent_') && exec.name !== 'subagent' && exec.name !== 'authorized_subagent') return undefined;
   if (!delegationTools.has(exec.name)) return DENIAL;
   try {
@@ -61,12 +64,13 @@ export function createBridgeSubagents(source) {
       };
       // DSH 0.2.x: `startActivation` es la única vía de arranque del servicio (workflows, Ralph y las herramientas
       // de delegación pasan por ella); `start`/`startContinuable` quedaron sólo en fixtures y en el host 0.1.x.
+      // 0.3.x: el spec de activación trae `parent` y `agentOptions` en el propio spec (SubagentStartRequest).
       if (key === 'startActivation') return (spec) => {
-        assertStart(spec?.provider, spec?.request);
+        assertStart(spec?.provider, spec?.request ?? spec);
         return target.startActivation(spec);
       };
       if (key === 'startContinuable') return (spec) => {
-        assertStart(spec?.provider, spec?.request);
+        assertStart(spec?.provider, spec?.request ?? spec);
         return target.startContinuable(spec);
       };
       if (key === 'getProvider') return (provider) => {
@@ -117,8 +121,8 @@ export const name = 'bridge-flash-model-policy';
 // `subagents` NO va aquí: esta fila lo provee dentro de su realm aislado y esperarlo sería un interbloqueo.
 export const inject = ['tools', 'systemPrompt', 'subagentRouting'];
 export function apply(ctx) {
-  if (ctx.root.get('subagentRouting')?.bridgeModelPolicyVersion !== 1) throw new Error('bridge-flash-only requiere cargar el routing actualizado del host; no basta con descubrir el preset nuevo. No se ejecutó la tarea.');
-  const subagents = ctx.root.get('subagents');
+  if (rootOf(ctx)?.get?.('subagentRouting')?.bridgeModelPolicyVersion !== 1) throw new Error('bridge-flash-only requiere cargar el routing actualizado del host; no basta con descubrir el preset nuevo. No se ejecutó la tarea.');
+  const subagents = rootOf(ctx)?.get?.('subagents');
   if (!subagents) throw new Error('bridge-flash-only requiere el runtime nativo de subagentes.');
   ctx.provide('bridgeModelPolicy', BRIDGE_FLASH_POLICY);
   const scope = scopeOf(ctx);

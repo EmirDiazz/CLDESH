@@ -123,7 +123,7 @@ export function createServerFinder({
   rootPid = process.pid,
   system = process.platform === 'win32' ? windowsSystem : undefined,
   probe = probeHttp,
-  cacheMs = 2500,
+  cacheMs = 5000,
   retryMs = 10000,
   now = () => Date.now(),
 } = {}) {
@@ -151,6 +151,25 @@ export function createServerFinder({
     const skip = new Set(exclude());
     const candidates = listening.filter((l) => l.pid !== rootPid && !skip.has(l.port));
     if (candidates.some((l) => !parents.has(l.pid))) parents = await system.parents();
+    // Poda PIDs muertos de `parents` conservando los ancestros alcanzables (hasta 16 saltos, igual que
+    // `descendsFrom`) de cada candidato en escucha para no romper cadenas intermedias como pwsh -> DSH.
+    const keep = new Set();
+    for (const l of candidates) {
+      const visited = new Set();
+      let current = l.pid;
+      for (let depth = 0; depth <= 16 && current !== undefined && current !== 0 && !visited.has(current); depth += 1) {
+        visited.add(current);
+        keep.add(current);
+        current = parents.get(current);
+      }
+    }
+    for (const pid of parents.keys()) {
+      if (!keep.has(pid)) {
+        parents.delete(pid);
+        parents.created?.delete(pid);
+        parents.commands?.delete(pid);
+      }
+    }
     const ports = new Map();
     const commands = parents.commands;
     for (const l of candidates) {

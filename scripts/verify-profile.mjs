@@ -20,13 +20,14 @@ const sameFile = (got, expected) => {
 
 const manifest = JSON.parse(readFileSync(path.join(profileRoot, 'package.json'), 'utf8'));
 const workspace = yaml.load(readFileSync(path.join(profileRoot, 'pnpm-workspace.yaml'), 'utf8'));
-// web-next (host 0.2.1): pi-ai 1.x sin parche ni override (el de 0.85.1 se retiró); el único parche
-// que queda es el de better-sidebar.
+// web-next (host 0.3.0-rc.2): pi-ai 1.9.1 con parche de ids, editor de modelos, bootstrap de cookie y claude-code.
 const semverCheck = runtimeRequire('semver');
 assert.ok(semverCheck.satisfies(semverCheck.minVersion(manifest.dependencies['@earendil-works/pi-ai']), '>=1.0.0'), 'pi-ai debe ser 1.x');
-// pi-ai 1.5.0 lleva un parche de una línea: dos llamadas con el mismo id en UNA respuesta se fundían.
-assert.ok(workspace.patchedDependencies['@earendil-works/pi-ai@1.5.0'], 'falta el parche de ids de pi-ai 1.5.0');
-assert.ok(workspace.patchedDependencies['dsh-better-sidebar@0.28.2']);
+// pi-ai 1.9.1 lleva un parche de una línea: dos llamadas con el mismo id en UNA respuesta se fundían.
+assert.ok(workspace.patchedDependencies['@earendil-works/pi-ai@1.9.1'], 'falta el parche de ids de pi-ai 1.9.1');
+assert.ok(workspace.patchedDependencies['@deepseek-ai/dsh-client-ui-settings-models@0.3.0-rc.2'], 'falta el parche del editor de modelos 0.3');
+assert.ok(workspace.patchedDependencies['@deepseek-ai/dsh-host-authentication-token@0.3.0-rc.2'], 'falta el parche de bootstrap de cookie 0.3');
+assert.ok(workspace.patchedDependencies['@deepseek-ai/dsh-subagent-claude-code@0.3.0-rc.2'], 'falta el parche de detalle de claude-code 0.3');
 const { loadProfileDirectory, composeEntries } = await importRuntime('dsh-app-boot');
 const anchor = path.join(runtimeRoot, 'package.json');
 const profile = loadProfileDirectory('verify-profile', profileRoot, anchor);
@@ -38,6 +39,20 @@ const adapter = entries.find(row => row.id === 'llm-pi-ai-local');
 sameFile(adapter.name, pathToFileURL(path.join(profileRoot, '.dsh-local', 'dsh-api-agents', 'lib', 'pi-adapter-ids.mjs')).href);
 assert.equal(adapter.config.providers.google.apiKeyEnv, 'GEMINI_API_KEY');
 assert.equal(adapter.config.providers.google.api, undefined, 'Google must reuse the native catalog protocol');
+const marin = adapter.config.providers.marin;
+if (marin) {
+  assert.equal(marin.api, 'openai-completions');
+  assert.equal(marin.baseURL, 'https://fabric.marin.io/v1');
+  assert.equal(marin.apiKeyEnv, 'MARIN_API_KEY');
+  assert.equal(marin.reasoning, 'max');
+  const marinModel = marin.models?.find((model) => model.id === 'deepseek-v4.1-flash-1214');
+  assert.equal(marinModel?.contextWindow, 1048576);
+  assert.equal(marinModel?.maxTokens, 384000);
+  assert.equal(marinModel?.reasoningEfforts?.max, 'max');
+  assert.equal(marinModel?.reasoningEfforts?.off, null);
+  assert.equal(marinModel?.cost?.input, 0.0182);
+  assert.equal(marinModel?.cost?.output, 0.0714);
+}
 const semver = runtimeRequire('semver');
 let peerCount = 0;
 for (const name of ['dsh-subagent-codex', 'dsh-subagent-claude-code', 'dsh-llm-pi-ai']) {

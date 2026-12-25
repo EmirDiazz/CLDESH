@@ -73,7 +73,9 @@ export async function listFolder(roots, requested, { offset = 0, limit, limits =
   const visible = dirents.filter((d) => {
     if (BLOCKED_NAMES.has(d.name.toLowerCase())) return false;
     if (typeof readDecision === 'function') {
-      if (readDecision(path.join(absolute, d.name)) === 'deny' || readDecision(path.join(real, d.name)) === 'deny') return false;
+      const shownDecision = readDecision(path.join(absolute, d.name));
+      const realDecision = real === absolute ? undefined : readDecision(path.join(real, d.name));
+      if (shownDecision === 'deny' || shownDecision === 'ask' || realDecision === 'deny' || realDecision === 'ask') return false;
     }
     return true;
   });
@@ -221,7 +223,8 @@ export async function searchDrive(roots, { path: requested, pattern, content, ma
   let skippedOfficeOrPdf = 0;
   let queue = [];
   for (const start of starts) {
-    if (decisionOf?.(start.absolute, start.real) === 'deny') continue;
+    const startDecision = decisionOf?.(start.absolute, start.real);
+    if (startDecision === 'deny' || startDecision === 'ask') continue;
     queue.push({ real: start.real, shown: start.absolute, depth: 0 });
   }
   // Índice en vez de shift(): con muchas carpetas, sacar la primera copiaba el resto cada vez.
@@ -247,7 +250,7 @@ export async function searchDrive(roots, { path: requested, pattern, content, ma
       const childReal = path.join(real, dirent.name);
       const childShown = path.join(shown, dirent.name);
       const entryDecision = decisionOf?.(childShown, childReal);
-      if (entryDecision === 'deny') continue;
+      if (entryDecision === 'deny' || entryDecision === 'ask') continue;
       if (dirent.isDirectory()) {
         if (depth + 1 <= limits.searchMaxDepth) queue.push({ real: childReal, shown: childShown, depth: depth + 1 });
         else stops.add('depth');
@@ -256,7 +259,6 @@ export async function searchDrive(roots, { path: requested, pattern, content, ma
       }
       if (!dirent.isFile() || !matches(dirent.name)) continue;
       if (!needle) { results.push({ path: childShown, kind: kindOf(dirent, dirent.name) }); continue; }
-      if (entryDecision === 'ask') continue;
       if (shortcutKindOf(dirent.name)) continue;
       if (OFFICE_OR_PDF.has(path.extname(lower))) { skippedOfficeOrPdf += 1; continue; }
       if (contentFiles >= limits.contentMaxFiles) { stops.add('content-files'); continue; }

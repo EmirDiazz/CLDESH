@@ -1,8 +1,8 @@
 // Adaptador LLM de los modelos gratuitos de OpenCode.
 //
 // Qué es: un adaptador de MODELO DE CHAT. OpenCode corre su propio agente y devuelve texto, así que
-// estos modelos responden en el chat pero no ejecutan las herramientas de CLDESH. Para trabajo real,
-// leer, editar, correr comandos, están las rutas ACP `acp_opencode_free_*`, que sí delegan a un
+// estos modelos responden en el chat pero no ejecutan las herramientas de CLDESH. Para trabajo real
+// (leer, editar, correr comandos) están las rutas ACP `acp_opencode_free_*`, que sí delegan a un
 // agente completo. La descripción de cada modelo lo dice en el selector para que nadie se confunda.
 //
 // De dónde salen: se habla con el servidor local del CLI (`opencode serve`), porque el endpoint
@@ -13,10 +13,11 @@ import { lastUserText, transcriptText } from './transcript.js';
 export const PROVIDER_ID = 'opencode-free';
 export const PROVIDER_NAME = 'OpenCode gratis';
 
-const DESCRIPTION = 'Modelo gratuito de OpenCode como chat: no ejecuta las herramientas de CLDESH. Para delegar trabajo usá la ruta acp_opencode_free correspondiente.';
+const DESCRIPTION = 'Modelo gratuito de OpenCode como chat: no ejecuta las herramientas de CLDESH. Para delegar trabajo usa la ruta acp_opencode_free correspondiente.';
 const EFFORT_NAMES = { low: 'Bajo', medium: 'Medio', high: 'Alto', xhigh: 'Muy alto', max: 'Máximo' };
 const DEFAULT_TIMEOUT_MS = 180_000;
 const DEFAULT_CLEANUP_MS = 5_000;
+export const CATALOG_TTL_MS = 30_000;
 
 /** Variantes del modelo (esfuerzos de razonamiento) a partir de la entrada del catálogo vivo. */
 export function effortsOf(entry) {
@@ -39,6 +40,7 @@ function nameOf(entry) {
 
 export class OpencodeFreeAdapter extends LlmAdapter {
   #live;
+  #liveAt = 0;
   #reading;
   #options;
 
@@ -46,7 +48,7 @@ export class OpencodeFreeAdapter extends LlmAdapter {
    * @param {object} deps
    * @param {(signal?:AbortSignal)=>Promise<import('./server.js').OpencodeServer>} deps.ensureServer
    * @param {(message: string)=>void} [deps.log]
-   * @param {object} [deps.options] `{ timeoutMs }`
+   * @param {object} [deps.options] `{ timeoutMs, cleanupTimeoutMs, catalogTtlMs, now }`
    */
   constructor({ ensureServer, log, options = {} }) {
     super();
@@ -103,13 +105,20 @@ export class OpencodeFreeAdapter extends LlmAdapter {
     return entry;
   }
 
-  async refreshCatalog(signal) {
+  async refreshCatalog(signal, { force = false } = {}) {
     signal?.throwIfAborted();
+    const ttlMs = Number.isFinite(this.#options.catalogTtlMs) ? this.#options.catalogTtlMs : CATALOG_TTL_MS;
+    const now = typeof this.#options.now === 'function' ? this.#options.now : Date.now;
+    if (!force && this.#live !== undefined && ttlMs > 0 && now() - this.#liveAt < ttlMs) {
+      return this.#live;
+    }
     // Una cancelación del selector no debe cancelar las otras consultas al mismo catálogo.
     this.#reading ??= (async () => {
       const server = await this.ensureServer();
-      this.#live = await server.models(AbortSignal.timeout(5_000));
-      return this.#live;
+      const live = await server.models(AbortSignal.timeout(5_000));
+      this.#live = live;
+      this.#liveAt = now();
+      return live;
     })().finally(() => { this.#reading = undefined; });
     const live = await this.#reading;
     signal?.throwIfAborted();
@@ -142,8 +151,7 @@ export class OpencodeFreeAdapter extends LlmAdapter {
     }
     const server = await this.ensureServer(signal);
     // El arranque en frío puede tardar hasta `startTimeoutMs`: una cancelación que cae durante esos
-    // segundos tiene que cortar acá. Antes seguía adelante y el prompt se enviaba igual (el listener
-    // se registraba después y `addEventListener` no dispara para una señal ya abortada).
+    // segundos tiene que cortar aquí: `addEventListener` no dispara para una señal ya abortada.
     if (signal?.aborted) {
       yield { type: 'finish', reason: { kind: 'aborted', failure: { code: 'ABORTED', message: 'la persona detuvo la respuesta' } } };
       return;
@@ -154,7 +162,8 @@ export class OpencodeFreeAdapter extends LlmAdapter {
     const controller = new AbortController();
     const onAbort = () => controller.abort(signal?.reason);
     signal?.addEventListener?.('abort', onAbort, { once: true });
-    const timer = setTimeout(() => controller.abort(new Error('tiempo de espera agotado')), timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(new Error('tiempo de espera agotado')); }, timeoutMs);
     let sessionId;
     let usage;
     let finishKind = 'stop';
@@ -222,6 +231,7 @@ export class OpencodeFreeAdapter extends LlmAdapter {
         yield { type: 'finish', reason: { kind: 'aborted', failure: { code: 'ABORTED', message: 'la persona detuvo la respuesta' } } };
         return;
       }
+      if (timedOut) throw new LlmError(`opencode-models: tiempo de espera agotado (${error?.message ?? error})`, 'TIMEOUT');
       throw error instanceof LlmError ? error : new LlmError(`opencode-models: ${error?.message ?? error}`, 'PROVIDER_FAILED');
     } finally {
       clearTimeout(timer);

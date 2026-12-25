@@ -63,8 +63,7 @@ export function wrapForPwsh(script, bashPath) {
     `[IO.File]::WriteAllText($__dshFile, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${b64}')), (New-Object Text.UTF8Encoding($false)))`,
     // Sin locale UTF-8, grep -P y las clases de caracteres fallan con acentos y emojis.
     'if (-not $env:DSH_BASH_KEEP_LOCALE) { $env:LC_ALL = \'C.UTF-8\'; $env:LANG = \'C.UTF-8\' }',
-    'try { $env:DSH_BASH_CWD_FILE = ($__dshCwd -replace \'\\\\\', \'/\'); & $__dshBash ($__dshFile -replace \'\\\\\', \'/\'); $__dshExit = $LASTEXITCODE } finally { Remove-Item Env:DSH_BASH_CWD_FILE -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $__dshFile -Force -ErrorAction SilentlyContinue }',
-    'if (Test-Path -LiteralPath $__dshCwd) { $__dshDir = ([IO.File]::ReadAllText($__dshCwd)).Trim(); Remove-Item -LiteralPath $__dshCwd -Force -ErrorAction SilentlyContinue; if ($__dshDir -and (Test-Path -LiteralPath $__dshDir -PathType Container)) { Set-Location -LiteralPath $__dshDir } }',
+    'try { $env:DSH_BASH_CWD_FILE = ($__dshCwd -replace \'\\\\\', \'/\'); & $__dshBash ($__dshFile -replace \'\\\\\', \'/\'); $__dshExit = $LASTEXITCODE } finally { Remove-Item Env:DSH_BASH_CWD_FILE -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $__dshFile -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $__dshCwd) { $__dshDir = ([IO.File]::ReadAllText($__dshCwd)).Trim(); Remove-Item -LiteralPath $__dshCwd -Force -ErrorAction SilentlyContinue; if ($__dshDir -and (Test-Path -LiteralPath $__dshDir -PathType Container)) { Set-Location -LiteralPath $__dshDir } } }',
     'if ($__dshExit) { "[bash salió con código $__dshExit]" }',
   ].join('; ');
 }

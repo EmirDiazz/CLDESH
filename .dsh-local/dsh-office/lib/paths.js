@@ -38,11 +38,25 @@ export function confine(root, requested, { fs = nodeFs } = {}) {
   // El tramo que ya existe se resuelve con sus enlaces; lo que falta se agrega como nombres planos.
   let existing = absolute;
   const missing = [];
-  while (!fs.existsSync(existing)) {
-    const parent = path.dirname(existing);
-    if (parent === existing) break;
-    missing.unshift(path.basename(existing));
-    existing = parent;
+  for (;;) {
+    let info;
+    try {
+      info = fs.lstatSync(existing);
+    } catch (error) {
+      const parent = path.dirname(existing);
+      if ((error?.code === 'ENOENT' || error?.code === 'ENOTDIR') && parent !== existing) {
+        missing.unshift(path.basename(existing));
+        existing = parent;
+        continue;
+      }
+      throw new Error(`cannot resolve ${requested}: ${error.message}`, { cause: error });
+    }
+    // lstat ve el enlace aunque su destino no exista; existsSync devolvía false y lo trataba como
+    // nombre nuevo. Un enlace colgante se rechaza en vez de dejar que el motor cree el destino afuera.
+    if (info.isSymbolicLink()) {
+      try { fs.statSync(existing); } catch (error) { throw new Error(`path uses a dangling link or junction: ${requested}`, { cause: error }); }
+    }
+    break;
   }
   let real;
   try { real = fs.realpathSync.native(existing); } catch (error) { throw new Error(`cannot resolve ${requested}: ${error.message}`, { cause: error }); }

@@ -17,7 +17,7 @@ El perfil `web` incluye el preset **Multiagente** (Claude Code, Codex y API). Lo
 | `subagent_claude_opus` / `_sonnet` / `_haiku` | Igual, fijando el alias `opus`, `sonnet` o `haiku`. Pueden usar tus agentes de `~/.claude/agents`. |
 | `subagent_codex` | Sesión real de Codex con `gpt-6-astra`. |
 | `subagent_codex_sol` / `_luna` | Igual, con `gpt-5.6-sol` o `gpt-5.6-luna` (más rápido). |
-| `subagent_claude_api` | Agente DSH continuable con `anthropic/claude-opus-5` vía Zenmux (API; requiere tu clave de Zenmux configurada). |
+| `subagent_claude_api` | Agente DSH continuable con `anthropic/claude-opus-5` vía Zenmux (API; la clave ya está configurada). |
 | `subagent_gemini` | Agente DSH continuable con `google/gemini-3.1-pro-preview` vía Zenmux. |
 | `subagent` | Agente DSH nuevo; puede elegir proveedor, modelo y razonamiento entre las rutas permitidas. |
 | `subagent_fork` | Agente DSH que hereda la conversación del padre. |
@@ -26,21 +26,34 @@ El perfil `web` incluye el preset **Multiagente** (Claude Code, Codex y API). Lo
 | Controles de trabajos | Recuperar o cancelar ejecuciones en segundo plano, incluidas Claude Code y Codex. |
 | Archivos, búsqueda y PowerShell | Leer, escribir, editar, buscar archivos y ejecutar comandos en Windows. |
 | Skills, web, planes y tareas | Catálogo de Skills, búsqueda/fetch web según proveedor, planificación y seguimiento de trabajo. |
-| MCP | Se conservan los servidores que configures vos. No se consultaron claves en la verificación. |
+| MCP | Se conservan los servidores configurados, incluido Jev. No se consultaron con tus claves en la verificación. |
 | `subagent_cline` | Se conserva tu integración ACP existente con Cline. |
 | `acp_opencode_free` | OpenCode por ACP con un modelo gratuito fijado (`opencode/big-pickle`). Probado: devuelve texto real. Un relay propio manda la opción de modelo al crear la sesión. |
 | `acp_opencode` | OpenCode por ACP con el modelo que tengas elegido en la aplicación. Si ese modelo pide saldo, el proveedor responde `provider.quota`. |
 | `acp_cline_free` / `acp_cline` | Cline por ACP. La variante `_free` fija `nvidia/nemotron-3.5-lightning:free`; exige tener la sesión de Cline iniciada, si no el CLI responde «cline requires re-authentication». |
+| `acp_kiro` | Kiro por ACP (`kiro-cli acp`), con los modelos de tu plan de Kiro. Kiro **no** publica una API HTTP de modelos: `app.kiro.dev` es su app web y `KIRO_API_KEY` solo autentica su CLI en planes pagos. Instala el CLI con `scripts/install-kiro.ps1`. Para iniciar sesión sin terminal, en **Proveedores → Gestionar → Agentes externos**, el apartado **Conectar agentes externos** tiene **Conectar Kiro**: CLDESH muestra el código de dispositivo y el enlace oficial (Builder ID, `--license free`) y espera a que lo confirmes en la página; no guarda credenciales. Para Identity Center o desde una terminal: «kiro-cli login» (o `KIRO_API_KEY` en planes pagos). Comprobado el 23/12/2026: el CLI 3.14.0 responde el handshake ACP; sin sesión el agente responde «Authentication required»; no se verificó ningún modelo utilizable (sin prompts de prueba). |
+| `acp_devin` | Devin por ACP (`devin acp`), con el agente local de Devin CLI y su modelo configurado. Devin tiene API REST propia (`api.devin.ai/v3`) y ACP por WebSocket en la nube, pero CLDESH lo usa como CLI local por stdio; `devin acp --cloud` existe para relayar sesiones de Devin Cloud. Instala el CLI con `scripts/install-devin.ps1`. Para iniciar sesión no hace falta terminal: en **Proveedores → Gestionar → Agentes externos**, el apartado **Conectar agentes externos** tiene el botón **Conectar Devin**. CLDESH abre el inicio de sesión interactivo de Devin en una terminal real (PTY), muestra la página oficial y el campo para pegar el código que entrega esa página, y se lo reenvía al CLI (si lo arrancara por tubería, el CLI ignoraría el código); no guarda ni devuelve el código ni tu credencial: la guarda el propio CLI en tu equipo. También sirven «devin auth login» en una terminal o `WINDSURF_API_KEY`. Comprobado el 23/12/2026: Devin CLI 3000.18.2 responde `initialize` (protocolo 1) y `session/new` sin sesión iniciada; como crea la sesión antes de autenticar, un handshake correcto no prueba login ni un modelo utilizable (el 23/12 no se envió ningún prompt). El 24/12/2026, ya con la sesión iniciada, `devin acp` respondió a un prompt mínimo (`stopReason: end_turn`, texto «OK») con su modelo configurado (`swe-2-flash-medium`); el inventario anuncia los modelos de `configOptions` sin enviar prompts. |
+
+**Cómo usar un agente externo por ACP después de conectarlo.** El panel **Subagentes** (barra lateral) → **Tus subagentes** → **Modelos permitidos** lista también los grupos **Devin CLI**, **Kiro CLI**, **Cline CLI** y **OpenCode CLI** con la marca **Externo** (las variantes gratuitas de OpenCode y Cline aparecen dentro de su grupo). Hay que **marcar** el agente (por ejemplo **Devin**) para habilitar su herramienta `acp_devin`: mientras no esté marcado, el modelo recibe una negativa que le pide a la persona habilitarlo en «Tus subagentes». La selección se guarda en `dsh-subagent-routing.acpRoutes` (`[]` al empezar); marcar no inicia sesión ni prueba cuota, solo el estado del proveedor dice si la CLI está registrada. Al abrir **Gestionar** se comprueba el estado real de los CLIs, también sin pulsar «Actualizar agentes». Tras conectar Devin, su tarjeta muestra los modelos que anuncia `devin acp` en `configOptions` (p. ej. **SWE-2 Flash Medium** y **SWE-1.6 Slow**) y cuál es el actual. Comprobado el 24/12/2026: `devin acp` con la sesión iniciada respondió a un prompt mínimo (`stopReason: end_turn`, texto «OK») con el modelo `swe-2-flash-medium`; el sondeo del inventario sigue sin enviar prompts.
 
 Claude Code y Codex son ejecuciones de una tarea: devuelve el resultado final o un error y puedes iniciarlas en segundo plano. Los agentes DSH pueden continuar y recibir mensajes. Las herramientas y conectores exclusivos de las aplicaciones de escritorio no se exportan automáticamente al CLI; los MCP y Skills de cada CLI sí siguen su configuración nativa.
 
 ## Interfaz CLDESH
 
-Dos paquetes locales, cargados como bundles del perfil (`dsh-cldesh-ui` y `dsh-model-picker` en `.dsh-local/`):
+Dos paquetes locales, cargados como bundles del perfil (`dsh-cldesh-ui` y `dsh-model-picker` en `.dsh-local/`; especificación en `.dsh-local/CLAUDE-UI-SPEC.md`):
 
-- **Tema**: paleta cálida de CLDESH con acento naranja (claro y oscuro; el oscuro se activa con Settings → Apariencia), marca ✻ CLDESH, titular «¿Qué construimos hoy?», llamadas a herramientas en monoespaciado con `⏺`, bloques de razonamiento con `✻`.
+- **Tema**: neutros sin tinte, en claro y oscuro (Ajustes → General → Apariencia), y un solo color de acento.
+- **Aspecto** (Ajustes → Aspecto): se ve en el acto y se guarda solo.
+  - *Color*: verde (el de fábrica), cobre, ciruela o grafito.
+  - *Carga*: al azar (de fábrica), según la tarea o una fija entre dieciséis. Al azar, cada espera arma su propia serie, en cualquier orden y con velocidad, giro y sentido distintos, y sigue cambiando mientras dura; también en las pantallas de arranque. Según la tarea: late mientras el agente piensa, hace un relevo al leer y buscar, el molino al ejecutar y el cruce al escribir; pasados unos 5 segundos arma la «C».
+  - *Ícono*: seis incluidos o una imagen tuya (PNG, JPG, WebP, SVG o ICO, hasta 10 MB). Cambia los accesos directos de CLDESH que ya estén en el escritorio, el ícono de la bandeja y el de la ventana. No crea accesos nuevos. Si lo anclaste a la barra de tareas, vuelve a anclarlo. En la barra se ve nítido mientras el ícono de la bandeja esté abierto; sin él, Chrome muestra una versión estirada de 16 px.
+  - Todo queda en `<DSH_HOME>/aspecto/`; borrar esa carpeta vuelve a lo de fábrica.
+- **Ícono de la bandeja**: el menú dice hace cuánto está abierto CLDESH y permite abrirlo, reiniciarlo, ver los registros, dejarlo listo al iniciar Windows (sin abrir la ventana), cerrarlo o quitar solo el ícono. Cerrar y reiniciar piden confirmación.
+- **Logo**: un centro y cuatro pétalos. Es también el indicador de carga de toda la app: los pétalos se encogen a puntos, giran, se estiran y vuelven. Al arrancar, parte de la marca anterior (✻). Con «reducir movimiento» del sistema queda quieto.
+- **Avisos**: el botón «Avisos», al pie de la barra, muestra qué chats te esperan y qué terminó o falló. Ahí eliges los motivos (pide permiso, hace una pregunta, tiene un plan, un turno falló, terminó un turno largo, CLDESH dejó de responder), el sonido y si además quieres notificaciones de escritorio cuando la ventana no está al frente. La pestaña lleva la cuenta: «(2) Mi chat · CLDESH». `/notify` hace lo mismo desde el chat. Los motivos y el sonido se guardan por navegador.
+- **Aprobar con el teclado**: `Ctrl+Shift+Enter` permite una vez lo que pide el agente y `Ctrl+Shift+Backspace` lo rechaza, sin sacar el cursor del texto.
 - **Línea de estado** bajo el composer: modo de permisos, plan on/off, % de contexto y atajos.
-- **Atajos**: `Esc` interrumpe, `Shift+Tab` cicla escritura → plan → solo lectura (nunca acceso total), `Ctrl+L` nueva sesión, `?` con el composer vacío muestra la ayuda.
+- **Atajos**: `Esc` interrumpe, `Shift+Tab` cicla escritura → plan → solo lectura (nunca acceso total), `Ctrl+Alt+N` nueva sesión, `?` con el composer vacío muestra la ayuda.
 - **Comandos nuevos**: `/clear`, `/new`, `/resume`, `/fast` (modo rápido de la suscripción Codex), `/help` en el navegador; `/init`, `/review`, `/security-review` y `/loop` en el host. `/loop 5m <prompt>` repite cada 5 minutos si el agente está libre; `/loop <prompt>` repite a su ritmo hasta que el modelo responda `LOOP_DONE`; `/loop stop` lo detiene; `/loop` muestra el estado. Máximo 200 rondas.
 - **Selector de modelos**: búsqueda, filtro por proveedor, favoritos (★) y recientes guardados en Settings, insignia de razonamiento, control de esfuerzo y Fast para `openai-codex`. Teclado: ↑/↓, Enter, Tab entre proveedores, Esc.
 - **Orquestación**: el preset indica al modelo principal cuándo delegar, qué subagente usar (Opus/Sonnet/Haiku, Codex Astra/Sol/Luna, API), cómo lanzar varios en paralelo y esperar resultados. El texto está en `.dsh-local/dsh-api-agents/persona-suffix.md` y `scripts/build-multi-agent.mjs` lo reinyecta.
@@ -74,6 +87,8 @@ node scripts/dsh-agent.mjs --connection acceso.json context --text-file contexto
 node scripts/dsh-agent.mjs --connection acceso.json result --request-id ID --wait-ms 600000
 node scripts/dsh-agent.mjs --connection acceso.json events
 node scripts/dsh-agent.mjs --connection acceso.json cancel
+node scripts/dsh-agent.mjs --connection acceso.json commands
+node scripts/dsh-agent.mjs --connection acceso.json command goal pause
 node scripts/dsh-agent.mjs --connection acceso.json notifications --after 0 --wait-ms 30000
 node scripts/dsh-agent.mjs --connection acceso.json acknowledge --delivery-id DELIVERY
 node scripts/dsh-agent.mjs --connection acceso.json delivery-status
@@ -85,6 +100,16 @@ node scripts/dsh-agent.mjs --connection acceso.json model-check --provider river
 ```
 
 `bind` fija el chat principal del proyecto y no envía tareas. `prompt` encola una tarea; `context` solicita `steer`, que no garantiza frenar una acción ya iniciada. Conserva `requestId`. `needs_attention` entrega los formularios originales; `pending` indica que no se confirmó el cierre; `ended` conserva el motivo exacto, los mensajes y los eventos, incluso ante un error. No repitas la tarea ni crees otro chat para responder. `create` crea un chat solo por petición expresa; `--session ID` elige uno existente. `cancel` distingue detención `confirmed` de `unconfirmed` y no revierte acciones ni garantiza detener programas externos.
+
+### Comandos «/» desde el agente externo
+
+Desde el puente **0.8.0**, un agente externo usa los comandos del chat igual que tú. `commands` (MCP: `dsh_commands`) lista los que acepta ese chat con sus argumentos, sus skills y los que solo existen en la interfaz, como `/new` o `/model`. `command NOMBRE ARGUMENTOS` (MCP: `dsh_command`) ejecuta uno y devuelve su resultado. Un `prompt`, `context` o `dsh_session_send` que empieza con «/comando» también lo ejecuta; antes llegaba al modelo como texto. Para enviarlo como texto, escribe algo antes de la barra. `dsh_delegate` no ejecuta comandos: avisa y no envía nada.
+
+- El nombre se escribe sin barra en la línea de comandos: Git Bash convierte `/compact` en una ruta. Los argumentos largos van en `--text-file`.
+- Un comando mal escrito no se envía: responde con los nombres parecidos.
+- Los que amplían permisos, revierten archivos, archivan, borran subagentes, reinician CLDESH, abren otro programa o envían datos fuera responden `person-authorization-required`. El agente tiene que consultarte y repetirlo con `--authorized` (MCP: `person_authorized`). Es un freno para no ejecutarlos por descuido, no un bloqueo técnico: el acceso ya equivale a la interfaz.
+- La espera es de 300 segundos por defecto. En MCP, un comando más largo sigue en curso (`running`) o avisa si abrió una pregunta (`needs_attention`); repetir la misma llamada recoge el resultado sin ejecutarlo otra vez. En el helper, agotar `--wait-ms` cierra la conexión y DSH cancela el comando.
+- Solo corren en el chat principal, no en subsesiones. DSH los registra a tu nombre, sin distinguir al agente externo.
 
 El vigía observa todas las raíces del mismo proyecto, incluidas las antiguas que quedaron esperando, y sus hijos/nietos según el catálogo nativo. Distingue formularios vivos de preguntas en texto y preguntas históricas. `notifications` conserva avisos en una base local ignorada por Git; leerlos no los consume. Guarda `cursor` y vuelve a consultar con `--after CURSOR`. Si `hasMore` es verdadero, continúa sin esperar. El primer arranque establece una base con el estado reciente; después recupera los eventos posteriores al último cursor procesado. Los formularios vivos se recuperan del canal nativo al reconectar y llegan incrementalmente: `snapshotComplete:false` significa que el protocolo no tiene un marcador de fin de la lista. `health.connected:false` indica desconexión; `health.complete:false` puede indicar revisión histórica en curso (`scanning:true`) o errores concretos. Ninguno equivale a «no hay preguntas».
 
@@ -132,11 +157,11 @@ El puente es un servidor MCP que Claude levanta en cada sesión; no corre dentro
 1. **Entrada en el proyecto.** El `.mcp.json` del proyecto necesita la entrada `mcpServers.dsh`. Hay una lista para copiar en `.dsh-local/dsh-agy-bridge/claude-mcp.example.json` (ruta absoluta de esta instalación, sin token). También sirve `claude mcp add-json --scope project dsh <JSON_DE_LA_ENTRADA>`. Conservar los demás servidores del archivo.
 2. **Aprobarlo (lo hace la persona).** Claude no carga un servidor de `.mcp.json` hasta que se aprueba. Abrir una terminal en la carpeta del proyecto, ejecutar `claude`, escribir `/mcp`, elegir `dsh` y aprobarlo. En la app de escritorio ese panel no está: se hace desde la terminal. Nadie lo aprueba ni escribe esa decisión en nombre de la persona.
 3. **DSH abierto con el acceso directo.** Así el puente encuentra el acceso solo (descriptor de acceso renovable) y no hay que pegar el token.
-4. **Comprobar.** En una sesión nueva de Claude tienen que aparecer `dsh_delegate`, `dsh_notifications`, `dsh_respond`, `dsh_session_send`, `dsh_cancel` y `dsh_goal`. Si falta alguna, la integración no está lista.
+4. **Comprobar.** En una sesión nueva de Claude tienen que aparecer `dsh_delegate`, `dsh_notifications`, `dsh_respond`, `dsh_session_send`, `dsh_cancel`, `dsh_command` y `dsh_goal`. Si falta alguna, la integración no está lista.
 
 El archivo `.agents/mcp_config.json` que genera `/agy` es de Antigravity y no acredita esta conexión. Este perfil no modifica la configuración personal de Claude ni sus aprobaciones.
 
-Un cambio en el código del puente rige en la siguiente sesión de Claude (vuelve a levantar el servidor); no hace falta reiniciar DSH. `dsh_goal` usa el `/goal` que DSH ya tiene, por la misma vía que la interfaz (`commands/execute`): mandar «/goal …» con `dsh_session_send` llega como texto y no crea un objetivo.
+Un cambio en el código del puente rige en la siguiente sesión de Claude (vuelve a levantar el servidor); no hace falta reiniciar DSH. `dsh_goal` usa el `/goal` que DSH ya tiene, por la misma vía que la interfaz (`commands/execute`).
 
 ## Identificar al agente y su modelo
 
@@ -176,23 +201,28 @@ Una espera agotada solo indica que el puente todavía no confirmó el resultado.
 
 La vista se actualiza al recargar la página de DSH. El cliente externo carga el puente nuevo al reconectar su servidor MCP; deja terminar sus encargos activos antes de hacerlo. El emisor de acceso automático y los nuevos controles del host requieren que DSH cargue sus módulos actualizados en un arranque libre. No se interrumpen agentes para forzar esa activación.
 
-## Notas de compatibilidad
+## Estado verificado (13/10/2026)
 
 - **Codex**: funciona. El runtime fijado (codex-cli 0.153.4) **no acepta `gpt-6.1-sol`**, el modelo que la app de Codex escribió en `~/.codex/config.toml`. Por eso cada instancia fija un modelo compatible (`gpt-6-astra`, `gpt-5.6-sol`, `gpt-5.6-luna`). Probado en vivo, incluida la escritura dentro del sandbox.
-- **Claude Code**: si el login del CLI recibe **403 «Your organization has disabled Claude subscription access for Claude Code»**, es un estado de tu cuenta u organización, no del perfil. Opciones: `claude auth logout` y luego `claude auth login`, revisar la cuenta en claude.ai, o usar una clave de Console: define `DSH_CLAUDE_CODE_API_KEY` en tu entorno antes de iniciar DSH y se pasará al hijo como `ANTHROPIC_API_KEY`. Mientras tanto, `subagent_claude_api` ofrece modelos Claude por API (ver «TOS» abajo: nunca la suscripción por un cliente de terceros).
+- **Claude Code** (estado del 13/10/2026; el panel de Proveedores muestra el actual): el login del CLI recibía **403 «Your organization has disabled Claude subscription access for Claude Code»**. Es un estado de la cuenta, no del perfil. Opciones: `claude auth logout` y luego `claude auth login`, revisar la cuenta en claude.ai, o usar una clave de Console: define `DSH_CLAUDE_CODE_API_KEY` en tu entorno antes de iniciar DSH y se pasará al hijo como `ANTHROPIC_API_KEY`. Mientras tanto, `subagent_claude_api` ofrece modelos Claude por API.
 - **Prueba en vivo**: `pnpm agents:live` (o `node scripts/probe-native-live.mjs codex-luna claude-haiku`) envía una tarea mínima a cada proveedor nativo. Gasta poca cuota.
 - **Rutas de `subagent`**: el preset `multi-agent` es el predeterminado. Además se permiten `openai-codex` (suscripción ChatGPT), Claude, Gemini y GPT vía Zenmux, Mimo y `google/gemini-4-argon` (este último requiere `GEMINI_API_KEY`). Las rutas `commandcode/*` siguen en la lista, pero ese proveedor no está instalado en este perfil.
 - **No ejecutes dos instancias de DSH a la vez** con el mismo `~/.dsh`: el almacenamiento es «la última escritura gana» y cada proceso guarda su copia completa en memoria. Durante la prueba, una segunda instancia dejó vacío `storages/workspace.json`. Para reconstruirlo desde el historial: cierra DSH, cambia `"initialized": true` por `false` en ese archivo y vuelve a iniciar. Tampoco edites archivos de `~/.dsh/storages` con DSH abierto.
 
 ## TOS
 
-- **Anthropic**: el proveedor de DSH ejecuta el binario oficial de Claude Code sin modificar, con tu propio login y para tu uso personal; eso está contemplado. **No** uses el inicio de sesión «Anthropic (Claude Pro/Max)» que ofrece el editor de Modelos de DSH (pi-ai): enruta tu suscripción por un cliente de terceros, algo que Anthropic prohíbe. Para usar Claude como modelo principal o como agente DSH, usa una clave API (Console, Bedrock, Vertex o un gateway como Zenmux).
+- **Anthropic** (revisado el 22/12/2026 en [autenticación y uso de credenciales](https://code.claude.com/docs/en/legal-and-compliance), [guía de marca del Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), [política de uso](https://www.anthropic.com/legal/aup) y [créditos mensuales de API](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans)):
+  - **Permitido:** ejecutar el binario oficial de Claude Code, sin modificar, con tu propio inicio de sesión y para tu uso personal. Es lo que hacen `subagent_claude_*`; consumen los límites normales de tu plan.
+  - **No permitido:** ofrecer el inicio de sesión de claude.ai dentro de otra aplicación, o recibir, guardar o reenviar sus códigos y tokens. Por eso **Proveedores → Claude Code** abre la ventana del programa oficial y CLDESH no ve ni la dirección ni el código.
+  - **Bloqueado en CLDESH:** el método «Anthropic (Claude Pro/Max)» del editor de Modelos. Queda solo la clave API. Si guardaste una sesión así antes, el panel de Proveedores te avisa para que la quites.
+  - Para usar Claude como modelo principal o como agente de CLDESH hace falta una clave API (Console, Bedrock, Vertex o un gateway como Zenmux). Los planes Max, Ultra y Team incluyen un crédito mensual de API que va a una organización de Console y se usa con la clave de esa organización.
+  - **Marca:** se puede decir en texto que CLDESH ejecuta Claude Code; no se puede usar su mascota, su arte ASCII ni parecer un producto de Anthropic.
 - **OpenAI**: `subagent_codex*` usa el binario oficial de Codex con tu login (cubierto). `dsh-codex-subscription` usa tu cuenta de ChatGPT dentro de DSH; OpenAI lo ha tolerado públicamente en harnesses de terceros, pero no hay un texto contractual que lo garantice. La alternativa sin ambigüedad es una clave API.
-- No compartas tus cuentas ni credenciales: este perfil es público y cualquiera puede clonarlo, pero cada persona debe usar su propio login o su propia clave API. No ofrezcas estos accesos a otras personas.
+- No compartas este perfil ni ofrezcas estos accesos a otras personas.
 
 ## Configurar Claude Code manualmente
 
-- Ejecuta `claude` o `claude auth login` y elige tu cuenta. No pongas una clave en el prompt.
+- Abre **Proveedores → Claude Code → Iniciar sesión**, que muestra la ventana del programa oficial, o ejecuta `claude auth login` en una terminal. No pongas una clave en el prompt.
 - Tus agentes de usuario y proyecto siguen en `~/.claude/agents` y `<proyecto>/.claude/agents`. Los Skills y MCP siguen la configuración de Claude Code, incluidos los archivos de proyecto y `CLAUDE.md`.
 - Para fijar un modelo, agrega `model: <modelo>` en la fila `subagent-claude-code` de `.dsh-local/dsh-native-agents/cordis.patch.yml`. Si lo omites, se respeta el modelo nativo.
 - Se usa `permissionMode: auto`: el clasificador nativo decide permisos. Las operaciones rechazadas se informan como errores; no se omiten silenciosamente.

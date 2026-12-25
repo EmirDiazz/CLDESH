@@ -1,6 +1,6 @@
 {
   "name": "dsh-agy-bridge",
-  "version": "0.7.0-local",
+  "version": "0.8.0-local",
   "private": true,
   "dependencies": { "ws": "8.21.3" },
   "type": "module",

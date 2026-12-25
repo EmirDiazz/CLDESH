@@ -1,3 +1,4 @@
+import { executeTool } from './lib/execute-compat.mjs';
 import * as dshHost from './dsh-runtime.mjs';
 // Verifica la integración real de las skills Antislop y del servidor MCP en un
 // Host DSH temporal. No usa modelo, credenciales ni la instancia activa.
@@ -85,7 +86,7 @@ const evidence = [];
 const signal = new AbortController().signal;
 const readText = (result) => (result.content ?? []).map((part) => part.text ?? '').join('');
 const parseTool = async (foreground, background) => {
-  const result = await ctx.tools.execute({
+  const result = await executeTool(ctx.tools, {
     callId: randomUUID(), name: 'mcp__antislop-contrast__check_contrast',
     arguments: { foreground, background }, agent: handle.agent, signal,
   });
@@ -109,7 +110,7 @@ try {
         startedBundles: profile.layers.map((layer) => layer.packageName),
         cwd: workspace,
         home: verificationHome,
-        overlays: [],
+        overlays: [], overlayPaths: [],
         telemetryDisabledEnv: '1',
       });
     },

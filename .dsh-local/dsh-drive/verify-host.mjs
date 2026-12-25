@@ -6,6 +6,7 @@
 // raÃ­z del preset multi-agent, listar/leer/buscar/info sobre la unidad simulada, el aviso de .gdoc, el
 // confinamiento (fuera de la raÃ­z, junction de escape, flujo NTFS), /deny read y /drive, y que una escritura
 // sin persona que confirme no escribe nada.
+import { executeTool } from '../dsh-subagent-routing/test/tool-execute-compat.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -86,7 +87,7 @@ let currentStage = 'initialize';
 const stage = (message) => { currentStage = message; process.stdout.write(`[probe] ${message}\n`); };
 const textOf = (result) => (result?.content ?? []).filter((b) => b?.type === 'text').map((b) => b.text ?? '').join('');
 const said = (result) => `${textOf(result)} ${result?.error?.message ?? ''}`;
-const call = (name, args, ms = 30000) => ctx.tools.execute({ callId: randomUUID(), name, arguments: args, agent: handle.agent, signal: AbortSignal.timeout(ms) });
+const call = (name, args, ms = 30000) => executeTool(ctx.tools, { callId: randomUUID(), name, arguments: args, agent: handle.agent, signal: AbortSignal.timeout(ms) });
 async function ok(name, args) {
   const result = await call(name, args);
   if (result.isError) throw new Error(`${name} failed: ${said(result)}`);
@@ -148,7 +149,7 @@ try {
   });
 
   stage('tool surface of the root chat');
-  const schemas = ctx.tools.schemas(scopeOf(handle.agent.ctx));
+  const schemas = ctx.tools.getAll(scopeOf(handle.agent.ctx));
   const names = schemas.map((tool) => tool.name);
   for (const name of ['drive_list', 'drive_search', 'drive_read', 'drive_info', 'drive_write', 'drive_copy', 'read']) assert.ok(names.includes(name), `root chat exposes ${name}`);
   const chars = schemas.filter((tool) => tool.name.startsWith('drive_')).reduce((n, tool) => n + JSON.stringify(tool).length, 0);

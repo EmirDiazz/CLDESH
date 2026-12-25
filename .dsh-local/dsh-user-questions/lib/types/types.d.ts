@@ -13,7 +13,7 @@ export interface AskUserQuestionOption {
  * decision, so a UI that recognises the tag may present it as such instead of as a
  * generic option list. Tagged so further intents can be added; a UI that does
  * not know a tag renders the generic flow, and the answer encoding is identical
- * either way, an intent changes presentation only, never the protocol.
+ * either way — an intent changes presentation only, never the protocol.
  */
 export type AskUserQuestionIntent = {
     /** A plan submitted for review: `detail` is the plan markdown `ask()` requires, and the decision approves or declines it. */
