@@ -131,8 +131,12 @@ export function bootGuard(win, opts) {
   }
   const darkCss = (root) => root + '{background:#2b2410;color:#f3e3b5;border-color:#6b5520}'
     + root + ' p{color:#d9c690}'
-    + root + ' button{background:#1f1a0b;color:#f3e3b5;border-color:#6b5520}';
+    + root + ' button{background:#1f1a0b;color:#f3e3b5;border-color:#6b5520}'
+    + root + ' button:hover{background:#2f2712}';
   const STYLE = '[data-dsh-safe-mode]{position:fixed;z-index:1350;right:16px;top:12px;max-width:min(440px,calc(100vw - 32px));max-height:min(38vh,320px);overflow:auto;box-sizing:border-box;padding:12px 14px;border-radius:10px;font:13px/1.45 system-ui,sans-serif;background:#fff8e6;color:#3d2c00;border:1px solid #e3c170;box-shadow:0 6px 24px rgba(0,0,0,.18);pointer-events:auto}'
+    + '[data-dsh-safe-mode] button:hover{background:#fff1cc}'
+    + '@media (prefers-reduced-motion:no-preference){[data-dsh-safe-mode]{animation:dsh-safe-mode-in .24s cubic-bezier(.2,0,0,1) backwards}[data-dsh-safe-mode] button{transition:background-color .12s ease,translate .08s linear}[data-dsh-safe-mode] button:active{translate:0 1px}}'
+    + '@keyframes dsh-safe-mode-in{from{opacity:0;translate:0 -8px}}'
     + '[data-dsh-safe-mode] b{display:block;margin-bottom:4px;font-size:14px}'
     + '[data-dsh-safe-mode] code{font:12px ui-monospace,monospace;overflow-wrap:anywhere}'
     + '[data-dsh-safe-mode] p{margin:4px 0;color:#5c4705;overflow-wrap:anywhere}'
@@ -164,6 +168,17 @@ export function bootGuard(win, opts) {
 
   function retryNormal() { writeState(null); win.location.reload(); }
 
+  // «Ocultar» funde el aviso antes de quitarlo; sin WAAPI o con movimiento reducido se quita ya.
+  function leave(box) {
+    const still = typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || typeof box.animate !== 'function') { box.remove(); return; }
+    box.inert = true;
+    let gone = false;
+    const drop = () => { if (!gone) { gone = true; box.remove(); } };
+    box.animate([{ opacity: 1 }, { opacity: 0, translate: '0 -8px' }], { duration: 140, easing: 'ease-in', fill: 'forwards' }).onfinish = drop;
+    win.setTimeout(drop, 400);
+  }
+
   function showNotice(title, items, note, closable, urgent) {
     if (!doc.body) return;
     const old = doc.querySelector('[data-dsh-safe-mode]');
@@ -193,7 +208,7 @@ export function bootGuard(win, opts) {
           state = current;
         }
         if (typeof win.removeEventListener === 'function') win.removeEventListener('keydown', onKey);
-        box.remove();
+        leave(box);
       };
       const onKey = (event) => {
         if (!event || event.key !== 'Escape') return;
@@ -236,6 +251,22 @@ export function bootGuard(win, opts) {
     win.location.reload();
   }
 
+  // En 0.3 un complemento no esencial que falla ya no rompe el arranque: el host sigue sin él y solo lo
+  // anota en la consola («web boot: warning: …»). Se recogen esas líneas para avisar cuál quedó afuera.
+  // Las «pending» (esperan un servicio) no son un fallo y no se cuentan.
+  const skipped = [];
+  const consoleWarn = win.console && typeof win.console.warn === 'function' ? win.console.warn : null;
+  function watchWarn(...args) {
+    consoleWarn.apply(win.console, args);
+    const text = typeof args[0] === 'string' ? args[0] : '';
+    if (!text.startsWith('web boot: warning:')) return;
+    for (const line of text.split('\n').slice(1)) {
+      const match = /^(\S+): ((?:failed|import failed)\b.*)$/u.exec(line.trim());
+      if (match && !skipped.some((item) => item.id === match[1])) skipped.push({ id: match[1], reason: match[2].slice(0, 300) });
+    }
+  }
+  if (consoleWarn) win.console.warn = watchWarn;
+
   // Solo la pantalla de carga: al montar la app desaparece y dejamos de mirar (el chat puede contener
   // el mismo texto sin que sea un fallo).
   let seenBoot = false;
@@ -245,6 +276,7 @@ export function bootGuard(win, opts) {
   let watch = null;
   function stop() {
     done = true;
+    if (consoleWarn && win.console.warn === watchWarn) win.console.warn = consoleWarn;
     observer?.disconnect();
     observer = null;
     if (settle !== null) win.clearTimeout(settle);
@@ -262,6 +294,10 @@ export function bootGuard(win, opts) {
           const one = boot.excluded.length === 1;
           showNotice('Modo seguro: CLDESH arrancó sin ' + (one ? 'un complemento' : boot.excluded.length + ' complementos'),
             boot.excluded, 'Lo que dependa de ' + (one ? 'ese complemento' : 'esos complementos') + ' no va a estar en esta ventana. Al reiniciar CLDESH o cambiar un complemento se vuelve a probar el arranque normal; también puedes probarlo ahora.', true, false);
+        } else if (skipped.length > 0) {
+          const one = skipped.length === 1;
+          showNotice('CLDESH arrancó sin ' + (one ? 'un complemento que falló' : skipped.length + ' complementos que fallaron'),
+            skipped, 'Lo que dependa de ' + (one ? 'él' : 'ellos') + ' no va a estar en esta ventana. Al recargar o reiniciar CLDESH se vuelve a intentar.', true, false);
         }
       }
       return;

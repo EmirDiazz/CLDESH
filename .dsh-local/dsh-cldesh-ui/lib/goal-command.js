@@ -92,7 +92,7 @@ const ROUNDS_RE = /^(?:rondas|rounds|l[ií]mite|limit)(?:\s+([+-]?\d+))?\s*$/iu;
 const EDIT_RE = /^edit(?:\s+([\s\S]*))?$/iu;
 // `--rondas N` al final de un objetivo fija el límite al crearlo o editarlo. Solo al final y con
 // guiones, para que «terminar las rondas 3 y 4» siga siendo texto.
-const ROUNDS_FLAG_RE = /(?:^|\s+)--(?:rondas|rounds)(?:=|\s+)([+-]?\d+)\s*$/iu;
+const ROUNDS_FLAG_RE = /(?:^|(?<!\s)\s+)--(?:rondas|rounds)(?:=|\s+)([+-]?\d+)\s*$/iu;
 
 /** Separa `--rondas N` del final de un objetivo. */
 export function splitRoundsFlag(objective) {

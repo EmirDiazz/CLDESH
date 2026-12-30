@@ -220,7 +220,7 @@ window.__ModuleLoader__.load({
       } catch (_) { tab = null; }
       if (!tab) return false;
       if (small && typeof sidebar.float === "function") {
-        const rect = smallFloatRect(viewport || browserViewport(), viewport ? null : composerBox());
+        const rect = smallFloatRect(viewport || browserViewport(), composerBox());
         if (rect) {
           try { sidebar.float(tab.id, rect); } catch (_) { /* si falla, queda acoplado */ }
           try {

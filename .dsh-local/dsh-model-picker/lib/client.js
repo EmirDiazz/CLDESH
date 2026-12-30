@@ -33,6 +33,10 @@ window.__ModuleLoader__.load({
     const LOCAL_KEY = "dsh-model-picker:prefs";
     const OPEN_EVENT = "dsh:open-model-picker";
     const CONNECT_EVENT = "dsh:open-connect";
+    const NEW_MODELS_EVENT = "dsh:open-new-models";
+    const MODELS_CHANGED_EVENT = "dsh:models-changed";
+    /** Sus modelos se releen con su propia ruta; no tiene lista con clave. */
+    const OPENCODE_PROVIDER = "opencode-free";
     const COMMAND_NAME = "models";
     const META_ENDPOINT = "dsh-providers/models/meta";
     const ACCOUNTS_ENDPOINT = "dsh-providers/accounts/status";
@@ -1345,6 +1349,18 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Pide «Modelos nuevos». `true` si alguien lo abrió (canceló el evento). */
+    function offerNewModels(detail) {
+      if (typeof window === "undefined" || !window || typeof window.dispatchEvent !== "function" || typeof CustomEvent !== "function") return false;
+      try {
+        const event = new CustomEvent(NEW_MODELS_EVENT, { detail, cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented === true;
+      } catch {
+        return false;
+      }
+    }
+
     function openConnect(provider) {
       return dispatchWindowEvent(CONNECT_EVENT, provider ? { provider } : {});
     }
@@ -2489,7 +2505,7 @@ window.__ModuleLoader__.load({
               title: isProvPinned ? labels.unpinProvider : labels.pinProvider,
               onMouseDown: (e) => e.preventDefault(),
               onClick: () => p.onTogglePinnedProvider(section.providerId)
-            }, isProvPinned ? "Fijado" : "Fijar") : null,
+            }, "Fijar") : null,
             p.onKeepOnlyFavorites && rawGroup ? h("button", {
               type: "button",
               className: "dmp-sec-btn",
@@ -3148,8 +3164,15 @@ window.__ModuleLoader__.load({
        * proveedores locales (OpenCode arranca su servidor si hace falta), después invalida el
        * catálogo del host para que la lista se vuelva a pedir, y por último dice qué pasó.
        * Sin la primera llamada el botón solo releía una lista que no había cambiado.
+       *
+       * Los proveedores con clave no se releen solos: para ellos se abre «Modelos nuevos»
+       * (dsh-providers), con el proveedor de la vista o con todos. Si nadie atiende el evento,
+       * queda el aviso de siempre.
        */
       const refresh = () => {
+        const viewProvider = providerOfView(view);
+        const handled = viewProvider !== OPENCODE_PROVIDER && offerNewModels(viewProvider === null ? {} : { provider: viewProvider });
+        if (handled) close(false);
         if (REFRESH_IN_FLIGHT.has(idBase)) return;
         setNotice(null);
         REFRESH_IN_FLIGHT.add(idBase);
@@ -3671,6 +3694,8 @@ window.__ModuleLoader__.load({
       // El encabezado del proveedor deja de cortar el nombre a diez letras: si no cabe, sus acciones bajan.
       ".dmp-panel[data-narrow] .dmp-section-head{flex-wrap:wrap;row-gap:4px}",
       ".dmp-panel[data-narrow] .dmp-section-actions{flex:0 1 auto;margin-left:auto}",
+      // En angosto las acciones tienen renglón propio: ocultas hasta pasar el ratón dejaban huecos en blanco.
+      ".dmp-panel[data-narrow] .dmp-section-actions,.dmp-panel[data-narrow] .dmp-star,.dmp-panel[data-narrow] .dmp-gear,.dmp-panel[data-narrow] .dmp-hide-btn{opacity:1}",
       // En móvil el pie crece al envolver (objetivos de 44 px) y podía dejar la lista en 0 de alto: el pie
       // se acota y rueda dentro de sí mismo, así siempre se ven modelos y no se pierde ningún control.
       ".dmp-panel[data-narrow] .dmp-foot{max-height:42%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}",
@@ -3796,6 +3821,19 @@ window.__ModuleLoader__.load({
           document.head.appendChild(tag);
           return () => tag.remove();
         }, "model-picker: style");
+        // Modelos recién agregados desde «Modelos nuevos»: el catálogo del host se vuelve a pedir.
+        effect(() => {
+          if (typeof window === "undefined" || !window || typeof window.addEventListener !== "function") return undefined;
+          const onChanged = () => {
+            try {
+              models.catalog?.refresh?.();
+            } catch {
+              // El selector vuelve a cargar al abrirse.
+            }
+          };
+          window.addEventListener(MODELS_CHANGED_EVENT, onChanged);
+          return () => window.removeEventListener(MODELS_CHANGED_EVENT, onChanged);
+        }, "model-picker: models changed");
         const shared = { pickerPrefs: prefs, pickerFast: fast, pickerMeta: meta, pickerAccounts: accounts, pickerAllow: allow, pickerHub: hub };
         slots.inject(SLOT, () => slots.register({
           name: SLOT,

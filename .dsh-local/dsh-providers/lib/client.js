@@ -172,7 +172,11 @@ window.__ModuleLoader__.load({
       "provider/create-account",
       "provider/delete",
       // Catálogo informativo de una fuente externa (OpenCode, Cline). Consulta explícita, nunca al abrir.
-      "sources/models"
+      "sources/models",
+      // Modelos que el proveedor publica y el selector todavía no tiene.
+      "models/targets",
+      "models/discover",
+      "models/add"
     ]);
     const POLL_FLOW_MS = 800;
     // Backoff tras fallos saltando latidos de 800 ms: 3 tras el 1.er fallo (≈3,2 s), 9 después (≈8 s).
@@ -210,6 +214,17 @@ window.__ModuleLoader__.load({
     const KIND_LABELS = { native: "Nativo", plugin: "Suscripción", catalog: "API", custom: "Personalizado" };
     const OPEN_CONNECT_EVENT = "dsh:open-connect";
     const OPEN_PICKER_EVENT = "dsh:open-model-picker";
+    /** Lo emite «Actualizar catálogo» del selector; quien lo atiende llama a `preventDefault`. */
+    const OPEN_NEW_MODELS_EVENT = "dsh:open-new-models";
+    /** El selector lo escucha para volver a pedir el catálogo del host. */
+    const MODELS_CHANGED_EVENT = "dsh:models-changed";
+    /** Filas que se dibujan de una vez; con miles de modelos el resto se pide con un botón. */
+    const NEWS_PAGE = 100;
+    const NEWS_PARALLEL = 4;
+    const NEWS_ADD_CHUNK = 500;
+    /** Desde esta cantidad, agregar pide una segunda confirmación. */
+    const NEWS_CONFIRM_FROM = 100;
+    const NEWS_RECENT_MS = 60 * 86400000;
     // Fuentes externas que se pueden enumerar. OpenCode no tiene conexión propia; Cline sí, y la
     // conexión se elige de forma explícita porque «cline» y «cline-pass» son cuentas distintas.
     const SOURCE_OPTIONS = Object.freeze([
@@ -274,8 +289,45 @@ window.__ModuleLoader__.load({
       useDevice: "Usar código de dispositivo",
       test: "Probar",
       testing: "Probando…",
-      refreshModels: "Actualizar modelos",
-      refreshing: "Actualizando…",
+      newsOpen: "Buscar modelos nuevos",
+      newsTitle: "Modelos nuevos",
+      newsIntro: "Lo que cada proveedor publica y todavía no tienes en el selector.",
+      newsScope: "Proveedor",
+      newsScopeAll: "Todos los proveedores",
+      newsSearch: "Buscar modelo, id o proveedor…",
+      newsSort: "Ordenar",
+      newsSortRecent: "Más recientes",
+      newsSortName: "Nombre",
+      newsSortProvider: "Proveedor",
+      newsLoadingTargets: "Buscando proveedores…",
+      newsLoading: (done, total) => "Consultando proveedores: " + done + " de " + total + "…",
+      newsFound: (n, providers) => n + (n === 1 ? " modelo nuevo" : " modelos nuevos") + (providers > 1 ? " en " + providers + " proveedores" : ""),
+      newsNone: "No hay modelos nuevos: tu lista ya tiene todo lo que publican.",
+      newsNoQueryable: "Ningún proveedor se puede consultar todavía. Conecta uno con su clave API.",
+      newsNoMatch: (q) => "Ningún modelo nuevo coincide con «" + q + "».",
+      newsOnlyOther: (n) => "Solo hay " + n + " de audio, imagen o embeddings. Actívalos abajo para verlos.",
+      newsIssues: (n) => n === 1 ? "1 proveedor sin consultar" : n + " proveedores sin consultar",
+      newsNeedsKey: "Falta la clave API.",
+      newsUnsupported: "No publica su lista de modelos.",
+      newsOther: (n) => "Ver audio, imagen y embeddings (" + n + ")",
+      newsSelectAll: (n) => "Seleccionar " + n,
+      newsClear: "Quitar selección",
+      newsAdd: (n) => n === 0 ? "Agregar modelos" : "Agregar " + n + (n === 1 ? " modelo" : " modelos"),
+      newsAddConfirm: (n) => "Sí, agregar " + n + " modelos",
+      newsAdding: "Agregando…",
+      newsSaving: "Guardando en los ajustes; puede tardar unos segundos.",
+      newsAdded: (n) => n === 0 ? "No se agregó ningún modelo." : (n === 1 ? "1 modelo agregado. Ya está en el selector." : n + " modelos agregados. Ya están en el selector."),
+      newsSkipped: (n, reason) => (n === 1 ? "1 no se agregó: " : n + " no se agregaron: ") + reason,
+      newsHiddenProvider: (name) => name + " está oculto en el selector: restáuralo para verlos.",
+      newsAddedBadge: "Agregado",
+      newsRecentBadge: "Reciente",
+      newsFree: "Gratis",
+      newsVision: "Visión",
+      newsMore: (n) => "Mostrar más (" + n + " restantes)",
+      newsAgain: "Volver a consultar",
+      newsTruncated: (name) => name + " publica tantos que solo se muestran los 2000 más nuevos.",
+      manageFilter: "Filtrar proveedores",
+      manageFilterEmpty: (q) => "Ningún proveedor coincide con «" + q + "».",
       addModel: "Agregar",
       addModelPlaceholder: "id del modelo en este proveedor",
       addModelLabel: "Agregar un modelo por su id",
@@ -768,6 +820,50 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
 .dshp-method:active{transform:translateY(1px)}
 @media (prefers-reduced-motion: reduce){[data-dsh-providers-overlay],.dshp-modal,.dshp-tab,.dshp-opt,.dshp-method{transition:none;transform:none}}
 @media (prefers-reduced-motion: reduce){[data-dsh-provider-rail]>button,.dshp-btn:active,.dshp-icon-btn:active,.dshp-tab:active,.dshp-opt:active,.dshp-method:active{transition:none;transform:none}}
+.dshp-card-extra .dshp-btn{font-size:12px;padding:3px 10px}
+/* «Modelos nuevos»: diálogo modal nativo, en la capa superior por encima de Ajustes y Proveedores. */
+.dshp-news{
+  pointer-events:auto;width:min(860px,calc(100vw - 24px));height:min(720px,calc(100dvh - 24px));max-width:none;max-height:none;
+  margin:auto;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:16px;overflow:hidden;text-align:left;
+  background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-1));box-shadow:0 16px 48px rgba(0,0,0,.25);
+}
+body[data-ds-dark-theme] .dshp-news{color-scheme:dark}
+.dshp-news[open]{display:flex;flex-direction:column}
+.dshp-news:modal{overscroll-behavior:contain}
+.dshp-news::backdrop{background:rgba(18,18,16,.45);overflow:hidden;overscroll-behavior:contain}
+.dshp-news-head{flex:none;display:flex;align-items:flex-start;gap:8px;padding:14px 16px 0}
+.dshp-news-heading{flex:1;min-width:0}
+.dshp-news-heading h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.dshp-news-tools{flex:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) minmax(0,.9fr);gap:8px;padding:8px 16px}
+.dshp-news-status{flex:none;min-height:20px;padding:0 16px 6px;font-size:12px;color:var(--cldesh-muted,var(--dsw-alias-label-secondary))}
+.dshp-news-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 10px 10px;border-top:1px solid var(--dsw-alias-border-l1)}
+.dshp-news-list ul{list-style:none;margin:0;padding:0}
+.dshp-news-row label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:44px;padding:6px;border-radius:9px;cursor:pointer}
+.dshp-news-row label:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dshp-news-row label:has(input:disabled){cursor:default}
+.dshp-news-row input,.dshp-news-other input{width:16px;height:16px;margin:0;accent-color:var(--cldesh-accent,#2F8A57)}
+.dshp-news-text{display:flex;flex-direction:column;min-width:0}
+.dshp-news-name{font-weight:600;overflow-wrap:anywhere}
+.dshp-news-id{font-family:var(--dshp-mono);font-size:11px;line-height:15px;overflow-wrap:anywhere;color:var(--cldesh-muted,var(--dsw-alias-label-secondary))}
+.dshp-news-blocked{font-size:11.5px;line-height:16px;color:var(--cldesh-warn,#9A5B13)}
+.dshp-news-tags{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 6px;max-width:300px}
+.dshp-news-recent{color:var(--dshp-link);font-weight:600}
+.dshp-news-group{padding:10px 6px 4px;font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-secondary)}
+.dshp-news-empty{padding:28px 12px;text-align:center;color:var(--cldesh-muted,var(--dsw-alias-label-secondary))}
+.dshp-news-issues ul{margin:6px 0}
+.dshp-news-issues li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;font-size:12px}
+.dshp-news-more{display:flex;margin:8px auto 0}
+.dshp-news-message{flex:none;margin:0;padding:6px 16px 0}
+.dshp-news-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--dsw-alias-border-l1)}
+.dshp-news-other{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.dshp-news-spacer{flex:1}
+@media (max-width:600px){
+  .dshp-news{width:100vw;height:100dvh;border:0;border-radius:0}
+  .dshp-news-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .dshp-news-search{grid-column:1/-1;order:-1}
+  .dshp-news-row label{grid-template-columns:auto minmax(0,1fr)}
+  .dshp-news-tags{grid-column:2;justify-content:flex-start;max-width:none}
+}
 `;
 
     // Utilidades puras (exportadas en __test)
@@ -1503,8 +1599,66 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
         confirm: null,
         confirmClose: false,
         notice: null,
+        news: null,
+        manageQuery: "",
         now: Date.now()
       };
+    }
+    function initialNews(scope) {
+      return {
+        scope, targets: { status: "loading", list: [], error: null }, results: {},
+        selected: {}, added: {}, query: "", sort: "recent", showOther: false, limit: NEWS_PAGE,
+        adding: false, confirm: false, message: null
+      };
+    }
+    const newsKey = (provider, model) => provider + "\u0000" + model;
+    /** Proveedores que entran en el alcance elegido, con su estado. */
+    function newsProviders(news) {
+      if (news.scope !== "all") {
+        const found = news.targets.list.find((t) => t.id === news.scope);
+        return [found || { id: news.scope, name: news.scope, status: "ready" }];
+      }
+      return news.targets.list;
+    }
+    /** Filas filtradas y ordenadas del alcance actual, sin paginar. */
+    function newsRows(news) {
+      const terms = news.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const rows = [];
+      let other = 0;
+      for (const target of newsProviders(news)) {
+        const result = news.results[target.id];
+        if (!result || result.status !== "ready") continue;
+        const providerName = result.name || target.name;
+        for (const model of result.models) {
+          const haystack = (model.name + " " + model.id + " " + providerName).toLowerCase();
+          if (!terms.every((term) => haystack.includes(term))) continue;
+          if (model.chat === false) {
+            other += 1;
+            if (!news.showOther) continue;
+          }
+          rows.push({ key: newsKey(target.id, model.id), provider: target.id, providerName, model });
+        }
+      }
+      const byName = (a, b) => a.model.name.localeCompare(b.model.name, "es", { numeric: true, sensitivity: "base" });
+      const byProvider = (a, b) => a.providerName.localeCompare(b.providerName, "es", { sensitivity: "base" });
+      const byDate = (a, b) => (b.model.created || 0) - (a.model.created || 0);
+      rows.sort(news.sort === "name" ? (a, b) => byName(a, b) || byProvider(a, b)
+        : news.sort === "provider" ? (a, b) => byProvider(a, b) || byDate(a, b) || byName(a, b)
+          : (a, b) => byDate(a, b) || byName(a, b));
+      return { rows, other };
+    }
+    /** Una fila se puede marcar si el adaptador la acepta y todavía no se agregó. */
+    const newsSelectable = (news, row) => !row.model.blocked && !news.added[row.key];
+    function formatReleased(ms) {
+      try {
+        return new Intl.DateTimeFormat("es", { day: "numeric", month: "short", year: "numeric" }).format(new Date(ms));
+      } catch (_) {
+        return new Date(ms).toISOString().slice(0, 10);
+      }
+    }
+    function formatWindow(tokens) {
+      if (tokens >= 1000000) return Math.round(tokens / 100000) / 10 + "M";
+      return Math.round(tokens / 1000) + "K";
     }
 
     // Controlador (sin React): estado + llamadas + sondeos
@@ -1548,6 +1702,8 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
       let visibilityListening = false;
       let pendingProvider = null;
       let modalRelease = null;
+      let newsGen = 0;
+      let newsAbort = null;
       let externalAgentRefreshController = null;
       let externalAgentRefreshGen = 0;
       let externalAgentReadGen = 0;
@@ -2012,24 +2168,144 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
           setTest(id, { busy: false, ok: false, text: "✗ " + describeError(error) });
         }
       }
-      async function refreshModels(providerId) {
-        const key = "p:" + providerId;
-        if ((get().cards[key] || {}).busy === "refresh") return;
-        mergeCard(key, { busy: "refresh" });
-        try {
-          const result = await call("provider/refresh", { provider: providerId }, { timeoutMs: 60000 });
-          const count = modelCountOf(result);
-          const saved = result && result.saved === false;
-          mergeCard(key, {
-            busy: null,
-            ok: true,
-            text: saved
-              ? (count === null ? T.modelsUpdated : T.modelsAvailable(count))
-              : (count === null ? T.modelsSaved : T.modelsSavedCount(count)),
-          });
+      // Modelos nuevos: se consulta de a pocos proveedores y cada resultado se muestra al llegar.
+      const patchNews = (value) => patch((s) => (s.news ? { news: Object.assign({}, s.news, typeof value === "function" ? value(s.news) : value) } : {}));
+      function stopNews() {
+        newsGen += 1;
+        if (newsAbort) newsAbort.abort();
+        newsAbort = null;
+      }
+      function openNews(options) {
+        const o = options || {};
+        stopNews();
+        patch({ news: initialNews(typeof o.provider === "string" && o.provider ? o.provider : "all") });
+        return loadNews();
+      }
+      function closeNews() {
+        stopNews();
+        patch({ news: null });
+      }
+      async function loadNews() {
+        if (!get().news) return;
+        stopNews();
+        const gen = newsGen;
+        newsAbort = typeof AbortController === "function" ? new AbortController() : null;
+        const signal = newsAbort ? newsAbort.signal : undefined;
+        // Lo que quedó a medias en la consulta anterior se vuelve a pedir.
+        patchNews((n) => ({ results: Object.fromEntries(Object.entries(n.results).filter(([, r]) => r.status !== "loading")) }));
+        if (get().news.targets.status !== "ready") {
+          try {
+            const value = await call("models/targets", {}, { timeoutMs: 20000, signal });
+            if (gen !== newsGen) return;
+            patchNews({ targets: { status: "ready", list: sanitizeTargets(value), error: null } });
+          } catch (error) {
+            if (gen === newsGen) patchNews({ targets: { status: "error", list: [], error: describeError(error) } });
+            return;
+          }
+        }
+        const news = get().news;
+        const pending = newsProviders(news).filter((t) => t.status === "ready" && !news.results[t.id]);
+        if (pending.length === 0) return;
+        patchNews((n) => ({ results: Object.assign({}, n.results, Object.fromEntries(pending.map((t) => [t.id, { status: "loading" }]))) }));
+        let next = 0;
+        const worker = async () => {
+          while (next < pending.length && gen === newsGen) {
+            const target = pending[next];
+            next += 1;
+            let result;
+            try {
+              result = sanitizeDiscovery(await call("models/discover", { provider: target.id }, { timeoutMs: 30000, signal }), target);
+            } catch (error) {
+              result = { status: "error", error: describeError(error) };
+            }
+            if (gen !== newsGen) return;
+            patchNews((n) => ({ results: Object.assign({}, n.results, { [target.id]: result }) }));
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(NEWS_PARALLEL, pending.length) }, worker));
+      }
+      function setNewsScope(scope) {
+        patchNews({ scope: scope || "all", selected: {}, limit: NEWS_PAGE, confirm: false, message: null });
+        return loadNews();
+      }
+      function reloadNews() {
+        patchNews((n) => ({ results: {}, targets: { status: "loading", list: n.targets.list, error: null }, selected: {}, added: {}, limit: NEWS_PAGE, confirm: false, message: null }));
+        return loadNews();
+      }
+      function toggleNewsModel(key) {
+        patchNews((n) => {
+          const selected = Object.assign({}, n.selected);
+          if (selected[key]) delete selected[key];
+          else selected[key] = true;
+          return { selected, confirm: false, message: null };
+        });
+      }
+      function selectNewsFiltered() {
+        patchNews((n) => {
+          const selected = Object.assign({}, n.selected);
+          for (const row of newsRows(n).rows) if (newsSelectable(n, row)) selected[row.key] = true;
+          return { selected, confirm: false, message: null };
+        });
+      }
+      const clearNewsSelection = () => patchNews({ selected: {}, confirm: false });
+      const setNewsQuery = (query) => patchNews({ query: String(query || ""), limit: NEWS_PAGE, confirm: false });
+      const setNewsSort = (sort) => patchNews({ sort, limit: NEWS_PAGE });
+      const moreNews = () => patchNews((n) => ({ limit: n.limit + NEWS_PAGE }));
+      function setNewsShowOther(value) {
+        patchNews((n) => {
+          const selected = Object.assign({}, n.selected);
+          if (!value) {
+            for (const row of newsRows(Object.assign({}, n, { showOther: true, query: "" })).rows) if (row.model.chat === false) delete selected[row.key];
+          }
+          return { showOther: Boolean(value), selected, limit: NEWS_PAGE, confirm: false };
+        });
+      }
+      async function addNewsSelected() {
+        const news = get().news;
+        if (!news || news.adding) return;
+        const keys = Object.keys(news.selected);
+        if (keys.length === 0) return;
+        if (keys.length >= NEWS_CONFIRM_FROM && !news.confirm) {
+          patchNews({ confirm: true });
+          return;
+        }
+        const byProvider = new Map();
+        for (const key of keys) {
+          const at = key.indexOf("\u0000");
+          const provider = key.slice(0, at);
+          if (!byProvider.has(provider)) byProvider.set(provider, []);
+          byProvider.get(provider).push(key.slice(at + 1));
+        }
+        patchNews({ adding: true, confirm: false, message: null });
+        const done = {};
+        const notes = [];
+        const skipped = new Map();
+        let count = 0;
+        for (const [provider, models] of byProvider) {
+          const name = (news.results[provider] && news.results[provider].name) || provider;
+          try {
+            for (let at = 0; at < models.length; at += NEWS_ADD_CHUNK) {
+              const value = await call("models/add", { provider, models: models.slice(at, at + NEWS_ADD_CHUNK) }, { timeoutMs: 60000 });
+              for (const id of (value && Array.isArray(value.added) ? value.added : [])) {
+                done[newsKey(provider, id)] = true;
+                count += 1;
+              }
+              for (const item of (value && Array.isArray(value.skipped) ? value.skipped : [])) skipped.set(item.reason, (skipped.get(item.reason) || 0) + 1);
+              if (value && value.providerHidden === true) notes.push(T.newsHiddenProvider(name));
+            }
+          } catch (error) {
+            notes.push(name + ": " + describeError(error));
+          }
+        }
+        for (const [reason, n] of skipped) notes.push(T.newsSkipped(n, reason));
+        patchNews((n) => {
+          const selected = Object.assign({}, n.selected);
+          for (const key of Object.keys(done)) delete selected[key];
+          return { adding: false, selected, added: Object.assign({}, n.added, done), message: { ok: count > 0, text: [T.newsAdded(count)].concat(notes).join(" ") } };
+        });
+        if (count > 0) {
+          dispatch(MODELS_CHANGED_EVENT, { providers: Array.from(byProvider.keys()) });
           void load();
-        } catch (error) {
-          mergeCard(key, { busy: null, ok: false, text: describeError(error) });
         }
       }
       function setModelDraft(providerId, value) {
@@ -2195,7 +2471,7 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
         payload = null;
         let modelCount = Number.isFinite(saved?.modelsDiscovered) ? saved.modelsDiscovered : null;
         let warning = saved?.discoveryFailed === true
-          ? "La clave se guardó, pero no se pudieron descubrir los modelos: usa «Actualizar modelos»."
+          ? "La clave se guardó, pero no se pudieron descubrir los modelos: usa «Buscar modelos nuevos»."
           : null;
         // Compatibilidad con un host que todavía no descubre al guardar: se pide el refresco aparte.
         if (modelCount === null) {
@@ -2535,6 +2811,7 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
 
       function dispose() {
         disposed = true;
+        stopNews();
         stopPolling();
         cancelExternalAgentsRefresh();
         cancelSourceModels();
@@ -2579,7 +2856,19 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
         clearFlowError: () => patch({ flowError: null, keyError: null }),
         connectKey,
         runTest,
-        refreshModels,
+        openNews,
+        closeNews,
+        reloadNews,
+        setNewsScope,
+        toggleNewsModel,
+        selectNewsFiltered,
+        clearNewsSelection,
+        setNewsQuery,
+        setNewsSort,
+        setNewsShowOther,
+        moreNews,
+        addNewsSelected,
+        setManageQuery: (query) => patch({ manageQuery: String(query || "") }),
         addModel,
         setModelDraft,
         openModels,
@@ -2623,6 +2912,33 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
       };
     }
 
+    function sanitizeTargets(value) {
+      const list = value && Array.isArray(value.providers) ? value.providers : [];
+      return list.filter((t) => t && typeof t.id === "string" && t.id).map((t) => ({
+        id: t.id,
+        name: typeof t.name === "string" && t.name ? t.name : t.id,
+        status: t.status === "ready" || t.status === "needs_key" ? t.status : "unsupported",
+        reason: typeof t.reason === "string" ? t.reason : ""
+      }));
+    }
+    function sanitizeDiscovery(value, target) {
+      const models = value && Array.isArray(value.models) ? value.models : [];
+      return {
+        status: "ready",
+        name: value && typeof value.name === "string" && value.name ? value.name : target.name,
+        truncated: Boolean(value && value.truncated === true),
+        models: models.filter((m) => m && typeof m.id === "string" && m.id).map((m) => ({
+          id: m.id,
+          name: typeof m.name === "string" && m.name ? m.name : m.id,
+          created: Number.isFinite(m.created) ? m.created : 0,
+          contextWindow: Number.isInteger(m.contextWindow) && m.contextWindow > 0 ? m.contextWindow : 0,
+          free: m.free === true,
+          vision: Array.isArray(m.input) && m.input.includes("image"),
+          chat: m.chat !== false,
+          blocked: typeof m.blocked === "string" ? m.blocked : ""
+        }))
+      };
+    }
     function modelCountOf(result) {
       if (result && typeof result.modelCount === "number") return result.modelCount;
       if (result && Array.isArray(result.models)) return result.models.length;
@@ -3808,7 +4124,7 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
               onClose?.();
               controller.openAdditional(provider.id);
             } }, T.addAccount) : null,
-            provider.connected ? h("button", { type: "button", className: "dshp-btn", disabled: Boolean(card.busy), onClick: () => void controller.refreshModels(provider.id) }, card.busy === "refresh" ? T.refreshing : T.refreshModels) : null,
+            provider.connected ? h("button", { type: "button", className: "dshp-btn", "data-dsh-new-models": provider.id, onClick: () => void controller.openNews({ provider: provider.id }) }, T.newsOpen) : null,
             h("button", {
               type: "button",
               className: "dshp-btn",
@@ -4072,6 +4388,12 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
           h(UnavailableView, { controller }));
       }
       const lists = manageLists(state);
+      // Con decenas de proveedores, el filtro evita recorrer todas las tarjetas.
+      const filterText = String(state.manageQuery || "").trim().toLowerCase();
+      const matchesFilter = (p) => !filterText || (providerName(p) + " " + p.id).toLowerCase().includes(filterText);
+      const shownProviders = lists.providers.filter(matchesFilter);
+      const shownOthers = lists.others.filter(matchesFilter);
+      const showProviderFilter = lists.providers.length + lists.others.length > 8;
       // Solo `ready` resolvió la respuesta: en idle/loading/refreshing un hueco no es un vacío,
       // y mientras no hay datos se etiqueta la carga en vez de afirmar que no hay nada.
       const accountsLoading = state.accounts.status !== "ready" && state.accounts.status !== "error" && lists.accounts.length === 0;
@@ -4103,6 +4425,7 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
         state.notice ? h("p", { className: "dshp-muted", role: "status" }, state.notice) : null,
         h("div", { className: "dshp-row-actions", style: { marginTop: 4 } },
           h("button", { type: "button", className: "dshp-btn dshp-btn-primary", "data-initial-focus": "", onClick: onOpenConnect }, T.connectProvider),
+          h("button", { type: "button", className: "dshp-btn dshp-btn-accent", "data-dsh-new-models": "all", onClick: () => void controller.openNews({}) }, T.newsOpen),
           h("button", { type: "button", className: "dshp-btn", onClick: () => { if (typeof onClose === "function") onClose(); controller.openCustom(); } }, T.customAdd)
         ),
         h("div", { className: "dshp-section" }, T.accounts),
@@ -4119,6 +4442,19 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
               h("button", { type: "button", className: "dshp-btn", onClick: onOpenConnect }, T.connectProvider)))
           : null,
         h("div", { className: "dshp-section" }, T.connectedProviders),
+        showProviderFilter
+          ? h("input", {
+            className: "dshp-input dshp-search",
+            type: "search",
+            value: state.manageQuery || "",
+            placeholder: T.manageFilter,
+            "aria-label": T.manageFilter,
+            onChange: (event) => controller.setManageQuery(event && event.target ? event.target.value : "")
+          })
+          : null,
+        showProviderFilter && filterText && shownProviders.length === 0 && shownOthers.length === 0
+          ? h("p", { className: "dshp-muted", role: "status" }, T.manageFilterEmpty(state.manageQuery.trim()))
+          : null,
         state.catalog.status === "error"
           ? h("div", { className: "dshp-row-actions" },
               h("p", { className: "dshp-error", role: "alert" }, state.catalog.error),
@@ -4130,13 +4466,13 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
             h("div", { className: "dshp-row-actions" },
               h("button", { type: "button", className: "dshp-btn", onClick: onOpenConnect }, T.connectProvider)))
           : null,
-        lists.providers.map((provider) => h(ProviderCard, { key: provider.id, provider, state, controller, onClose })),
-        lists.others.length === 0
+        shownProviders.map((provider) => h(ProviderCard, { key: provider.id, provider, state, controller, onClose })),
+        shownOthers.length === 0
           ? null
-          : h("details", { className: "dshp-more" },
-            h("summary", null, T.otherProviders(lists.others.length)),
+          : h("details", { className: "dshp-more", open: filterText ? true : undefined },
+            h("summary", null, T.otherProviders(shownOthers.length)),
             h("p", null, T.otherProvidersHint),
-            h("div", { style: { marginTop: 8 } }, lists.others.map((provider) => h(ProviderCard, { key: provider.id, provider, state, controller, onClose })))),
+            h("div", { style: { marginTop: 8 } }, shownOthers.map((provider) => h(ProviderCard, { key: provider.id, provider, state, controller, onClose })))),
         h("div", { className: "dshp-section" }, T.externalAgents),
         h("details", { className: "dshp-more" },
           h("summary", null, T.externalAgentsAbout),
@@ -4189,6 +4525,8 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
     function createModalKeyHandler(controller, getPanel) {
       return function onKeyDown(event) {
         if (!event || (event.nativeEvent && event.nativeEvent.isComposing) || event.isComposing) return;
+        // Con «Modelos nuevos» encima, Esc y Tab son de ese diálogo nativo.
+        if (controller.get().news) return;
         if (event.key === "Escape") {
           if (typeof event.preventDefault === "function") event.preventDefault();
           if (typeof event.stopPropagation === "function") event.stopPropagation();
@@ -4221,6 +4559,163 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
       };
     }
 
+    function NewModelsRow({ row, news, controller }) {
+      const { model, key } = row;
+      const added = Boolean(news.added[key]);
+      const recent = model.created && news.now - model.created < NEWS_RECENT_MS;
+      const tags = [
+        added ? h("span", { key: "added", className: "dshp-state", "data-state": "connected" }, T.newsAddedBadge) : null,
+        recent ? h("span", { key: "recent", className: "dshp-tag dshp-news-recent" }, T.newsRecentBadge) : null,
+        news.scope === "all" && news.sort !== "provider" ? h("span", { key: "provider", className: "dshp-tag" }, row.providerName) : null,
+        model.free ? h("span", { key: "free", className: "dshp-tag" }, T.newsFree) : null,
+        model.vision ? h("span", { key: "vision", className: "dshp-tag" }, T.newsVision) : null,
+        model.contextWindow ? h("span", { key: "context", className: "dshp-meta" }, formatWindow(model.contextWindow)) : null,
+        model.created ? h("span", { key: "date", className: "dshp-meta" }, formatReleased(model.created)) : null
+      ];
+      return h("li", { className: "dshp-news-row", "data-news-model": model.id },
+        h("label", null,
+          h("input", {
+            type: "checkbox",
+            checked: added || Boolean(news.selected[key]),
+            disabled: added || news.adding || Boolean(model.blocked),
+            onChange: () => controller.toggleNewsModel(key)
+          }),
+          h("span", { className: "dshp-news-text" },
+            h("span", { className: "dshp-news-name" }, model.name),
+            model.name !== model.id ? h("span", { className: "dshp-news-id" }, model.id) : null,
+            model.blocked ? h("span", { className: "dshp-news-blocked" }, model.blocked) : null),
+          h("span", { className: "dshp-news-tags" }, tags)));
+    }
+    /**
+     * «Modelos nuevos»: un `<dialog>` modal nativo (Esc, foco y capa superior los resuelve el navegador),
+     * el mismo desde «Actualizar catálogo», Ajustes → Modelos y Proveedores.
+     */
+    function NewModelsDialog({ controller }) {
+      const state = useStore(controller.store);
+      const news = state.news ? Object.assign({ now: state.now }, state.news) : null;
+      const open = Boolean(news);
+      const dialogRef = React.useRef(null);
+      const searchRef = React.useRef(null);
+      React.useEffect(() => {
+        const dialog = dialogRef.current;
+        if (!open || !dialog) return undefined;
+        if (!dialog.open && typeof dialog.showModal === "function") dialog.showModal();
+        focusEl(searchRef.current);
+        return () => { if (dialog.open && typeof dialog.close === "function") dialog.close(); };
+      }, [open]);
+      if (!news) return null;
+      const providers = newsProviders(news);
+      const queried = providers.filter((t) => t.status === "ready");
+      const done = queried.filter((t) => news.results[t.id] && news.results[t.id].status !== "loading").length;
+      const loadingTargets = news.targets.status === "loading";
+      const loading = loadingTargets || done < queried.length;
+      const { rows, other } = newsRows(news);
+      const issues = loadingTargets ? [] : providers.flatMap((t) => {
+        if (t.status === "needs_key") return [{ id: t.id, name: t.name, reason: T.newsNeedsKey, connect: true }];
+        if (t.status === "unsupported") return [{ id: t.id, name: t.name, reason: t.reason || T.newsUnsupported }];
+        const result = news.results[t.id];
+        return result && result.status === "error" ? [{ id: t.id, name: t.name, reason: result.error }] : [];
+      });
+      const truncated = queried.filter((t) => news.results[t.id] && news.results[t.id].truncated);
+      const selectedCount = Object.keys(news.selected).length;
+      const selectable = rows.filter((row) => newsSelectable(news, row) && !news.selected[row.key]).length;
+      const scopes = news.targets.list.slice();
+      if (news.scope !== "all" && !scopes.some((t) => t.id === news.scope)) scopes.push({ id: news.scope, name: news.scope });
+      let status = null;
+      if (news.targets.status === "error") status = h("span", { className: "dshp-error" }, news.targets.error);
+      else if (loadingTargets) status = [h(Spinner, { key: "s" }), " " + T.newsLoadingTargets];
+      else if (loading) status = [h(Spinner, { key: "s" }), " " + T.newsLoading(done, queried.length)];
+      else if (rows.length > 0) status = T.newsFound(rows.length, new Set(rows.map((r) => r.provider)).size);
+      let empty = null;
+      if (!loading && rows.length === 0 && news.targets.status === "ready") {
+        if (news.query.trim()) empty = T.newsNoMatch(news.query.trim());
+        else if (other > 0 && !news.showOther) empty = T.newsOnlyOther(other);
+        else if (queried.length === 0) empty = news.scope === "all" ? T.newsNoQueryable : null;
+        else if (queried.some((t) => news.results[t.id] && news.results[t.id].status === "ready")) empty = T.newsNone;
+      }
+      const shown = rows.slice(0, news.limit);
+      const items = [];
+      let group = null;
+      for (const row of shown) {
+        if (news.sort === "provider" && row.provider !== group) {
+          group = row.provider;
+          items.push(h("li", { key: "group:" + group, className: "dshp-news-group" }, row.providerName));
+        }
+        items.push(h(NewModelsRow, { key: row.key, row, news, controller }));
+      }
+      const dialog = h("dialog", {
+        ref: dialogRef,
+        className: "dshp-news",
+        "data-dsh-providers": "",
+        "aria-labelledby": "dshp-news-title",
+        closedby: "any",
+        onClose: (event) => { if (event.target === dialogRef.current) controller.closeNews(); },
+        // Esc no llega a los atajos de la app (que detendrían la respuesta en curso).
+        onKeyDown: (event) => { if (event.key === "Escape") event.stopPropagation(); }
+      },
+        h("div", { className: "dshp-news-head" },
+          h("div", { className: "dshp-news-heading" },
+            h("h2", { id: "dshp-news-title" }, T.newsTitle),
+            h("p", { className: "dshp-muted" }, T.newsIntro)),
+          h("button", { type: "button", className: "dshp-icon-btn", "aria-label": T.close, title: T.close + " (Esc)", onClick: () => controller.closeNews() }, "✕")),
+        h("div", { className: "dshp-news-tools" },
+          h("select", { className: "dshp-input", "aria-label": T.newsScope, value: news.scope, disabled: news.adding, onChange: (e) => void controller.setNewsScope(e.target.value) },
+            h("option", { value: "all" }, T.newsScopeAll),
+            scopes.map((t) => h("option", { key: t.id, value: t.id }, t.name))),
+          h("input", { ref: searchRef, className: "dshp-input dshp-news-search", type: "search", value: news.query, placeholder: T.newsSearch, "aria-label": T.newsSearch, onChange: (e) => controller.setNewsQuery(e.target.value) }),
+          h("select", { className: "dshp-input", "aria-label": T.newsSort, value: news.sort, onChange: (e) => controller.setNewsSort(e.target.value) },
+            h("option", { value: "recent" }, T.newsSortRecent),
+            h("option", { value: "name" }, T.newsSortName),
+            h("option", { value: "provider" }, T.newsSortProvider))),
+        h("div", { className: "dshp-news-status", role: "status", "aria-live": "polite" }, status),
+        h("div", { className: "dshp-news-list" },
+          issues.length > 0
+            ? h("details", { className: "dshp-more dshp-news-issues" },
+              h("summary", null, T.newsIssues(issues.length)),
+              h("ul", null, issues.map((issue) => h("li", { key: issue.id },
+                h("span", null, h("strong", null, issue.name), " · " + issue.reason),
+                issue.connect
+                  ? h("button", { type: "button", className: "dshp-btn dshp-btn-ghost", onClick: () => { controller.closeNews(); controller.openModal({ tab: "connect", provider: issue.id }); } }, T.connect)
+                  : null))))
+            : null,
+          truncated.map((t) => h("p", { key: t.id, className: "dshp-muted" }, T.newsTruncated(t.name))),
+          empty ? h("p", { className: "dshp-news-empty" }, empty) : null,
+          items.length > 0 ? h("ul", { className: "dshp-news-rows" }, items) : null,
+          rows.length > shown.length
+            ? h("button", { type: "button", className: "dshp-btn dshp-btn-ghost dshp-news-more", onClick: () => controller.moreNews() }, T.newsMore(rows.length - shown.length))
+            : null),
+        news.adding ? h("p", { className: "dshp-news-message dshp-muted", role: "status" }, T.newsSaving) : null,
+        news.message ? h("p", { className: "dshp-news-message " + (news.message.ok ? "dshp-ok" : "dshp-error"), role: "status" }, news.message.text) : null,
+        h("div", { className: "dshp-news-foot" },
+          other > 0 || news.showOther
+            ? h("label", { className: "dshp-news-other" },
+              h("input", { type: "checkbox", checked: news.showOther, onChange: (e) => controller.setNewsShowOther(e.target.checked) }),
+              T.newsOther(other))
+            : null,
+          h("span", { className: "dshp-news-spacer" }),
+          h("button", { type: "button", className: "dshp-btn dshp-btn-ghost", disabled: loading || news.adding, onClick: () => void controller.reloadNews() }, T.newsAgain),
+          selectable > 0 ? h("button", { type: "button", className: "dshp-btn dshp-btn-ghost", disabled: news.adding, onClick: () => controller.selectNewsFiltered() }, T.newsSelectAll(selectable)) : null,
+          selectedCount > 0 ? h("button", { type: "button", className: "dshp-btn dshp-btn-ghost", disabled: news.adding, onClick: () => controller.clearNewsSelection() }, T.newsClear) : null,
+          h("button", { type: "button", className: "dshp-btn dshp-btn-primary", "data-news-add": "", disabled: selectedCount === 0 || news.adding, onClick: () => void controller.addNewsSelected() },
+            news.adding ? [h(Spinner, { key: "s" }), " " + T.newsAdding] : news.confirm ? T.newsAddConfirm(selectedCount) : T.newsAdd(selectedCount))));
+      return ReactDOM && typeof ReactDOM.createPortal === "function" && typeof document !== "undefined" && document.body
+        ? ReactDOM.createPortal(dialog, document.body)
+        : dialog;
+    }
+    function makeNewModels(controller) {
+      return function ProvidersNewModels() {
+        return h(NewModelsDialog, { controller });
+      };
+    }
+    /** Botón en cada tarjeta de Ajustes → Modelos cuya clave está guardada. */
+    function makeProviderCardExtra(controller) {
+      return function ProvidersCardExtra(props) {
+        const id = props && props.provider && typeof props.provider.provider === "string" ? props.provider.provider : "";
+        if (!id || !props.keyConfigured) return null;
+        return h("div", { "data-dsh-providers": "", className: "dshp-card-extra" },
+          h("button", { type: "button", className: "dshp-btn dshp-btn-ghost", "data-dsh-new-models": id, onClick: () => void controller.openNews({ provider: id }) }, T.newsOpen));
+      };
+    }
     function makeOverlay(controller) {
       return function ProvidersOverlay() {
         const state = useStore(controller.store);
@@ -4396,6 +4891,7 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
           h("p", { className: "dshp-lede" }, "Conectá proveedores con OAuth o clave API, gestioná tus cuentas, agentes externos y catálogos. Se abre el gestor completo de Proveedores sin cambiar de pestaña."),
           h("div", { className: "dshp-row-actions" },
             h("button", { type: "button", className: "dshp-btn dshp-btn-primary", "data-dsh-open-providers": "", onClick: () => controller.openModal({ tab: "manage" }) }, "Gestionar proveedores y cuentas"),
+            h("button", { type: "button", className: "dshp-btn dshp-btn-accent", "data-dsh-new-models": "all", onClick: () => void controller.openNews({}) }, T.newsOpen),
             h("button", { type: "button", className: "dshp-btn", "data-dsh-connect-provider": "", onClick: () => controller.openModal({ tab: "connect" }) }, "Conectar proveedor")));
       };
     }
@@ -4525,6 +5021,28 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
         order: 60
       }, makeOverlay(controller)));
 
+      ctx.slots.inject("shell.overlay", () => ctx.slots.register({
+        name: "shell.overlay",
+        id: "dsh-providers-new-models",
+        order: 61
+      }, makeNewModels(controller)));
+      // Celda por espacio de ajustes del adaptador: el perfil usa `llm-pi-ai-local`.
+      for (const key of ["llm-pi-ai-local", "llm-pi-ai"]) {
+        ctx.slots.inject("settings.models.provider-card", () => ctx.slots.register({
+          name: "settings.models.provider-card",
+          key
+        }, makeProviderCardExtra(controller)));
+      }
+      ctx.effect(() => {
+        if (!win || typeof win.addEventListener !== "function") return () => {};
+        const onNewModels = (event) => {
+          const detail = event && event.detail && typeof event.detail === "object" ? event.detail : {};
+          if (event && typeof event.preventDefault === "function") event.preventDefault();
+          void controller.openNews(detail);
+        };
+        win.addEventListener(OPEN_NEW_MODELS_EVENT, onNewModels);
+        return () => win.removeEventListener(OPEN_NEW_MODELS_EVENT, onNewModels);
+      }, "providers: " + OPEN_NEW_MODELS_EVENT);
       ctx.slots.inject("sidebar.footer.action", () => ctx.slots.register({
         name: "sidebar.footer.action",
         id: "dsh-providers-action",
@@ -4658,7 +5176,10 @@ body[data-ds-dark-theme] [data-dsh-providers] select{color-scheme:dark}
       makeSettingsSection,
       moveProviderTabFocus,
       restoreProviderFocus,
-      isFocusable
+      isFocusable,
+      NewModelsDialog,
+      makeProviderCardExtra,
+      newsRows
     };
     return module.exports;
   }

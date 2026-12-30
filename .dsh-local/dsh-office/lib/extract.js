@@ -6,7 +6,7 @@ import nodeFs from 'node:fs';
 import { officeTempDir, removeTemp } from './tmp.js';
 import path from 'node:path';
 import { APPS } from './catalog.js';
-import { craftEnv, loadInstall } from './install.js';
+import { craftEnv, loadInstall, accessDeniedHint } from './install.js';
 
 export const MAX_SHEETS = 20;
 export const MAX_ROWS_PER_SHEET = 500;
@@ -24,7 +24,7 @@ function run(execFile, file, args, signal) {
     execFile(file, args, { env: craftEnv(), windowsHide: true, timeout: TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, signal, encoding: 'utf8' }, (error, stdout, stderr) => {
       if (error) {
         const detail = String(stderr || error.message).trim().split(/\r?\n/).slice(-3).join(' | ');
-        reject(new Error(`la app ${path.basename(file)} no pudo completar "${args[0]}": ${detail}; revisa que el archivo no esté dañado ni abierto en otra aplicación`));
+        accessDeniedHint(file, detail).then((hint) => reject(new Error(`la app ${path.basename(file)} no pudo completar "${args[0]}": ${detail}; revisa que el archivo no esté dañado ni abierto en otra aplicación.${hint}`)));
       } else resolve(stdout);
     });
   });

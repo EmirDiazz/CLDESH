@@ -1105,7 +1105,7 @@ dshWindow.__ModuleLoader__.load({
                   h("span", null, entry.error),
                   h("button", { type: "button", "data-cldesh-trash-action": "", onClick: refresh }, "Reintentar"))
                 : entry.status === "loading" && !view
-                  ? h("div", { "data-cldesh-trash-empty": "" }, "Midiendo el espacio de cada chat…")
+                  ? h("div", { "data-cldesh-trash-empty": "", role: "status" }, h("span", { className: "cldesh-ui-spinner", "aria-hidden": "true" }), " Midiendo el espacio de cada chat…")
                   : null,
             entry.status === "error" && view
               ? h("div", { "data-cldesh-trash-error": "", role: "alert" },
@@ -1390,7 +1390,9 @@ body[data-ds-dark-theme] [data-cldesh-branches]{--cldesh-branch-ring:var(--cldes
   [data-cldesh-trash-main]{flex:1 1 100%}
   [data-cldesh-trash-row-actions]{width:100%;justify-content:flex-end}
 }
-@media (max-width: 760px), (pointer: coarse){[data-cldesh-trash-action],[data-cldesh-trash-close],[data-cldesh-trash-select-all],[data-cldesh-trash-search],[data-cldesh-trash-sort]{min-height:44px;min-width:44px}}`;
+@media (max-width: 760px), (pointer: coarse){[data-cldesh-trash-action],[data-cldesh-trash-close],[data-cldesh-trash-select-all],[data-cldesh-trash-search],[data-cldesh-trash-sort]{min-height:44px;min-width:44px}}
+/* La ventana de la papelera, su confirmación y el aviso «Deshacer» entran sin saltar. */
+@media (prefers-reduced-motion: no-preference){[data-cldesh-trash-modal-overlay]{transition:opacity 150ms cubic-bezier(.2,0,0,1)}[data-cldesh-trash-panel],[data-cldesh-trash-modal],[data-cldesh-undo-toast]{transition:opacity 200ms cubic-bezier(.2,0,0,1),translate 200ms cubic-bezier(.2,0,0,1)}@starting-style{[data-cldesh-trash-modal-overlay]{opacity:0}[data-cldesh-trash-panel],[data-cldesh-trash-modal],[data-cldesh-undo-toast]{opacity:0;translate:0 8px}}}`;
 
     const VIEW_HASH = "#cldesh?";
     function parseViewHash(hash) {

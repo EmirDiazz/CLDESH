@@ -1,8 +1,10 @@
 import nodeFs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import z from '@deepseek-ai/schemastery';
 import { isOfficeTool, officeTargets } from '../../dsh-office/lib/targets.js';
+import { isPatchTool, patchOperations } from '../../dsh-extra-tools/lib/patch-targets.js';
 import { createClaudeProjectRules } from './claude-settings.js';
 import { DESKTOP_TOOLS, desktopApprovalDisplay, desktopRequiresApproval, desktopTargets, markDesktopGuard, sameDesktopArguments } from './desktop.js';
 import { confirmDesktopAction } from './desktop-confirm.js';
@@ -31,8 +33,9 @@ const TOOLS = new Set(['bash', 'pwsh', 'write', 'edit', 'str_replace_editor', 'r
 // Herramientas que se gobiernan con las reglas de otra: `multi_edit` (dsh-extra-tools) aplica varios
 // reemplazos con el `edit` del host, así que `/deny edit …` también la frena. No se aceptan reglas
 // propias de `multi_edit`: una sola regla cubre las dos y no hay forma de dejar una abierta. Lo mismo
-// `notebook_edit` (dsh-extra-tools), que reescribe el .ipynb por su `path`.
-const RULE_ALIASES = new Map([['multi_edit', 'edit'], ['notebook_edit', 'edit']]);
+// `notebook_edit` (dsh-extra-tools), que reescribe el .ipynb por su `path`, y `apply_patch` del host
+// (0.3), que crea, cambia, borra y mueve archivos con un parche (ver `decidePatch`).
+const RULE_ALIASES = new Map([['multi_edit', 'edit'], ['notebook_edit', 'edit'], ['apply_patch', 'edit']]);
 const ruleToolOf = (name) => RULE_ALIASES.get(name) ?? name;
 // Sin esto el modelo probaba lo mismo con otra herramienta (p. ej. pwsh) después de un rechazo.
 export const DENY_ADVICE = 'A rule set by the user blocks this; do not retry it or reach the same result with another tool. Tell the user, who can review the rules with /rules.';
@@ -279,6 +282,12 @@ function hasNul(value) {
   return typeof value === 'string' && value.includes('\u0000');
 }
 
+/** Como el `fs` del host: `~`, `~/x` y `~\\x` son el home. Sin esto una regla sobre una ruta absoluta se salteaba con `~`. */
+function expandHome(value) {
+  const home = value === '~' || value.startsWith('~/') || (process.platform === 'win32' && value.startsWith('~\\'));
+  return home ? `${os.homedir()}${value.slice(1)}` : value;
+}
+
 /** Ruta pedida por la herramienta, relativa al workspace y con `/` como separador. */
 export function resolveInWorkspace(execution, requested, cwdOverride) {
   if (typeof requested !== 'string' || !requested) return undefined;
@@ -289,7 +298,7 @@ export function resolveInWorkspace(execution, requested, cwdOverride) {
   if (typeof cwd !== 'string' || !cwd) return undefined;
   const p = /^[a-z]:[\\/]|^\\\\/i.test(cwd) ? path.win32 : path;
   try {
-    return p.relative(cwd, p.resolve(cwd, requested)).replace(/\\/g, '/');
+    return p.relative(cwd, p.resolve(cwd, expandHome(requested))).replace(/\\/g, '/');
   } catch {
     return undefined;
   }
@@ -305,7 +314,7 @@ export function absoluteInWorkspace(execution, value, cwdOverride) {
   if (hasNul(value)) return slashes(value);
   const p = /^[a-z]:[\\/]|^\\\\/i.test(cwd) ? path.win32 : path;
   try {
-    return p.resolve(cwd, value).replace(/\\/g, '/');
+    return p.resolve(cwd, expandHome(value)).replace(/\\/g, '/');
   } catch {
     return undefined;
   }
@@ -318,7 +327,7 @@ function usableCwd(value) {
 /** Un `allow` que depende de resolver una ruta absoluta no se apoya en el cwd de respaldo. */
 function absolutePathRequest(execution) {
   const args = execution?.arguments ?? {};
-  const absolute = value => typeof value === 'string' && (path.isAbsolute(value) || /^[a-z]:[\\/]|^\\\\/i.test(value));
+  const absolute = value => typeof value === 'string' && (path.isAbsolute(expandHome(value)) || /^[a-z]:[\\/]|^\\\\/i.test(value));
   if (execution?.name === 'grep') return absolute(args.path);
   if (execution?.name === 'glob' || isOfficeTool(execution?.name)) return false;
   const requested = execution?.name === 'str_replace_editor' || execution?.name === 'notebook_edit' ? args.path : args.file_path;
@@ -347,7 +356,8 @@ function canonicalPathCandidates(execution, fs, cwd, workspaceCwd) {
   const out = [];
   for (const requested of rawPaths) {
     if (hasNul(requested)) continue;
-    let current = p.isAbsolute(requested) ? p.resolve(requested) : p.resolve(cwd, requested);
+    const expanded = expandHome(requested);
+    let current = p.isAbsolute(expanded) ? p.resolve(expanded) : p.resolve(cwd, expanded);
     const missing = [];
     for (;;) {
       try {
@@ -393,12 +403,32 @@ function decideOffice(doc, execution, options = {}) {
   return ask;
 }
 
+/**
+ * `apply_patch`: cada ruta que toca pasa por las reglas de `edit` y, si además la crea, borra o mueve,
+ * por las de `write`. Solo deny/ask: no hay `allow` que autorice un parche entero.
+ */
+function decidePatch(doc, execution, options = {}) {
+  let ask;
+  for (const operation of patchOperations(execution.arguments?.input)) {
+    const tools = operation.kind === 'update' ? ['edit'] : ['edit', 'write'];
+    for (const value of operation.moveTo === undefined ? [operation.path] : [operation.path, operation.moveTo]) {
+      for (const tool of tools) {
+        const decision = decideParsed(doc, { ...execution, name: tool, arguments: { file_path: value } }, options);
+        if (decision?.kind === 'deny') return { kind: 'deny', reason: `${decision.reason} (${execution.name})` };
+        if (decision?.kind === 'ask') ask ??= { kind: 'ask', reason: `${decision.reason} (${execution.name})` };
+      }
+    }
+  }
+  return ask;
+}
+
 export function decide(rulesDoc, execution, options = {}) {
   return decideParsed(parseRules(rulesDoc), execution, options);
 }
 
 function decideParsed(doc, execution, options = {}) {
   if (isOfficeTool(execution?.name)) return decideOffice(doc, execution, options);
+  if (isPatchTool(execution?.name)) return decidePatch(doc, execution, options);
   const request = executionTargets(execution, options.projectedCwd);
   if (!request) return undefined;
   const segments = request.shell
@@ -422,6 +452,8 @@ function decideParsed(doc, execution, options = {}) {
     }
   };
   if (request.shell) segments.forEach(add);
+  // Las reglas escritas con `~` siguen viendo la ruta tal como se pidió.
+  else for (const raw of [execution.arguments?.file_path, execution.arguments?.path]) if (typeof raw === 'string' && raw.startsWith('~')) add(slashes(raw));
   for (const target of request.targets) {
     add(target.value);
     if (target.path) add(absoluteInWorkspace(execution, target.value, options.projectedCwd));
@@ -467,6 +499,8 @@ function decideParsed(doc, execution, options = {}) {
 
 export const NEVER_ASK_NOTE = 'pide confirmación, pero este chat está en acceso total y no pide aprobaciones: se rechaza sin preguntar. Avísale a la persona; puede volver a preguntar con /permission workspace-write';
 
+/** Herramientas donde el fence tiene dominio: si las reglas fallan, se deniegan. */
+const governed = (exec) => Boolean(executionTargets(exec)) || isOfficeTool(exec?.name) || isPatchTool(exec?.name);
 const reasonOf = error =>`permission-rules: ${error instanceof Error ? error.message : String(error)}`;
 
 /**
@@ -674,7 +708,7 @@ export function createPermissionRules({ rulesPath, requireSource = false, now = 
       if (!isRulesUnavailable(error)) warn(error);
       // Falla cerrada SÓLO donde el fence tiene dominio: devolver `next()` sería un allow tácito
       // para una herramienta cuyas reglas no se pudieron evaluar.
-      if (executionTargets(exec) || isOfficeTool(exec?.name)) return { kind: 'deny', reason: reasonOf(error) };
+      if (governed(exec)) return { kind: 'deny', reason: reasonOf(error) };
     }
     // Un chat con aprobación `never` (el preset «Acceso total» del host) rechaza cada `ask` sin
     // preguntar y el host lo informa como «the user rejected tool», que no es cierto. Se deniega
@@ -706,7 +740,7 @@ export function createPermissionRules({ rulesPath, requireSource = false, now = 
     try { decision = decideWith(current(), exec); }
     catch (error) {
       if (!isRulesUnavailable(error)) warn(error);
-      return executionTargets(exec) || isOfficeTool(exec?.name) ? reasonOf(error) : undefined;
+      return governed(exec) ? reasonOf(error) : undefined;
     }
     if (decision === undefined) return undefined;
     if (decision.kind === 'deny') return `permission-rules: ${decision.reason}. ${DENY_ADVICE}`;

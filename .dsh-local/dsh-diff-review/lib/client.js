@@ -739,7 +739,8 @@ window.__ModuleLoader__.load({
                 // Foco seguro en «Cancelar» primero: evita revertir por accidente con Enter y permite
                 // cancelar enseguida con Esc o Enter.
                 h("button", { type: "button", className: "ddr-btn", autoFocus: true, onClick: cancelConfirm }, "Cancelar"),
-                h("button", { type: "button", className: "ddr-btn ddr-btn-danger", disabled: !canRevert, onClick: () => { setConfirming(null); onRevert(confirming); } }, "Confirmar"))
+                // «Confirmar» cae encima de «Revertir archivo»: el segundo clic de un doble clic no confirma.
+                h("button", { type: "button", className: "ddr-btn ddr-btn-danger", disabled: !canRevert, onClick: (event) => { if (event && event.detail > 1) return; setConfirming(null); onRevert(confirming); } }, "Confirmar"))
             : h("button", { type: "button", ref: revertBtnRef, className: "ddr-btn ddr-btn-danger", disabled: !canRevert, "aria-busy": pending ? "true" : undefined, title: busy ? "Espera a que termine la respuesta actual." : reason, onClick: () => setConfirming(file) }, pending ? h(Spinner) : null, pending ? "Revirtiendo…" : "Revertir archivo"),
           accepted ? null : h("button", { type: "button", className: "ddr-btn ddr-btn-primary", disabled: file.status === "unchanged" || pending, onClick: () => onAccept(file) }, "Aceptar")
         ),
@@ -1284,6 +1285,9 @@ window.__ModuleLoader__.load({
       };
       const getCurrentSessionId = () => {
         try {
+          // En DSH 0.3 la lista de sesiones ya no trae `current`: la selección la lleva `uiWorkspace`.
+          const selected = getService("uiWorkspace")?.selection?.getSnapshot?.()?.sessionId;
+          if (typeof selected === "string" && selected) return selected;
           const sessions = getService("sessions");
           return sessions && sessions.list && typeof sessions.list.getSnapshot === "function"
             ? sessions.list.getSnapshot().current

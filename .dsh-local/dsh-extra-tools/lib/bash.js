@@ -25,7 +25,7 @@ export const SANDBOX_BLOCK_MESSAGE = 'bash no puede correr dentro del sandbox de
 export const BASH_PARAMETERS = {
   command: { type: 'string', required: true, description: 'Bash command or script (multi-line ok).' },
   description: { type: 'string', description: '5-10 words (UI and job label).' },
-  timeout_ms: { type: 'integer', description: 'Foreground ms (default 300000, max 600000).' },
+  timeout_ms: { type: 'integer', description: 'Foreground only (ms, default 300000, max 600000).' },
   run_in_background: { type: 'boolean', description: 'Return a job id at once. Default false.' },
 };
 

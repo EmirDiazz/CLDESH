@@ -43,9 +43,11 @@ import { createUserMessage, pluginSource } from './messages.js';
 import { OUTPUT_STYLE_PLUGIN, outputStyleReminder } from './output-style.js';
 import {
   LOOP_DONE, LOOP_USAGE, createLoopManager, describeIdleLoop, describeLoop, formatInterval, iterations, loopMode,
-  oneLine, parseLoopArgs, splitLeadingCommand,
+  oneLine, parseInterval, parseLoopArgs, splitLeadingCommand,
 } from './loop.js';
 import { buildGrillPrompt, buildPrompt, buildSchedulePrompt } from './prompts.js';
+import { composePlan } from './gestures.js';
+import { applyPlan, messageControls } from './compose.js';
 import {
   LEARN_PROMPT, LEARNINGS_PLUGIN, NO_CURRENT_LEARNINGS, THINKING_PLUGIN, THINKING_REMINDER, appendLearning, forgetLearning, lastInjectedLearnings, lastInjectedLearningsFromSession, learningsContext, listLearnings,
 } from './learnings.js';
@@ -101,6 +103,20 @@ export * from './session-views.js';
  */
 function queuePrompt(agent, text, command) {
   agent.followup(createUserMessage(text, pluginSource(command)));
+}
+
+/** Los mensajes de la persona que llevan comandos para aplicar. */
+export function messagePlans(messages, isCommand) {
+  const plans = [];
+  for (const message of Array.isArray(messages) ? messages : []) {
+    if (message?.source?.kind !== 'user') continue;
+    const text = (Array.isArray(message.content) ? message.content : [])
+      .filter((block) => block?.type === 'text' && typeof block.text === 'string')
+      .map((block) => block.text).join('\n');
+    const plan = composePlan(text, { isCommand, parseInterval });
+    if (plan) plans.push({ ...plan, controls: messageControls(text, plan) });
+  }
+  return plans;
 }
 
 
@@ -838,6 +854,51 @@ export function apply(ctx, config) {
       return withExtra();
     // `prepend`: este oyente envuelve a los demás, así lo que agrega queda al final, después de la hora
     // (`time-context`), lo más cerca de la respuesta. Sin él, el recordatorio quedaba antes de la hora.
+    }, { prepend: true });
+    // Comandos escritos dentro de un mensaje («arregla el login /goal /grill-me»): el mensaje llega
+    // entero y cada comando agrega su instrucción al turno, como hace el host con las skills.
+    const agentService = (agent, serviceName) => {
+      try { return agent?.ctx?.get?.(serviceName) ?? (typeof ctx.get === 'function' ? ctx.get(serviceName) : ctx[serviceName]); } catch { return undefined; }
+    };
+    ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
+      const commands = agentService(agent, 'commands');
+      const isCommand = (commandName) => {
+        try { return commands?.find?.(agent, commandName) !== undefined; } catch { return false; }
+      };
+      // Solo chats de la persona: el texto de un subagente lo escribe el modelo. Un chat de /fork o
+      // lateral también lleva `parentSession` y sí es de la persona (`isSubagentHeader`).
+      const plans = attemptStep('los comandos del mensaje', () => (isSubagentHeader(agent?.session?.header) ? [] : messagePlans(messages, isCommand))) ?? [];
+      // El modo plan se pide antes de `next()`: plan-mode lo confirma al armar este mismo paso. Va por
+      // `/plan` porque el preset aísla el servicio `planMode` en su propio grupo.
+      if (plans.some((plan) => plan.names.includes('plan')) && isCommand('plan')) {
+        try { await commands.execute(agent, '/plan', [], signal ?? new AbortController().signal); }
+        catch (error) { attemptStep('el modo plan', () => { throw error; }); }
+      }
+      const decision = await next();
+      if (!plans.length || decision?.kind === 'reject' || signal?.aborted) return decision;
+      // «pausa /goal», «listo /loop stop»: no es una tarea sino el control del comando, y corre como tal.
+      const controls = new Map();
+      for (const plan of plans) {
+        for (const [commandName, input] of Object.entries(plan.controls ?? {})) {
+          if (!isCommand(commandName)) continue;
+          let result;
+          try {
+            const executed = await commands.execute(agent, `/${commandName} ${input}`, [], signal ?? new AbortController().signal);
+            result = executed?.result?.text ?? 'sin detalle';
+          } catch (error) { result = `falló: ${error?.message ?? String(error)}`; }
+          controls.set(plan, { ...controls.get(plan), [commandName]: { input, result } });
+        }
+      }
+      const injected = plans.flatMap((plan) => attemptStep('los comandos del mensaje', () => applyPlan(plan, {
+        agent, goals: agentService(agent, 'goals'), loopManager, isAvailable: isCommand, controls: controls.get(plan),
+      })) ?? []);
+      if (!injected.length) return decision;
+      return {
+        ...decision,
+        // El origen lleva prefijo: `goal` está reservado para los mensajes del dominio de objetivos, y uno
+        // ajeno con ese nombre deja su estado ilegible para todo el chat (GOAL_STATE_CORRUPT).
+        messages: [...(decision?.messages ?? []), ...injected.map(({ name: command, text }) => createUserMessage(text, { ...pluginSource(`comando-${command}`), form: 'instructions' }))],
+      };
     }, { prepend: true });
   }
   // Loop registry lifecycle: plugin disposal stops every loop; agent disposal stops its loop

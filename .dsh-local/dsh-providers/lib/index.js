@@ -751,7 +751,7 @@ export function createProvidersHost(deps = {}) {
 
   // catálogo, claves API y agentes externos (catalog.js, external.js)
 
-  const catalogViews = createCatalog({ getService, piCatalog, piOauthIds, accountView, logout, invalidate, log, discoveryMs: deps.discoveryMs });
+  const catalogViews = createCatalog({ getService, piCatalog, piOauthIds, accountView, logout, invalidate, log, discoveryMs: deps.discoveryMs, fetchImpl: deps.fetchImpl });
   const external = createExternalViews({ getService, getExternalAgents, log });
 
   // dispatch
@@ -781,6 +781,9 @@ export function createProvidersHost(deps = {}) {
     'provider/create-account': catalogViews.createAccount,
     'provider/delete': catalogViews.deleteProvider,
     'models/meta': catalogViews.modelsMeta,
+    'models/targets': catalogViews.discoveryTargets,
+    'models/discover': catalogViews.discoverModels,
+    'models/add': catalogViews.addModels,
     'fallback/status': external.fallbackStatus,
     'fallback/reset-cooldowns': external.resetFallbackCooldowns,
   };

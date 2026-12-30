@@ -8,7 +8,7 @@ import { execFile as nodeExecFile } from 'node:child_process';
 import nodeFs from 'node:fs';
 import { officeTempDir, removeTemp } from './tmp.js';
 import path from 'node:path';
-import { craftEnv } from './install.js';
+import { craftEnv, accessDeniedHint } from './install.js';
 import { BASE, json, openFile, sha256 } from './routes.js';
 
 export const MAX_DIFF_CHANGES = 200;
@@ -245,8 +245,9 @@ export function diffWorkbooks(before, after, { limit = MAX_DIFF_CHANGES } = {}) 
 function runCli(execFile, cli, args, signal) {
   return new Promise((resolve, reject) => {
     execFile(cli, args, { env: craftEnv(), windowsHide: true, timeout: 60000, encoding: 'utf8', signal }, (error, stdout, stderr) => {
-      if (error) reject(new Error(String(stderr || error.message).trim().split(/\r?\n/).slice(-2).join(' | ')));
-      else resolve(stdout);
+      if (!error) return resolve(stdout);
+      const detail = String(stderr || error.message).trim().split(/\r?\n/).slice(-2).join(' | ');
+      accessDeniedHint(cli, detail).then((hint) => reject(new Error(`${detail}${hint}`)));
     });
   });
 }

@@ -136,6 +136,10 @@ foreach ($name in $names) {
   Write-Host "$name $version instalado en $portableDir (web: $webDir)"
 }
 
+# Si el perfil fue espacio de trabajo del sandbox de Windows, los .exe recién copiados heredan la
+# etiqueta «Low» y arrancan sin permiso para guardar fuera de esas carpetas.
+& (Join-Path $PSScriptRoot 'repair-integrity-labels.ps1') -Path $Root -Apply
+
 $doc = [ordered]@{ version = 1; root = $Root; apps = $installed }
 $json = $doc | ConvertTo-Json -Depth 6
 [IO.File]::WriteAllText($installedPath, $json + "`n", (New-Object Text.UTF8Encoding $false))

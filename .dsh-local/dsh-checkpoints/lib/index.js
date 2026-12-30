@@ -4,6 +4,7 @@ import os from 'node:os';
 import { randomUUID, createHash } from 'node:crypto';
 import { isOfficeTool, officeTargets } from '../../dsh-office/lib/targets.js';
 import { projectedCwd } from '../../dsh-extra-tools/lib/session-cwd.js';
+import { isPatchTool, patchPaths } from '../../dsh-extra-tools/lib/patch-targets.js';
 
 export const name = 'checkpoints';
 export const inject = ['commands'];
@@ -94,16 +95,20 @@ async function image(target, fs) {
 
 /**
  * Todos los archivos que una llamada va a sobrescribir. `word`/`excel`/`powerpoint` (dsh-office) los
- * escriben por su cuenta, en binario, y pueden escribir más de uno (guardar + exportar en un lote).
+ * escriben por su cuenta, en binario, y pueden escribir más de uno (guardar + exportar en un lote);
+ * `apply_patch` crea, cambia, borra y mueve varios en un parche.
  */
 export function resolveTargets(exec, projected) {
   if (MUTATORS.has(exec?.name)) {
     const target = resolveTarget(exec, projected);
     return target === undefined ? [] : [target];
   }
-  if (!isOfficeTool(exec?.name)) return [];
+  let requestedPaths;
+  if (isOfficeTool(exec?.name)) requestedPaths = officeTargets(exec).writes;
+  else if (isPatchTool(exec?.name)) requestedPaths = patchPaths(exec.arguments?.input);
+  else return [];
   const cwd = cwdOf(exec, projected);
-  return officeTargets(exec).writes.map((requested) => {
+  return requestedPaths.map((requested) => {
     if (!requested || requested.includes('\0')) throw new Error('Ruta de archivo no válida.');
     if (path.isAbsolute(requested)) return path.normalize(requested);
     if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) throw new Error('No se pudo resolver el directorio del archivo.');
@@ -721,7 +726,7 @@ export function createCheckpoints({ home = process.env.DSH_HOME || path.join(os.
     } catch (error) { return { kind: 'error', text: error.message }; }
   }
   async function preExecute(exec, next) {
-    if (MUTATORS.has(exec?.name) || isOfficeTool(exec?.name)) {
+    if (MUTATORS.has(exec?.name) || isOfficeTool(exec?.name) || isPatchTool(exec?.name)) {
       try { await capture(exec); } catch (error) { warn(logger, error); }
     }
     return next();

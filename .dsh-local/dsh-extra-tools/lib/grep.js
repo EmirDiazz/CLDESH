@@ -321,7 +321,7 @@ export const GREP_PARAMETERS = {
   timeout_ms: { type: 'integer', description: `Plazo de esta búsqueda en ms (1000-${CALL_TIMEOUT_MAX_MS}); por defecto ${CALL_TIMEOUT_DEFAULT_MS}.` },
   '-A': { type: 'integer', description: `Lines after each match (content; max ${MAX_CONTEXT_LINES}).` },
   '-B': { type: 'integer', description: `Lines before each match (content; max ${MAX_CONTEXT_LINES}).` },
-  '-C': { type: 'integer', description: 'Lines before and after (content).' },
+  '-C': { type: 'integer', description: `Lines before and after each match (content; max ${MAX_CONTEXT_LINES}).` },
   '-i': { type: 'boolean', description: 'Case-insensitive.' },
   multiline: { type: 'boolean', description: 'Match across lines ("." matches newlines).' },
   '-o': { type: 'boolean', description: 'Content: only the matched text, one entry per match (no -A/-B/-C).' },

@@ -27,6 +27,9 @@ export const ENDPOINTS = Object.freeze([
   'provider/create-account',
   'provider/delete',
   'models/meta',
+  'models/targets',
+  'models/discover',
+  'models/add',
   'fallback/status',
   'fallback/reset-cooldowns',
 ]);
@@ -45,6 +48,8 @@ export const MAX_META_ROUTES = 500;
 export const MAX_SOURCE_MODELS = 2000;
 /** Tope de modelos por proveedor que el panel lista para elegir cuáles se ven. */
 export const MAX_VISIBLE_MODELS = 2000;
+/** Modelos que se suman a un proveedor en una sola escritura de ajustes. */
+export const MAX_ADDED_MODELS = 500;
 /** Namespace de ajustes del selector de modelos (la fila `model-picker`). */
 export const PICKER_SETTINGS_NS = 'model-picker';
 export const MAX_OUTPUT = 256 * 1024;

@@ -276,11 +276,13 @@ Cada agente API recibe las herramientas DSH del preset. El proyecto aporta `AGEN
 
 Los backends nativos reciben una tarea independiente, no todo el historial del chat. Identifica en esa tarea el agente de Claude que quieres usar y las restricciones del proyecto.
 
-## Objetivos desde el composer
+## Comandos dentro del mensaje
 
-Puedes escribir `/goal arreglar el login`, `arreglar /goal el login` o `arreglar el login /goal`: los tres establecen el objetivo `arreglar el login`. `/goal` solo muestra su estado; `pausa /goal` lo pausa y `/goal reanudar` permite continuar. El cambio de objetivo conserva el historial y no reanuda uno pausado.
+Puedes escribir `/goal`, `/grill-me`, `/learn`, `/loop`, `/review`, `/security-review`, `/init`, `/plan` y `/schedule` en cualquier parte del mensaje, varios a la vez y junto con skills. Por ejemplo, `arregla el login /goal /grill-me /learn` crea el objetivo «arregla el login», te interroga antes de tocar nada y guarda las lecciones al terminar.
 
-El token tiene que estar separado por espacios o saltos de línea. Dentro de código, citas, una ruta como `/goal/archivo` o escapado como `\/goal` es literal. Dos tokens activos en el mismo mensaje muestran un aviso y conservan el borrador. Los demás comandos siguen ejecutándose al inicio del mensaje.
+El color es la señal: **lo que se pinta se aplica**. El mensaje se envía tal cual lo escribiste.
+
+Un solo comando al principio funciona como siempre (`/goal pausa`, `/learn list`, `/grill-me la migración`). `pausa /goal` también pausa el objetivo. Los demás comandos (`/clear`, `/status`, `/deny`…) solo valen al inicio; en medio quedan como texto y sin color. Para nombrar un comando sin que se aplique, ponlo entre comillas invertidas.
 
 ## Ajustes, modelos y proveedores
 

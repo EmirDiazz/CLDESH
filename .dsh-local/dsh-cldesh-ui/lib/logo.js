@@ -9,6 +9,12 @@
 // más allá se repiten sin corte porque los cuatro pétalos son iguales. Por eso también se pueden encadenar en
 // cualquier orden (`randomLogo`).
 
+import pack1 from './animations/pack-1.js';
+import pack2 from './animations/pack-2.js';
+import pack3 from './animations/pack-3.js';
+import pack4 from './animations/pack-4.js';
+import pack5 from './animations/pack-5.js';
+
 const CENTER = 12;
 const ORBIT = 8;
 // El pétalo es una gota rellena con borde fino; el punto y el arco son solo borde grueso.
@@ -83,6 +89,15 @@ const COLUMNS = [9.33, 4, 14.67, 20];
 const row = (raised) => four(COLUMNS.map((x, i) => point(x, i === raised ? 7.5 : 12)));
 const bars = (heights) => four(COLUMNS.map((x, i) => straight([x, round(12 + heights[i])], [x, round(12 - heights[i])])));
 
+/** Lo que reciben los paquetes de `lib/animations/` para dibujar con la misma geometría. */
+export const KIT = Object.freeze({
+  CENTER, ORBIT, PETAL_STROKE, DOT_STROKE, ARC_STROKE, CORE, ANGLES: Object.freeze([...ANGLES]), MERGED_ANGLES: Object.freeze([...MERGED_ANGLES]),
+  round, at, cubic, straight, arc, drop, petal, bloom, bud, dot, comet, four, point,
+});
+// Cada paquete suma cargas (formas, tiempos y pose) y animaciones de herramientas.
+const PACKS = [pack1, pack2, pack3, pack4, pack5].map((pack) => pack(KIT));
+const packed = (key) => Object.assign({}, ...PACKS.map((pack) => pack[key] ?? {}));
+
 /** Las formas por las que pasa cada pétalo. Los dos de más solo existen en la entrada. */
 export const SHAPES = Object.freeze({
   old: OLD_ANGLES.map(oldPetal),
@@ -114,6 +129,7 @@ export const SHAPES = Object.freeze({
   seeds: MERGED_ANGLES.map((degrees) => arc(degrees - 0.6, degrees + 0.6, CENTER, 1.2)),
   // Dos vueltas que se tocan en el centro; cada una son dos medios círculos.
   infinity: four([arc(0, -180, 6.9, 4.6), arc(180, 0, 6.9, 4.6), arc(0, 180, 17.1, 4.6), arc(180, 360, 17.1, 4.6)]),
+  ...packed('shapes'),
 });
 
 const EASE = '.45 0 .2 1';
@@ -252,6 +268,7 @@ const TIMELINES = {
     hollow: [0.2, 0.82],
   },
 };
+for (const [id, { name, pose, ...line }] of Object.entries(packed('loaders'))) TIMELINES[id] = line;
 
 /**
  * Lo que se puede elegir. `auto` encadena cargas al azar y `tarea` cambia según lo que hace el agente (client.css);
@@ -276,7 +293,11 @@ export const LOADERS = Object.freeze({
   fila: { name: 'Fila', motion: 'fila' },
   barras: { name: 'Barras', motion: 'barras' },
   infinito: { name: 'Infinito', motion: 'infinito' },
+  ...Object.fromEntries(Object.entries(packed('loaders')).map(([id, { name }]) => [id, { name, motion: id }])),
 });
+
+/** Animaciones propias de cada herramienta mientras corre: `{ name, body, still, prefix? }` por nombre. */
+export const TOOL_ANIMATIONS = Object.freeze(packed('tools'));
 
 const PLAYS = {
   still: [],
@@ -339,6 +360,7 @@ const POSES = {
   infinito: { shape: 'infinity', stroke: 2.6, core: 0, hollow: true },
   // Cada pétalo en una forma distinta.
   auto: { shapes: ['petals', 'dots', 'comets', 'buds'], strokes: [PETAL_STROKE, DOT_STROKE, ARC_STROKE, PETAL_STROKE], core: CORE },
+  ...Object.fromEntries(Object.entries(packed('loaders')).map(([id, { pose }]) => [id, pose])),
 };
 
 /** Una carga detenida en su instante propio. */
@@ -362,6 +384,27 @@ export function logoSvg(motion = 'still', attributes = "aria-hidden='true' focus
 export function logoMask(motion = 'still') {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='#000'>${logoBody(motion)}</svg>`;
   return `url("data:image/svg+xml,${svg.replaceAll('#', '%23').replaceAll('<', '%3C').replaceAll('>', '%3E')}")`;
+}
+
+/** Un SVG suelto como `url(...)` para `mask`. */
+const maskUrl = (body) => `url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' color='#000'>${body}</svg>`.replaceAll('#', '%23').replaceAll('<', '%3C').replaceAll('>', '%3E')}")`;
+
+/**
+ * Reglas que le ponen a cada herramienta en curso su propia animación («Al azar» y «Según la tarea»; una
+ * carga fija elegida por la persona manda). Con movimiento reducido queda el mismo dibujo quieto.
+ */
+export function toolAnimationCss() {
+  // Solo cambian las variables de carga de la fila: el indicador sigue siendo el mismo selector de siempre,
+  // así que no hay decenas de reglas que comprobar contra cada elemento. `[data-tool]` repetido le gana a
+  // «Según la tarea» y a «Al azar».
+  const scope = ':root:is([data-cldesh-carga="auto"],[data-cldesh-carga="tarea"])';
+  const rules = (key, declare) => Object.entries(TOOL_ANIMATIONS).map(([name, { prefix, [key]: art }]) =>
+    `  [data-tool][data-tool${prefix ? '^' : ''}="${name}"][data-state="running"]{${declare(maskUrl(art))}}`);
+  return [
+    `${scope}{`, ...rules('body', (url) => `--cldesh-mark-quick:${url};--cldesh-mark-full:var(--cldesh-mark-quick)`), '}',
+    // Con movimiento reducido el indicador usa `--cldesh-mark` (quieto): ahí va el dibujo detenido.
+    '@media (prefers-reduced-motion:reduce){', `${scope}{`, ...rules('still', (url) => `--cldesh-mark:${url}`), '}', '}',
+  ].join('\n');
 }
 
 /** Las cargas que se encadenan al azar, con lo que `randomLogo` necesita de cada una. */

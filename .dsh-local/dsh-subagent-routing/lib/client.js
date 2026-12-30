@@ -1279,7 +1279,13 @@ dshWindow.__ModuleLoader__.load({
       // El host ya no lista a los hijos como filas: los publica en `subagentsByParent[padre].entries`
       // ({ kind: "child", id, mode, label, activity }). Sin esto «En esta conversación» quedaba vacío.
       const seenChild = new Set(children.map((row) => row.id));
-      const catalogs = value.subagentsByParent && typeof value.subagentsByParent === "object" ? value.subagentsByParent : {};
+      const catalogs = value.subagentsByParent && typeof value.subagentsByParent === "object" ? { ...value.subagentsByParent } : {};
+      // En 0.3 el catálogo de cada padre llega como proyección (`projectionsBySession[padre].values.subagentCatalog`).
+      for (const [parentId, projection] of Object.entries(value.projectionsBySession || {})) {
+        const list = projection?.values?.subagentCatalog;
+        if (catalogs[parentId] || !Array.isArray(list)) continue;
+        catalogs[parentId] = { entries: list.map((item) => ({ ...item, kind: "child", activity: value.byId[item?.id]?.running === true ? "running" : "inactive" })) };
+      }
       for (const [parentId, catalog] of Object.entries(catalogs)) {
         const entries = catalog && Array.isArray(catalog.entries) ? catalog.entries : [];
         for (const entry of entries) {
@@ -1301,9 +1307,12 @@ dshWindow.__ModuleLoader__.load({
       for (const child of children) if (!value.byId[child.id]) value = { ...value, byId: { ...value.byId, [child.id]: child } };
       // Session lists can contain several independent trees in one workspace.
       // When the host names the current session, keep only its root and descendants.
-      if (typeof value.current === "string") {
-        if (!value.byId[value.current]) return { children: [], error: "La sesión actual no aparece en la lista disponible." };
-        let rootId = value.current;
+      const current = currentSessionOf(sessions);
+      // Sin saber qué chat está abierto no se listan los de todos: «Borrar todos» los alcanzaba.
+      if (!current && typeof sessions.currentId === "function") return { children: [], error: "" };
+      if (current) {
+        if (!value.byId[current]) return { children: [], error: "La sesión actual no aparece en la lista disponible." };
+        let rootId = current;
         const seen = new Set();
         while (!seen.has(rootId)) {
           seen.add(rootId);
@@ -1327,9 +1336,11 @@ dshWindow.__ModuleLoader__.load({
     }
     function liveChildren(sessions) { return readLiveChildren(sessions).children; }
 
-    /** Id del chat abierto según la lista del host, o null. */
+    /** Id del chat abierto, o null. En 0.3 la lista ya no trae `current`: lo dice `uiWorkspace` (ver la fachada). */
     function currentSessionOf(sessions) {
       try {
+        const known = typeof sessions?.currentId === "function" ? sessions.currentId() : undefined;
+        if (typeof known === "string" && known) return known;
         const list = sessions && (typeof sessions.list === "function" ? sessions.list() : sessions.list);
         const value = list && typeof list.getSnapshot === "function" ? list.getSnapshot() : list;
         return typeof value?.current === "string" ? value.current : null;
@@ -1655,7 +1666,9 @@ dshWindow.__ModuleLoader__.load({
 
     /** Botones masivos (detener activos, limpiar terminados, borrar todos) con su confirmación. */
     function renderBulkActions({ activeIds, finishedIds, visibleChildren, history, armed, deleting, disarm, confirmThenRemove, remove, parentId }) {
-      const cancelArmed = (key) => (event) => {
+      const armedKeys = (key) => (event) => {
+        // Mantener Enter repetiría el clic: la repetición armaría y confirmaría sola.
+        if (event.key === "Enter" && event.repeat) return void event.preventDefault();
         if (armed !== key || event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
@@ -1667,8 +1680,8 @@ dshWindow.__ModuleLoader__.load({
           className: "dsr-live-bulk-btn",
           "data-variant": "danger",
           "data-armed": armed === "active" ? "true" : undefined,
-          onClick: () => confirmThenRemove("active", { status: "active", ids: activeIds }),
-          onKeyDown: cancelArmed("active"),
+          onClick: (event) => confirmThenRemove("active", { status: "active", ids: activeIds }, event),
+          onKeyDown: armedKeys("active"),
           onBlur: armed === "active" ? disarm : undefined,
           disabled: deleting,
           "aria-busy": deleting,
@@ -1691,12 +1704,12 @@ dshWindow.__ModuleLoader__.load({
           className: "dsr-live-bulk-btn",
           "data-variant": "danger",
           "data-armed": armed === "clean" ? "true" : undefined,
-          onClick: () => {
+          onClick: (event) => {
             // Sin `parentId` el endpoint aplica el filtro a TODAS las copias del lifecycle: borraba
             // terminados de otros chats desde un botón que dice «En esta conversación».
-            confirmThenRemove("clean", { status: ["completed", "failed"], ...(parentId ? { parentId } : {}) });
+            confirmThenRemove("clean", { status: ["completed", "failed"], ...(parentId ? { parentId } : {}) }, event);
           },
-          onKeyDown: cancelArmed("clean"),
+          onKeyDown: armedKeys("clean"),
           onBlur: armed === "clean" ? disarm : undefined,
           disabled: deleting,
           "aria-busy": deleting,
@@ -1707,8 +1720,8 @@ dshWindow.__ModuleLoader__.load({
           type: "button",
           className: "dsr-live-bulk-btn",
           "data-armed": armed === "all" ? "true" : undefined,
-          onClick: () => confirmThenRemove("all", { status: "all", ids: visibleChildren.map((c) => c.id) }),
-          onKeyDown: cancelArmed("all"),
+          onClick: (event) => confirmThenRemove("all", { status: "all", ids: visibleChildren.map((c) => c.id) }, event),
+          onKeyDown: armedKeys("all"),
           onBlur: armed === "all" ? disarm : undefined,
           disabled: deleting,
           "aria-busy": deleting,
@@ -1780,7 +1793,9 @@ dshWindow.__ModuleLoader__.load({
         finally { deletePending.current = false; setDeleting(false); }
       };
       /** Primer clic arma (texto de confirmación); el segundo, dentro de BULK_CONFIRM_MS, borra. */
-      const confirmThenRemove = (key, payload) => {
+      const confirmThenRemove = (key, payload, event) => {
+        // El segundo clic de un doble clic no es una confirmación: la persona no llegó a leer la pregunta.
+        if (event && event.detail > 1) return undefined;
         if (armed === key) return remove(payload);
         disarm();
         setArmedAction({ key, rootId: view.rootId });
@@ -1911,7 +1926,16 @@ dshWindow.__ModuleLoader__.load({
           const s = liveSessions();
           return s && typeof s.open === "function" ? s.open(sessionId) : undefined;
         },
-        openSubagent: call("openSubagent"),
+        // La selección de la vista principal (la misma que usa la barra lateral).
+        currentId: () => { try { return ctx.get("uiWorkspace")?.selection?.getSnapshot?.()?.sessionId; } catch { return undefined; } },
+        // En 0.3 no existe `sessions.openSubagent`: la dirección del hijo la abre `uiWorkspace`.
+        openSubagent: (address) => {
+          try {
+            const ui = ctx.get("uiWorkspace");
+            if (ui && typeof ui.openSession === "function") return ui.openSession(address);
+          } catch { /* sin uiWorkspace: el método del host, si existe */ }
+          return call("openSubagent")(address);
+        },
         subagentAddress: call("subagentAddress"),
         binding: call("binding"),
         refreshSubagents: call("refreshSubagents"),
@@ -2166,7 +2190,7 @@ dshWindow.__ModuleLoader__.load({
     return {
       apply,
       inject: ["slots"],
-      __test: { keyOf, filterRoutes, groupRoutes, kindLabel, availabilityLabel, displayNameOf, nativeRuntimeOf, providerLabelOf, titleizeId, sharedRowStates, unavailableLabel, markKeyFor, markFor, monogram, ProviderLogo, resolveChild, resolveListedSession, openChild, liveChildren, readLiveChildren, childTaskLabel, ChildRow, LiveChildren, deleteLiveSubagents, historySummaryOf, renderBulkActions, createController, createRpc, RouteRow, RouteDetails, ProviderGroup, Panel, makeOverlay, createModalKeyHandler, initialFocusTarget, isInClosedDetails, isVisibleControl, EVENT, createVisibleTicker, createProgressFeed, progressFeed, describeProgress, testSummary, formatElapsed, formatTokens, childStatusOf, matchesChildFilter, renderChildDetails, CHILD_FILTERS, CATALOG_REFRESH_MS, PROGRESS_POLL_MS, PROGRESS_LIMITS, RETRYABLE_ERROR_CLASSES, MARK_KEYS_BY_LENGTH, routeQuestionKind, foldRouteSearch, matchesRouteSearch, enhanceRouteQuestion, installRouteQuestionEnhancer, ROUTE_QUESTION_EXACT, ROUTE_CANCEL_LABEL },
+      __test: { keyOf, filterRoutes, groupRoutes, kindLabel, availabilityLabel, displayNameOf, nativeRuntimeOf, providerLabelOf, titleizeId, sharedRowStates, unavailableLabel, markKeyFor, markFor, monogram, ProviderLogo, resolveChild, resolveListedSession, openChild, liveChildren, readLiveChildren, currentSessionOf, createSessionsFacade, childTaskLabel, ChildRow, LiveChildren, deleteLiveSubagents, historySummaryOf, renderBulkActions, createController, createRpc, RouteRow, RouteDetails, ProviderGroup, Panel, makeOverlay, createModalKeyHandler, initialFocusTarget, isInClosedDetails, isVisibleControl, EVENT, createVisibleTicker, createProgressFeed, progressFeed, describeProgress, testSummary, formatElapsed, formatTokens, childStatusOf, matchesChildFilter, renderChildDetails, CHILD_FILTERS, CATALOG_REFRESH_MS, PROGRESS_POLL_MS, PROGRESS_LIMITS, RETRYABLE_ERROR_CLASSES, MARK_KEYS_BY_LENGTH, routeQuestionKind, foldRouteSearch, matchesRouteSearch, enhanceRouteQuestion, installRouteQuestionEnhancer, ROUTE_QUESTION_EXACT, ROUTE_CANCEL_LABEL },
     };
   }
 });

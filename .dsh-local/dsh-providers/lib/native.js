@@ -55,6 +55,7 @@ export async function defaultLoadPiCatalog() {
       name: typeof p.name === 'string' ? p.name : p.id,
       oauth: p.auth?.oauth !== undefined,
       apiKey: p.auth?.apiKey !== undefined,
+      baseUrl: typeof p.baseUrl === 'string' ? p.baseUrl : undefined,
     }));
     return {
       providers,

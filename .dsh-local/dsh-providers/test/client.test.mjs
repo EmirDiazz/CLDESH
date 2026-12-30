@@ -798,11 +798,12 @@ test("Ocultar todos actúa solo sobre los modelos que pasan el filtro", async ()
   deq(calls.at(-1), { provider: "ámbar", hidden: ["ámbar" + sep + "m2"] });
 });
 
-test("Esc sin flujo cierra; vista Gestionar: Probar, Actualizar modelos y Desconectar con confirmación", async () => {
+test("Esc sin flujo cierra; vista Gestionar: Probar, Buscar modelos nuevos y Desconectar con confirmación", async () => {
   const { controller, rpc, loaded } = controllerWith(okHandlers({
     test: { ok: true, value: { ok: false, latencyMs: 0, message: "Límite de uso alcanzado" } },
     logout: { ok: true, value: { ...ACCOUNTS.accounts[0], state: "disconnected" } },
-    "provider/refresh": { ok: true, value: { modelCount: 7 } },
+    "models/targets": { ok: true, value: { providers: [{ id: "ámbar", name: "Ámbar", status: "ready" }] } },
+    "models/discover": { ok: true, value: { provider: "ámbar", name: "Ámbar", models: [{ id: "m9", name: "M9" }] } },
     "provider/disconnect": { ok: true, value: {} }
   }));
   controller.openModal({ tab: "manage" });
@@ -815,9 +816,12 @@ test("Esc sin flujo cierra; vista Gestionar: Probar, Actualizar modelos y Descon
   assert.ok(lists.providers.every((p) => p.connected || p.modelCount > 0), "nada sin modelos ni conexión");
   await controller.runTest("claude-code");
   assert.equal(controller.get().tests["claude-code"].text, "✗ Límite de uso alcanzado");
-  await controller.refreshModels("ámbar");
-  // Actualizar modelos ahora guarda la lista: el texto lo dice y la tarjeta lo refleja.
-  assert.equal(controller.get().cards["p:ámbar"].text, "7 modelos guardados");
+  await controller.openNews({ provider: "ámbar" });
+  assert.equal(controller.get().news.results["ámbar"].models[0].id, "m9");
+  // Con «Modelos nuevos» encima, Esc es del diálogo nativo y el gestor no se cierra.
+  loaded.exports.__test.createModalKeyHandler(controller, () => null)({ key: "Escape", preventDefault() { assert.fail("no debe cancelar Esc"); }, stopPropagation() {} });
+  assert.equal(controller.get().open, true);
+  controller.closeNews();
   controller.askDisconnect("account", "claude-code");
   deq(controller.get().confirm, { kind: "account", id: "claude-code" });
   await controller.confirmDisconnect();
@@ -1260,19 +1264,19 @@ test("Desconectar con result.ok:false: la tarjeta muestra el error y no 'Descone
   controller.close();
 });
 
-test("Actualizar modelos y Probar con result.ok:false: error visible, sin éxito ni estado colgado", async () => {
+test("Buscar modelos nuevos y Probar con result.ok:false: error visible, sin éxito ni estado colgado", async () => {
   const { controller } = controllerWith(okHandlers({
-    "provider/refresh": DOMAIN_FAILURE,
+    "models/targets": { ok: true, value: { providers: [{ id: "zeta", name: "Zeta AI", status: "ready" }] } },
+    "models/discover": DOMAIN_FAILURE,
     test: DOMAIN_FAILURE
   }));
   controller.openModal({});
   await flush();
-  await controller.refreshModels("zeta");
-  const card = controller.get().cards["p:zeta"];
-  assert.equal(card.busy, null);
-  assert.equal(card.ok, false);
-  assert.match(card.text, /rechaz/i);
-  assert.ok(!/Modelos actualizados/.test(card.text), "no anuncia modelos actualizados sin confirmación");
+  await controller.openNews({ provider: "zeta" });
+  const result = controller.get().news.results.zeta;
+  assert.equal(result.status, "error");
+  assert.match(result.error, /rechaz/i);
+  controller.closeNews();
 
   await controller.runTest("codex");
   const test = controller.get().tests.codex;
@@ -1801,4 +1805,148 @@ test("MOTION 2: entrada suave con @starting-style, :active y reduced-motion apag
   assert.match(source, /\.dshp-method\{transition:opacity 150ms cubic-bezier\(0\.2,0,0,1\)/u);
   assert.match(source, /\.dshp-btn:active\{transform:translateY\(1px\)\}/u);
   assert.match(source, /@media \(prefers-reduced-motion: reduce\)\{\[data-dsh-providers-overlay\],\.dshp-modal,\.dshp-tab,\.dshp-opt,\.dshp-method\{transition:none;transform:none\}\}/u);
+});
+
+// ---------------------------------------------------------------------------
+// Modelos nuevos
+// ---------------------------------------------------------------------------
+const TARGETS = {
+  providers: [
+    { id: "a", name: "Alfa", status: "ready" },
+    { id: "b", name: "Beta", status: "ready" },
+    { id: "sinclave", name: "Sin clave", status: "needs_key" },
+    { id: "codex-x", name: "Raro", status: "unsupported", reason: "No publica lista." }
+  ]
+};
+const DISCOVER = {
+  a: { name: "Alfa", models: [
+    { id: "viejo-a", name: "Viejo A", created: Date.UTC(2025, 0, 1) },
+    { id: "nuevo-a", name: "Nuevo A", created: Date.UTC(2026, 11, 1), contextWindow: 200000, free: true, input: ["text", "image"] },
+    { id: "embed-a", name: "Embed A", chat: false },
+    { id: "bloq-a", name: "Bloqueado A", blocked: "Mezcla protocolos." }
+  ] },
+  b: { name: "Beta", models: [{ id: "medio-b", name: "Medio B", created: Date.UTC(2026, 5, 1) }] }
+};
+const newsHandlers = (extra = {}) => okHandlers({
+  "models/targets": { ok: true, value: TARGETS },
+  "models/discover": (p) => ({ ok: true, value: { provider: p.provider, ...DISCOVER[p.provider] } }),
+  "models/add": (p) => ({ ok: true, value: { provider: p.provider, added: p.models, skipped: [], modelCount: p.models.length, providerHidden: false } }),
+  ...extra
+});
+const newsDialog = (loaded, controller) => render({ type: loaded.exports.__test.NewModelsDialog, props: { controller }, children: [] });
+
+test("Modelos nuevos en Todos: consulta solo los listos, ordena por fecha, separa lo no conversacional y explica lo que no consultó", async () => {
+  const { controller, rpc, loaded } = controllerWith(newsHandlers());
+  await controller.openNews({});
+  deq(rpc.calls.filter((c) => c.endpoint === "dsh-providers/models/discover").map((c) => c.payload.provider).sort(), ["a", "b"]);
+  const rows = loaded.exports.__test.newsRows(controller.get().news);
+  deq(rows.rows.map((r) => r.model.id), ["nuevo-a", "medio-b", "viejo-a", "bloq-a"]);
+  assert.equal(rows.other, 1);
+  const tree = newsDialog(loaded, controller);
+  const text = textOf(tree);
+  assert.match(text, /4 modelos nuevos en 2 proveedores/);
+  assert.match(text, /2 proveedores sin consultar/);
+  assert.match(text, /Falta la clave API\./);
+  assert.match(text, /No publica lista\./);
+  assert.match(text, /Ver audio, imagen y embeddings \(1\)/);
+  const blocked = findAll(tree, (n) => n.props["data-news-model"] === "bloq-a")[0];
+  assert.equal(findAll(blocked, (n) => n.type === "input")[0].props.disabled, true);
+  assert.equal(findAll(tree, (n) => n.type === "dialog")[0].props.closedby, "any");
+
+  controller.setNewsShowOther(true);
+  controller.toggleNewsModel("a\u0000embed-a");
+  controller.setNewsShowOther(false);
+  deq(Object.keys(controller.get().news.selected), [], "ocultar los no conversacionales quita su selección");
+
+  controller.setNewsQuery("beta medio");
+  deq(loaded.exports.__test.newsRows(controller.get().news).rows.map((r) => r.model.id), ["medio-b"]);
+  controller.setNewsQuery("");
+  controller.setNewsSort("provider");
+  assert.match(textOf(newsDialog(loaded, controller)), /Alfa.*Nuevo A.*Beta.*Medio B/s);
+  controller.closeNews();
+  assert.equal(controller.get().news, null);
+});
+
+test("Modelos nuevos: seleccionar visibles omite bloqueados, agrega por proveedor, avisa al selector y marca lo agregado", async () => {
+  const { controller, rpc, dispatched, loaded } = controllerWith(newsHandlers({
+    "models/add": (p) => p.provider === "b"
+      ? { ok: false, error: { code: "settings_conflict", message: "Los ajustes cambiaron." } }
+      : { ok: true, value: { provider: "a", added: ["nuevo-a"], skipped: [{ id: "viejo-a", reason: "Ya estaba en la lista." }], providerHidden: true } }
+  }));
+  await controller.openNews({});
+  controller.selectNewsFiltered();
+  deq(Object.keys(controller.get().news.selected).sort(), ["a\u0000nuevo-a", "a\u0000viejo-a", "b\u0000medio-b"]);
+  await controller.addNewsSelected();
+  deq(rpc.calls.filter((c) => c.endpoint === "dsh-providers/models/add").map((c) => c.payload), [
+    { provider: "a", models: ["nuevo-a", "viejo-a"] },
+    { provider: "b", models: ["medio-b"] }
+  ]);
+  const news = controller.get().news;
+  assert.equal(news.added["a\u0000nuevo-a"], true);
+  deq(Object.keys(news.selected).sort(), ["a\u0000viejo-a", "b\u0000medio-b"], "lo que no entró sigue marcado para reintentar");
+  assert.match(news.message.text, /1 modelo agregado/);
+  assert.match(news.message.text, /Beta: Los ajustes cambiaron\./);
+  assert.match(news.message.text, /1 no se agregó: Ya estaba en la lista\./);
+  assert.match(news.message.text, /Alfa está oculto/);
+  deq(dispatched.filter((d) => d.type === "dsh:models-changed").map((d) => d.detail), [{ providers: ["a", "b"] }]);
+  const added = findAll(newsDialog(loaded, controller), (n) => n.props["data-news-model"] === "nuevo-a")[0];
+  assert.match(textOf(added), /Agregado/);
+  assert.equal(findAll(added, (n) => n.type === "input")[0].props.disabled, true);
+  controller.closeNews();
+});
+
+test("Modelos nuevos: miles de modelos se dibujan de a cien y agregar muchos pide confirmación", async () => {
+  const many = Array.from({ length: 1200 }, (_, i) => ({ id: "m" + i, name: "Modelo " + i }));
+  const { controller, rpc, loaded } = controllerWith(newsHandlers({
+    "models/discover": { ok: true, value: { name: "Alfa", models: many } }
+  }));
+  await controller.openNews({ provider: "a" });
+  const tree = newsDialog(loaded, controller);
+  assert.equal(findAll(tree, (n) => Boolean(n.props["data-news-model"])).length, 100);
+  assert.match(textOf(tree), /Mostrar más \(1100 restantes\)/);
+  controller.moreNews();
+  assert.equal(findAll(newsDialog(loaded, controller), (n) => Boolean(n.props["data-news-model"])).length, 200);
+  controller.selectNewsFiltered();
+  await controller.addNewsSelected();
+  assert.equal(rpc.calls.filter((c) => c.endpoint === "dsh-providers/models/add").length, 0, "el primer clic pide confirmar");
+  assert.match(textOf(newsDialog(loaded, controller)), /Sí, agregar 1200 modelos/);
+  await controller.addNewsSelected();
+  deq(rpc.calls.filter((c) => c.endpoint === "dsh-providers/models/add").map((c) => c.payload.models.length), [500, 500, 200]);
+  controller.closeNews();
+});
+
+test("Modelos nuevos: cerrar o cambiar de proveedor descarta respuestas viejas", async () => {
+  const waiting = [];
+  const { controller } = controllerWith(newsHandlers({
+    "models/discover": (p) => new Promise((resolve) => waiting.push(() => resolve({ ok: true, value: { name: p.provider, models: [{ id: "tarde-" + p.provider }] } })))
+  }));
+  const first = controller.openNews({});
+  await flush();
+  controller.closeNews();
+  waiting.splice(0).forEach((done) => done());
+  await first;
+  assert.equal(controller.get().news, null);
+  const second = controller.openNews({ provider: "a" });
+  await flush();
+  const third = controller.setNewsScope("b");
+  await flush();
+  waiting.splice(0).forEach((done) => done());
+  await Promise.all([second, third]);
+  deq(Object.keys(controller.get().news.results), ["b"]);
+  controller.closeNews();
+});
+
+test("Modelos nuevos: el evento del selector se marca como atendido; la tarjeta de Modelos solo ofrece con clave", async () => {
+  const { calls, window, ctx, loaded, rpc } = setup(newsHandlers());
+  let prevented = false;
+  window.dispatchEvent({ type: "dsh:open-new-models", detail: { provider: "a" }, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  await flush();
+  deq(rpc.calls.filter((c) => c.endpoint === "dsh-providers/models/discover").map((c) => c.payload), [{ provider: "a" }]);
+  const cards = calls.registered.filter((r) => r.opts.name === "settings.models.provider-card");
+  deq(cards.map((r) => r.opts.key), ["llm-pi-ai-local", "llm-pi-ai"]);
+  const Card = cards[0].component;
+  assert.equal(render({ type: Card, props: { provider: { provider: "a" }, keyConfigured: false }, children: [] }), null);
+  assert.match(textOf(render({ type: Card, props: { provider: { provider: "a" }, keyConfigured: true }, children: [] })), /Buscar modelos nuevos/);
+  ctx.dispose();
 });

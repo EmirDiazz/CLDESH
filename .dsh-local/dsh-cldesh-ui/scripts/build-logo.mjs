@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LOADERS, RANDOM_LOADERS, logoBody, logoMask, logoPose, logoSvg, randomLogo } from '../lib/logo.js';
+import { LOADERS, RANDOM_LOADERS, logoBody, logoMask, logoPose, logoSvg, randomLogo, toolAnimationCss } from '../lib/logo.js';
 import { ACCENTS, CUSTOM_ICON, DEFAULT_ACCENT, DEFAULT_ICON, ICONS, ICON_SIZES, accentVars, iconSvg } from '../lib/look.js';
 
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,18 +27,23 @@ export function replaceBetween(source, begin, end, body) {
 const loaders = Object.entries(LOADERS).filter(([, { motion }]) => motion);
 const otherAccents = Object.entries(ACCENTS).filter(([id]) => id !== DEFAULT_ACCENT);
 
+// Las que client.css nombra directo («Según la tarea» y las de fábrica) están siempre en `body`. Las demás
+// definen su máscara recién al elegirlas: decenas de imágenes en variables heredadas pesaban para nada.
+const ALWAYS = new Set(['orbita', 'letra', 'relevo', 'latido', 'molino', 'cruce']);
+
 // Los paquetes dibujan `--cldesh-mark-quick` y, si la espera se alarga, `--cldesh-mark-full`. Elegir una carga
 // fija cambia adónde apuntan las dos. «Al azar» y «Según la tarea» están en client.css.
 export const cssBlock = () => [
   'body{',
   `  --cldesh-mark:${logoMask('still')};`,
-  ...loaders.map(([id, { motion }]) => `  --cldesh-load-${id}:${logoMask(motion)};`),
+  ...loaders.filter(([id]) => ALWAYS.has(id)).map(([id, { motion }]) => `  --cldesh-load-${id}:${logoMask(motion)};`),
   '  --cldesh-mark-quick:var(--cldesh-load-orbita);',
   '  --cldesh-mark-full:var(--cldesh-load-letra);',
   `  ${accentVars(ACCENTS[DEFAULT_ACCENT], 'light')};`,
   '}',
   `body[data-ds-dark-theme]{${accentVars(ACCENTS[DEFAULT_ACCENT], 'dark')}}`,
-  ...loaders.map(([id]) => `:root[data-cldesh-carga="${id}"] body{--cldesh-mark-quick:var(--cldesh-load-${id});--cldesh-mark-full:var(--cldesh-load-${id})}`),
+  ...loaders.map(([id, { motion }]) => `:root[data-cldesh-carga="${id}"] body{${ALWAYS.has(id) ? '' : `--cldesh-load-${id}:${logoMask(motion)};`}--cldesh-mark-quick:var(--cldesh-load-${id});--cldesh-mark-full:var(--cldesh-load-${id})}`),
+  toolAnimationCss(),
   ...otherAccents.flatMap(([id, accent]) => [
     `:root[data-cldesh-acento="${id}"] body{${accentVars(accent, 'light')}}`,
     `:root[data-cldesh-acento="${id}"] body[data-ds-dark-theme]{${accentVars(accent, 'dark')}}`,

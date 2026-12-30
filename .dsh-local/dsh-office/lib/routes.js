@@ -10,7 +10,7 @@ import nodeFs from 'node:fs';
 import { officeTempDir, removeTemp } from './tmp.js';
 import path from 'node:path';
 import { APPS } from './catalog.js';
-import { craftEnv } from './install.js';
+import { craftEnv, accessDeniedHint } from './install.js';
 import { confine } from './paths.js';
 import { withFileWrites } from './write-coordinator.js';
 import { liveRoutes } from './live.js';
@@ -114,8 +114,9 @@ export function copyTarget(appId, openPath, incomingName, exists) {
 function run(execFile, file, args) {
   return new Promise((resolve, reject) => {
     execFile(file, args, { env: craftEnv(), windowsHide: true, timeout: 120000, encoding: 'utf8' }, (error, _stdout, stderr) => {
-      if (error) reject(new Error(String(stderr || error.message).trim().split(/\r?\n/).slice(-2).join(' | ')));
-      else resolve();
+      if (!error) return resolve();
+      const detail = String(stderr || error.message).trim().split(/\r?\n/).slice(-2).join(' | ');
+      accessDeniedHint(file, detail).then((hint) => reject(new Error(`${detail}${hint}`)));
     });
   });
 }

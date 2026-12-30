@@ -28,9 +28,13 @@ export function bootScreenStyle(accent = DEFAULT_ACCENT) {
     '[data-dsh-boot] [data-cldesh-boot-retry]:hover{opacity:.9}',
     '[data-dsh-boot] [data-cldesh-boot-retry]:active{transform:translateY(1px)}',
     '[data-dsh-boot] [data-cldesh-boot-retry]:focus-visible{outline:2px solid var(--cldesh-boot-accent);outline-offset:2px}',
-    'html[data-cldesh-boot-enter="1"] #root > :first-child:not([data-dsh-boot]){animation:cldesh-app-reveal 180ms cubic-bezier(.2,0,0,1) both}',
+    // El primer hijo de #root es el hueco de plugins del host, con `display:contents`: no tiene caja y su
+    // opacidad no se ve. Se funden sus hijos, que son los que se pintan.
+    'html[data-cldesh-boot-enter="1"] #root > :first-child:not([data-dsh-boot]) > *{animation:cldesh-app-reveal 220ms cubic-bezier(.2,0,0,1) backwards}',
     '@keyframes cldesh-app-reveal{from{opacity:0}to{opacity:1}}',
-    '@media (prefers-reduced-motion:reduce){[data-dsh-boot] [data-cldesh-boot-glyph] svg{display:none}[data-dsh-boot] [data-cldesh-boot-glyph] svg[data-quieto]{display:block}[data-dsh-boot] [data-cldesh-boot-fill]{transition:none !important}[data-dsh-boot] [data-cldesh-boot-retry]:active{transform:none !important}html[data-cldesh-boot-enter="1"] #root > :first-child:not([data-dsh-boot]){animation:none !important}}',
+    // La tarjeta de carga y el botón «Recargar» (a los 14 s) aparecen sin saltar.
+    '@media (prefers-reduced-motion:no-preference){[data-dsh-boot] > div{transition:opacity 240ms cubic-bezier(.2,0,0,1),translate 240ms cubic-bezier(.2,0,0,1)}@starting-style{[data-dsh-boot] > div{opacity:0;translate:0 6px}[data-dsh-boot] [data-cldesh-boot-retry]{opacity:0}}}',
+    '@media (prefers-reduced-motion:reduce){[data-dsh-boot] [data-cldesh-boot-glyph] svg{display:none}[data-dsh-boot] [data-cldesh-boot-glyph] svg[data-quieto]{display:block}[data-dsh-boot] [data-cldesh-boot-fill],[data-dsh-boot] [data-cldesh-boot-retry]{transition:none !important}[data-dsh-boot] [data-cldesh-boot-retry]:active{transform:none !important}html[data-cldesh-boot-enter="1"] #root > :first-child:not([data-dsh-boot]) > *{animation:none !important}}',
     '@media (forced-colors:active){[data-dsh-boot] [data-cldesh-boot-rail]{border:1px solid CanvasText}[data-dsh-boot] [data-cldesh-boot-fill]{background:Highlight}}',
   ].join('');
 }

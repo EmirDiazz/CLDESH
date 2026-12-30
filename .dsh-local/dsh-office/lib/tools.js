@@ -7,6 +7,7 @@ import { APPS, analyzeCall, normalizeOfficeArgs } from './catalog.js';
 export { normalizeOfficeArgs };
 import { confine } from './paths.js';
 import { withFileWrites } from './write-coordinator.js';
+import { accessDeniedHint } from './install.js';
 
 export const MAX_TEXT_CHARS = 40000;
 /** Tope del `timeout_ms` de una llamada: exportar un libro grande puede tardar, pero no para siempre. */
@@ -341,8 +342,10 @@ export function buildOfficeTools({ ctx, pool, define, timeoutMs = 120000, fs = n
           } catch (error) {
             // The restart notice matters especially when a command now fails because its open
             // document disappeared; otherwise the model only sees "no document" and loses the cause.
-            if (!notice) throw error;
-            throw new Error(`[${notice}]\n${error?.message ?? String(error)}`, { cause: error });
+            const message = error?.message ?? String(error);
+            const hint = await accessDeniedHint(pool.install?.apps?.[app.id]?.cli, message);
+            if (!notice && !hint) throw error;
+            throw new Error(`${notice ? `[${notice}]\n` : ''}${message}${hint}`, { cause: error });
           } finally {
             if (writes.length) await conn.whenIdle?.();
           }

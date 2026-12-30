@@ -847,8 +847,16 @@ window.__ModuleLoader__.load({
       }, [order]);
       React.useLayoutEffect(() => {
         if (locked || !wanted.current) return;
-        const { key, direction } = wanted.current;
+        const { key, direction, removedAt } = wanted.current;
         wanted.current = null;
+        if (removedAt !== undefined) {
+          // La fila quitada se llevó el foco: pasa a «Quitar» de la que ocupa su lugar (o de la anterior).
+          const keys = order ? order.split("\n") : [];
+          const next = rows.current.get(keys[Math.min(removedAt, keys.length - 1)]);
+          const button = next && next.querySelector('[data-dshr-remove]:not(:disabled)');
+          if (button) button.focus({ preventScroll: false });
+          return;
+        }
         const row = rows.current.get(key);
         const arrow = (name) => row && row.querySelector('[data-dshr-move="' + name + '"]:not(:disabled)');
         // En la punta de la lista esa flecha queda apagada: el foco pasa a la otra.
@@ -859,6 +867,7 @@ window.__ModuleLoader__.load({
         ref: (key) => (row) => { if (row) rows.current.set(key, row); else rows.current.delete(key); },
         /** Al pulsar una flecha: recuerda dónde está cada fila (se mide ahora, el panel pudo cambiar de ancho) y cuál fue. */
         beforeMove: (key, direction) => { before.current = measure(); wanted.current = { key, direction }; },
+        beforeRemove: (index) => { wanted.current = { removedAt: index }; },
       };
     }
 
@@ -1071,11 +1080,17 @@ window.__ModuleLoader__.load({
             }, "↓"),
             h("button", {
               type: "button",
+              "data-dshr-remove": "",
               style: iconButtonStyle,
               disabled: locked,
               title: labels.remove,
               "aria-label": `${labels.remove}: ${label(route)}`,
-              onClick: () => {
+              // Con el foco pasando a la fila siguiente, mantener Enter borraría la cadena entera.
+              onKeyDown: (event) => { if (event.repeat && event.key === "Enter") event.preventDefault(); },
+              onClick: (event) => {
+                // La fila quitada deja su lugar a la siguiente: el segundo clic de un doble clic no es para ella.
+                if (event && event.detail > 1) return;
+                rowShift.beforeRemove(index);
                 const next = chain.filter((_, routeIndex) => routeIndex !== index);
                 void save("chain", next).then((ok) => {
                   if (ok && next.length === 0 && panelRef.current && typeof panelRef.current.focus === "function") {

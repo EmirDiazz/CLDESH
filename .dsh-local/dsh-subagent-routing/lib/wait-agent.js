@@ -23,7 +23,7 @@ import { createWorktreeManager } from './worktrees.js';
 import { createNativeResumeManager } from './native-resume.js';
 import { registerWorkspaceTools } from './workspace-tools.js';
 import { sessionCwd } from './session-cwd.js';
-import { MUTATING_TOOLS, resolveToolPath, toolPathArgument } from './file-mutation.js';
+import { MUTATING_TOOLS, resolveMutationPaths, resolveToolPath, toolPathArgument } from './file-mutation.js';
 import { registerCommandOnce } from './command-args.js';
 import {
   costUsdForUsage,
@@ -936,9 +936,11 @@ export function apply(ctx) {
       lifecycle.recordToolActivity(agent.id, { tool: exec.name, phase: 'start', callId: exec.callId, ...(command ? { command, background: args.run_in_background === true } : {}) });
     }
     // `multi_edit` también escribe: sin él, un archivo cambiado solo así no contaba como mutado.
-    if (agent && MUTATING_TOOLS.includes(exec.name)) {
-      const resolved = resolveToolPath(toolPathArgument(exec), sessionCwd(ctx, exec));
-      if (resolved) lifecycle.recordFileMutation(agent.id, resolved);
+    if (agent && (MUTATING_TOOLS.includes(exec.name) || exec.name === 'apply_patch')) {
+      const resolved = exec.name === 'apply_patch'
+        ? resolveMutationPaths(ctx, exec)
+        : [resolveToolPath(toolPathArgument(exec), sessionCwd(ctx, exec))];
+      for (const file of resolved) if (file) lifecycle.recordFileMutation(agent.id, file);
     }
     if (agent && (exec.name === 'read' || exec.name === 'grep' || exec.name === 'pwsh' || exec.name === 'bash')) {
       const rawPath = args.file_path ?? args.path;

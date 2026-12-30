@@ -646,7 +646,10 @@ window.__ModuleLoader__.load({
         // Con cambios sin guardar (o posibles, en Word y PowerPoint), «Reabrir» pide un segundo clic.
         const reloadTimerRef = React.useRef(null);
         React.useEffect(() => () => { if (reloadTimerRef.current !== null) deps.timers.clearTimeout(reloadTimerRef.current); }, []);
-        const reopen = () => {
+        const holdEnter = (event) => { if (event.key === "Enter" && event.repeat) event.preventDefault(); };
+        const reopen = (event) => {
+          // El botón armado es el mismo: el segundo clic de un doble clic (o Enter sostenido) no descarta.
+          if (event && event.detail > 1) return;
           if ((state.dirty || state.touched) && !state.reloadArmed) {
             update({ reloadArmed: true });
             if (reloadTimerRef.current !== null) deps.timers.clearTimeout(reloadTimerRef.current);
@@ -704,8 +707,8 @@ window.__ModuleLoader__.load({
               state.conflict && canSave ? h("button", { type: "button", disabled: state.tone === "busy", title: "Guardar tus cambios en un archivo nuevo al lado, sin tocar el del disco", onClick: () => saverRef.current && saverRef.current.saveCopy() }, "Guardar copia") : null,
               state.conflict && canSave ? h("button", { type: "button", disabled: state.tone === "busy", title: "Reemplazar lo que hay en disco con tus cambios", onClick: () => saverRef.current && saverRef.current.overwrite() }, "Sobrescribir") : null,
               state.reloadArmed
-                ? h("button", { type: "button", disabled: state.tone === "busy", "data-dsh-office-confirm": "", title: "La vista puede tener cambios sin guardar: otro clic los descarta y abre el archivo como está en disco (Esc cancela)", onClick: reopen }, "¿Descartar cambios?")
-                : h("button", { type: "button", disabled: state.tone === "busy", title: "Volver a abrir el archivo como está en disco", onClick: reopen }, "Reabrir"),
+                ? h("button", { type: "button", disabled: state.tone === "busy", "data-dsh-office-confirm": "", title: "La vista puede tener cambios sin guardar: otro clic los descarta y abre el archivo como está en disco (Esc cancela)", onClick: reopen, onKeyDown: holdEnter }, "¿Descartar cambios?")
+                : h("button", { type: "button", disabled: state.tone === "busy", title: "Volver a abrir el archivo como está en disco", onClick: reopen, onKeyDown: holdEnter }, "Reabrir"),
               installed && installed.desktop && canSave ? h("button", { type: "button", disabled: state.tone === "busy", title: `Abrir en ${app.label} de escritorio`, onClick: openDesktop }, "Abrir en escritorio") : null)),
           state.changes ? h("div", { "data-dsh-office-changes": "", role: "status", "aria-label": "Cambios en disco" },
             h("div", { "data-dsh-office-changes-head": "" },

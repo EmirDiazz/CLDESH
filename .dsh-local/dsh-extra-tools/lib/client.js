@@ -374,7 +374,8 @@ window.__ModuleLoader__.load({
       },
         h("span", null, question),
         h("button", { type: "button", className: "dsj-btn", autoFocus: true, onClick: cancel }, "Cancelar"),
-        h("button", { type: "button", className: "dsj-btn", "data-danger": "", onClick: () => { setAsking(false); onConfirm(); } }, label));
+        // Este «Detener» queda donde estaba el primero: el segundo clic de un doble clic no confirma.
+        h("button", { type: "button", className: "dsj-btn", "data-danger": "", onClick: (event) => { if (event && event.detail > 1) return; setAsking(false); onConfirm(); } }, label));
     }
 
     /** Un residuo de salida se nombra por su archivo: la ruta completa ya está en `title`. */

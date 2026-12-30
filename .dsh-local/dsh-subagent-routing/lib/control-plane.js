@@ -6,7 +6,7 @@ import { foldSubagentDescriptor } from '@deepseek-ai/dsh-subagent';
 import { globToRegExp } from '../../dsh-permission-rules/lib/index.js';
 import { sanitizeDiagnostic } from './lifecycle.js';
 import { sessionCwd } from './session-cwd.js';
-import { FILE_MUTATION_TOOLS, resolveMutationPath } from './file-mutation.js';
+import { FILE_MUTATION_TOOLS, resolveMutationPath, resolveMutationPaths } from './file-mutation.js';
 import {
   browserToolFamily,
   extractBrowserCandidateUrls,
@@ -668,58 +668,64 @@ export function createSubagentControlPlane(ctx, {
       }
     }
 
-    // Reserva E17 creada por ESTA llamada (si la escritura se deniega aguas abajo, no debe bloquear).
-    let e17Reserved;
+    // Reservas E17 creadas por ESTA llamada (si la escritura se deniega aguas abajo, no deben bloquear).
+    const e17Reserved = [];
+    const releaseE17 = () => {
+      for (const reserved of e17Reserved.splice(0)) {
+        const owners = fileOwnersByRoot.get(reserved.rootId);
+        if (owners?.get(reserved.key) === reserved.agentId) owners.delete(reserved.key);
+      }
+    };
+
     // 1. E27: Subagent in plan mode cannot mutate files
-    if (FILE_MUTATION_TOOLS.has(exec?.name)) {
-      const targetPath = resolveExecFilePath(ctx, exec);
-      if (targetPath !== undefined) {
-        const agentPreset = agent?.session?.header?.agentPreset;
-        const inPlan = subagentPlanModes.has(agentId)
-          || agentPreset === 'plan'
-          || agentPreset === 'explore'
-          || /you are a planner|do not edit anything|you are in plan mode/i.test(String(agent?.options?.persona ?? ''));
-        if (inPlan) {
-          const reason = 'regla: subagente en modo plan no puede editar archivos (E27)';
-          logDecision({ agentId, parentId, rootId, tool: exec.name, target: targetPath, effect: 'deny', reason, inherited: false });
+    // `apply_patch` puede tocar varios archivos: cada uno pasa por las mismas tres guardas.
+    for (const targetPath of resolveMutationPaths(ctx, exec)) {
+      const agentPreset = agent?.session?.header?.agentPreset;
+      const inPlan = subagentPlanModes.has(agentId)
+        || agentPreset === 'plan'
+        || agentPreset === 'explore'
+        || /you are a planner|do not edit anything|you are in plan mode/i.test(String(agent?.options?.persona ?? ''));
+      if (inPlan) {
+        const reason = 'regla: subagente en modo plan no puede editar archivos (E27)';
+        logDecision({ agentId, parentId, rootId, tool: exec.name, target: targetPath, effect: 'deny', reason, inherited: false });
+        return { kind: 'deny', reason };
+      }
+
+      // E18, alcance de archivos: la raíz es `header.cwd` (inmutable) para que `working_directory cd ..` no la
+      // mueva; `sessionCwd` es respaldo sin cabecera. La ruta del archivo se resuelve contra el cwd vigente.
+      const scope = subagentScopes.get(agentId);
+      const headerCwd = agent?.session?.header?.cwd;
+      const cwd = scope?.cwd
+        ?? (typeof headerCwd === 'string' && headerCwd !== '' ? headerCwd : undefined)
+        ?? sessionCwd(ctx, exec);
+      if (isSubagent && cwd) {
+        const rel = toWorkspaceRelative(targetPath, cwd);
+        const escapesWorkspace = rel.startsWith('..') || path.isAbsolute(rel);
+        const outsideAllowedList = scope && scope.patterns.length > 0 && !scope.patterns.some((p) => p.regex.test(rel));
+        if (escapesWorkspace || outsideAllowedList) {
+          const reason = `regla: archivo "${rel}" fuera del alcance permitido del subagente (E18)`;
+          logDecision({ agentId, parentId, rootId, tool: exec.name, target: rel, effect: 'deny', reason, inherited: false });
+          releaseE17();
           return { kind: 'deny', reason };
         }
-
-        // E18, alcance de archivos: la raíz es `header.cwd` (inmutable) para que `working_directory cd ..` no la
-        // mueva; `sessionCwd` es respaldo sin cabecera. La ruta del archivo se resuelve contra el cwd vigente.
-        const scope = subagentScopes.get(agentId);
-        const headerCwd = agent?.session?.header?.cwd;
-        const cwd = scope?.cwd
-          ?? (typeof headerCwd === 'string' && headerCwd !== '' ? headerCwd : undefined)
-          ?? sessionCwd(ctx, exec);
-        if (isSubagent && cwd) {
-          const rel = toWorkspaceRelative(targetPath, cwd);
-          const escapesWorkspace = rel.startsWith('..') || path.isAbsolute(rel);
-          const outsideAllowedList = scope && scope.patterns.length > 0 && !scope.patterns.some((p) => p.regex.test(rel));
-          if (escapesWorkspace || outsideAllowedList) {
-            const reason = `regla: archivo "${rel}" fuera del alcance permitido del subagente (E18)`;
-            logDecision({ agentId, parentId, rootId, tool: exec.name, target: rel, effect: 'deny', reason, inherited: false });
-            return { kind: 'deny', reason };
-          }
+      }
+      // 3. E17: Concurrent subagent file conflict detection (one owner per file per root turn)
+      if (isSubagent && agentId) {
+        const normalizedKey = process.platform === 'win32' ? targetPath.toLowerCase() : targetPath;
+        let owners = fileOwnersByRoot.get(rootId);
+        if (!owners) {
+          owners = new Map();
+          fileOwnersByRoot.set(rootId, owners);
         }
-
-        // 3. E17: Concurrent subagent file conflict detection (one owner per file per root turn)
-        if (isSubagent && agentId) {
-          const normalizedKey = process.platform === 'win32' ? targetPath.toLowerCase() : targetPath;
-          let owners = fileOwnersByRoot.get(rootId);
-          if (!owners) {
-            owners = new Map();
-            fileOwnersByRoot.set(rootId, owners);
-          }
-          const currentOwner = owners.get(normalizedKey);
-          if (currentOwner && currentOwner !== agentId) {
-            const reason = `regla: conflicto de escritura concurrente en "${targetPath}" con el subagente ${currentOwner} (E17). Serializa los encargos o usa worktrees separados.\nDueño: ${currentOwner}. No reintentes en bucle: termina tu turno y avisa al chat raíz con este archivo; el dueño libera al terminar su turno, y si ya terminó, pide al raíz que reintente tras revisar.`;
-            logDecision({ agentId, parentId, rootId, tool: exec.name, target: targetPath, effect: 'deny', reason, inherited: false });
-            return { kind: 'deny', reason };
-          }
-          if (!owners.has(normalizedKey)) e17Reserved = { rootId, key: normalizedKey, agentId };
-          owners.set(normalizedKey, agentId);
+        const currentOwner = owners.get(normalizedKey);
+        if (currentOwner && currentOwner !== agentId) {
+          const reason = `regla: conflicto de escritura concurrente en "${targetPath}" con el subagente ${currentOwner} (E17). Serializa los encargos o usa worktrees separados.\nDueño: ${currentOwner}. No reintentes en bucle: termina tu turno y avisa al chat raíz con este archivo; el dueño libera al terminar su turno, y si ya terminó, pide al raíz que reintente tras revisar.`;
+          logDecision({ agentId, parentId, rootId, tool: exec.name, target: targetPath, effect: 'deny', reason, inherited: false });
+          releaseE17();
+          return { kind: 'deny', reason };
         }
+        if (!owners.has(normalizedKey)) e17Reserved.push({ rootId, key: normalizedKey, agentId });
+        owners.set(normalizedKey, agentId);
       }
     }
 
@@ -825,12 +831,6 @@ export function createSubagentControlPlane(ctx, {
     }
 
     // 5. Run downstream pre-execute listeners (including dsh-permission-rules!)
-    const releaseE17 = () => {
-      if (!e17Reserved) return;
-      const owners = fileOwnersByRoot.get(e17Reserved.rootId);
-      if (owners?.get(e17Reserved.key) === e17Reserved.agentId) owners.delete(e17Reserved.key);
-      e17Reserved = undefined;
-    };
     let downstream;
     try {
       downstream = await next();

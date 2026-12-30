@@ -1,9 +1,10 @@
 // Catálogo de proveedores, claves API y metadatos de modelos (rutas provider/*, catalog, models/meta).
 import {
-  API_PROTOCOLS, MAX_META_ROUTES, MAX_VISIBLE_MODELS, MESSAGES, PICKER_SETTINGS_NS, PI_SCOPE, PI_SETTINGS_NS, POPULAR, ProvidersError, authPolicy, credentialKey, declaredModelIds, deriveKeyRef, invalid,
+  API_PROTOCOLS, MAX_ADDED_MODELS, MAX_META_ROUTES, MAX_SOURCE_MODELS, MAX_VISIBLE_MODELS, MESSAGES, PICKER_SETTINGS_NS, PI_SCOPE, PI_SETTINGS_NS, POPULAR, ProvidersError, authPolicy, credentialKey, declaredModelIds, deriveKeyRef, invalid,
   isCredentialKeySegment, isCredentialRefName, isFreeModelId, isObject, mapErrorText, requireString, safe, validateApiKey,
   validateApiProtocol, validateBaseUrl, validateDisplayName, validateModelIds, validateRouteId,
 } from './helpers.js';
+import { fetchListing, isPublicListing, LISTING_OVERRIDES, LISTING_PROTOCOLS, newestFirst } from './discovery.js';
 
 // Proveedores del catálogo instalado con endpoint público de lista. El host responde el
 // catálogo del paquete sin tocar la red cuando se pide por `provider`: un modelo nuevo del
@@ -30,7 +31,7 @@ const LISTABLE_PROTOCOLS = new Set(['anthropic-messages', 'google-generative-ai'
  * @param {(id?:string)=>void} deps.invalidate
  * @param {(level:string, message:string, ...args:any[])=>void} deps.log
  */
-export function createCatalog({ getService, piCatalog, piOauthIds, accountView, logout, invalidate, log, discoveryMs = 20_000 }) {
+export function createCatalog({ getService, piCatalog, piOauthIds, accountView, logout, invalidate, log, discoveryMs = 20_000, fetchImpl }) {
   /**
    * `discoverModels` es una consulta HTTP al proveedor y el host no la acota: si el panel cancela o se
    * cierra, la consulta seguía viva y cada reintento apilaba otra. Se limita con la señal de la
@@ -851,7 +852,7 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
       entries = toModelEntries(discovered);
       if (entries.length === 0) return undefined;
     }
-    return persistModels(cx, id, mergeModels(route.models, entries));
+    return persistModels(cx, id, mergeModels(route.models, servable(cx, id, entries)));
   }
 
   /** Redescubre tras guardar una credencial y cuenta lo que se sumó; nunca rompe el guardado. */
@@ -991,9 +992,182 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     if (id === 'openai-codex' || !isObject(cx.routes[id])) {
       return { modelCount: discovered.length, models: discovered, saved: false, live: Boolean(liveEntries) };
     }
-    const list = mergeModels(cx.routes[id].models, discovered);
+    const list = mergeModels(cx.routes[id].models, servable(cx, id, discovered));
     await persistModels(cx, id, list);
     return { modelCount: list.length, models: list, saved: true, live: Boolean(liveEntries) };
+  }
+
+  // Modelos nuevos: la lista viva del proveedor contra lo que ya ofrece el selector.
+
+  /** Última lista leída de cada proveedor: al agregar se guardan sus datos sin fiarse del navegador. */
+  const listedByProvider = new Map();
+
+  const catalogApis = (cx, id) => [...new Set(cx.pi.models(id).map((m) => m.api).filter(Boolean))];
+  const builtinOf = (cx, id) => cx.pi.providers.find((p) => p.id === id);
+  const nameOf = (cx, id) => piProviderIds(cx).get(id)?.displayName || builtinOf(cx, id)?.name || id;
+
+  /** Modelos que hoy ofrece la ruta: los suyos o, sin lista propia, los del catálogo instalado. */
+  function servedModels(cx, id) {
+    const route = isObject(cx.routes[id]) ? cx.routes[id] : undefined;
+    const own = Array.isArray(route?.models) && route.models.length ? route.models : cx.pi.models(id).map((m) => ({ id: m.id }));
+    return own.filter((m) => isObject(m) && typeof m.id === 'string' && m.id);
+  }
+
+  /**
+   * Por qué el adaptador rechazaría este modelo, o `undefined` si lo acepta. Una sola entrada que no
+   * acepta hace fallar la escritura entera de los ajustes, así que se filtra antes de guardar.
+   */
+  function blockedReason(cx, id, modelId) {
+    const route = isObject(cx.routes[id]) ? cx.routes[id] : undefined;
+    if (isObject(route?.modelOverrides) && Object.keys(route.modelOverrides).length > 0 && !route.models?.length) {
+      return 'Este proveedor usa ajustes por modelo y no admite una lista propia.';
+    }
+    if (cx.pi.models(id).some((m) => m.id === modelId)) return undefined;
+    if (!route?.api && catalogApis(cx, id).length !== 1) {
+      return 'Este proveedor mezcla protocolos. Para usar este modelo, crea un proveedor personalizado con su dirección.';
+    }
+    if (!route?.baseURL && !builtinOf(cx, id)?.baseUrl) return 'Falta la dirección base del proveedor.';
+    return undefined;
+  }
+
+  function servable(cx, id, entries) {
+    const declared = new Set((Array.isArray(cx.routes[id]?.models) ? cx.routes[id].models : []).map((m) => m?.id));
+    return entries.filter((entry) => declared.has(entry.id) || !blockedReason(cx, id, entry.id));
+  }
+
+  /** Dónde y con qué clave se pide la lista de un proveedor. */
+  function listingTarget(cx, id) {
+    const unreadable = { unsupported: 'Este proveedor no publica una lista de modelos que se pueda leer.' };
+    if (id === 'openai-codex' || id === 'claude-code' || id === 'codex') return { unsupported: 'Usa los modelos de su cuenta; no publica una lista para consultar.' };
+    const route = isObject(cx.routes[id]) ? cx.routes[id] : undefined;
+    const builtin = builtinOf(cx, id);
+    const known = LISTING_OVERRIDES[id] ?? LIVE_DISCOVERY[id];
+    const apis = catalogApis(cx, id);
+    const api = route?.api || known?.api || (apis.length === 1 ? apis[0] : undefined);
+    const baseURL = route?.baseURL || known?.baseURL || builtin?.baseUrl || cx.pi.models(id)[0]?.baseUrl;
+    if (!LISTING_PROTOCOLS.has(api) || typeof baseURL !== 'string' || !baseURL || baseURL.includes('{')) return unreadable;
+    const ref = isCredentialRefName(route?.apiKeyEnv) ? route.apiKeyEnv : builtin ? deriveKeyRef(id) : undefined;
+    return { baseURL, api, ref, headers: route?.headers, keyRequired: ref !== undefined && !isPublicListing(baseURL) };
+  }
+
+  /** Proveedores del selector y si su lista se puede consultar. No sale a la red. */
+  async function discoveryTargets() {
+    const cx = await catalogContext();
+    const ids = piProviderIds(cx);
+    const providers = await Promise.all(Object.keys(cx.routes).filter((id) => ids.has(id)).map(async (id) => {
+      const base = { id, name: nameOf(cx, id) };
+      const target = listingTarget(cx, id);
+      if (target.unsupported) return { ...base, status: 'unsupported', reason: target.unsupported };
+      if (target.keyRequired) {
+        const described = await safe(() => cx.credentials?.describe?.(target.ref));
+        if (described?.configured !== true) return { ...base, status: 'needs_key' };
+      }
+      return { ...base, status: 'ready' };
+    }));
+    return { providers: providers.sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })) };
+  }
+
+  async function discoverModels(payload, context = {}) {
+    const id = providerIdOf(payload);
+    const cx = await catalogContext();
+    // Un adaptador ajeno (DeepSeek oficial, OpenCode) no tiene ruta aquí: actualiza su lista solo.
+    if (!piProviderIds(cx).has(id) && id !== 'openai-codex') throw new ProvidersError('unsupported', 'Este proveedor actualiza su lista por su cuenta.');
+    const target = listingTarget(cx, id);
+    if (target.unsupported) throw new ProvidersError('unsupported', target.unsupported);
+    const resolved = target.ref ? await safe(() => cx.credentials?.resolve?.(target.ref)) : undefined;
+    const apiKey = typeof resolved?.value === 'string' && resolved.value ? resolved.value : undefined;
+    if (!apiKey && target.keyRequired) throw new ProvidersError('needs_key', 'Falta la clave API de este proveedor.');
+    const controller = new AbortController();
+    let listed;
+    try {
+      listed = await boundedDiscovery(() => fetchListing({
+        baseURL: target.baseURL, api: target.api, apiKey, headers: target.headers, signal: controller.signal, ...(fetchImpl ? { fetchImpl } : {}),
+      }), context.signal, discoveryMs);
+    } catch (error) {
+      if (error instanceof ProvidersError) throw error;
+      log('warn', 'dsh-providers: no se pudo leer la lista de %s: %s', id, error?.message);
+      throw new ProvidersError('discovery_failed', 'No se pudo leer la lista de modelos del proveedor.');
+    } finally {
+      // Un plazo vencido o una cancelación también cortan el pedido que seguía en vuelo.
+      controller.abort();
+    }
+    listedByProvider.set(id, new Map(listed.map((m) => [m.id, m])));
+    const served = new Set(servedModels(cx, id).map((m) => m.id));
+    const fresh = listed.filter((m) => !served.has(m.id)).sort(newestFirst);
+    return {
+      provider: id,
+      name: nameOf(cx, id),
+      total: listed.length,
+      known: listed.length - fresh.length,
+      truncated: fresh.length > MAX_SOURCE_MODELS,
+      models: fresh.slice(0, MAX_SOURCE_MODELS).map((m) => {
+        const blocked = blockedReason(cx, id, m.id);
+        return blocked ? { ...m, blocked } : m;
+      }),
+    };
+  }
+
+  /** Lo que se guarda de un modelo nuevo: solo lo que el adaptador sabe leer. */
+  function addedEntry(listed, id) {
+    if (!listed) return { id };
+    const { name, contextWindow, maxTokens, input } = listed;
+    return {
+      id,
+      ...(name && name !== id ? { name } : {}),
+      ...(contextWindow ? { contextWindow } : {}),
+      // Algunas pasarelas repiten la ventana como salida máxima; así cada pedido fallaría.
+      ...(maxTokens && (!contextWindow || maxTokens < contextWindow) ? { maxTokens } : {}),
+      ...(input?.includes('image') ? { input: ['text', 'image'] } : {}),
+    };
+  }
+
+  /** Un modelo recién agregado no puede quedar oculto por una elección anterior del selector. */
+  async function unhide(id, modelIds) {
+    const settings = getService('settings');
+    if (typeof settings?.describe !== 'function') return false;
+    const entry = (settings.describe() ?? []).find((e) => e?.ns === PICKER_SETTINGS_NS);
+    const hidden = Array.isArray(entry?.value?.hidden) ? entry.value.hidden : [];
+    const added = new Set(modelIds.map((modelId) => `${id}\u0000${modelId}`));
+    const next = hidden.filter((key) => !added.has(key));
+    if (next.length !== hidden.length) {
+      try {
+        await settings.mutate(PICKER_SETTINGS_NS, [{ op: 'set', path: ['hidden'], value: next }], entry.revision);
+      } catch (error) {
+        log('warn', 'dsh-providers: no se pudo volver a mostrar modelos de %s: %s', id, error?.message);
+      }
+    }
+    return Array.isArray(entry?.value?.hiddenProviders) && entry.value.hiddenProviders.includes(id);
+  }
+
+  async function addModels(payload) {
+    const id = providerIdOf(payload);
+    const wanted = payload.models;
+    if (!Array.isArray(wanted) || wanted.length === 0 || wanted.length > MAX_ADDED_MODELS
+      || wanted.some((m) => typeof m !== 'string' || !m.trim() || m.length > 120 || /[\u0000-\u001f\u007f]/u.test(m))) {
+      throw invalid(`Elige entre 1 y ${MAX_ADDED_MODELS} modelos válidos.`, ['models']);
+    }
+    const cx = await catalogContext();
+    if (!piProviderIds(cx).has(id) || id === 'openai-codex') throw new ProvidersError('unknown_provider', 'Ese proveedor no tiene una ruta que se pueda editar desde aquí.');
+    const current = servedModels(cx, id);
+    const known = new Set(current.map((m) => m.id));
+    const listed = listedByProvider.get(id);
+    const added = [];
+    const skipped = [];
+    for (const modelId of wanted.map((m) => m.trim())) {
+      const reason = known.has(modelId) ? 'Ya estaba en la lista.' : blockedReason(cx, id, modelId);
+      if (reason) {
+        skipped.push({ id: modelId, reason });
+        continue;
+      }
+      known.add(modelId);
+      added.push(addedEntry(listed?.get(modelId), modelId));
+    }
+    let providerHidden = false;
+    if (added.length > 0) {
+      await persistModels(cx, id, [...current, ...added]);
+      providerHidden = await unhide(id, added.map((m) => m.id));
+    }
+    return { provider: id, added: added.map((m) => m.id), skipped, modelCount: current.length + added.length, providerHidden };
   }
 
   // models/meta
@@ -1106,5 +1280,5 @@ export function createCatalog({ getService, piCatalog, piOauthIds, accountView, 
     return true;
   }
 
-  return { catalog, providerView, connectKey, disconnectProvider, refreshProvider, updateModels, visibleModels, createProvider, createAccount, deleteProvider, modelsMeta, ensureProviderRoute };
+  return { catalog, providerView, connectKey, disconnectProvider, refreshProvider, updateModels, visibleModels, createProvider, createAccount, deleteProvider, modelsMeta, ensureProviderRoute, discoveryTargets, discoverModels, addModels };
 }

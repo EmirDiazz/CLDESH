@@ -2,6 +2,7 @@
 // (`control-plane`): duplicada, una herramienta nueva se escapa del guard de archivos reservados.
 import path from 'node:path';
 import { sessionCwd } from './session-cwd.js';
+import { isPatchTool, patchPaths } from '../../dsh-extra-tools/lib/patch-targets.js';
 
 /**
  * Herramientas que escriben archivos. `multi_edit` (varios reemplazos en un archivo) y `notebook_edit`
@@ -42,6 +43,22 @@ export function resolveToolPath(rawPath, cwd) {
   if (typeof rawPath !== 'string' || rawPath === '') return undefined;
   if (path.isAbsolute(rawPath)) return path.normalize(rawPath);
   return cwd ? path.resolve(cwd, rawPath) : rawPath;
+}
+
+/**
+ * Todas las rutas que escribe la ejecución, resueltas contra el directorio vigente. `apply_patch` toca
+ * varias a la vez (crea, cambia, borra y mueve); el resto, una o ninguna.
+ * @param {any} ctx
+ * @param {any} exec
+ * @returns {string[]}
+ */
+export function resolveMutationPaths(ctx, exec) {
+  if (!isPatchTool(exec?.name)) {
+    const single = resolveMutationPath(ctx, exec);
+    return single === undefined ? [] : [single];
+  }
+  const cwd = sessionCwd(ctx, exec);
+  return patchPaths(exec.arguments?.input).map((raw) => resolveToolPath(raw, cwd)).filter((value) => value !== undefined);
 }
 
 /**

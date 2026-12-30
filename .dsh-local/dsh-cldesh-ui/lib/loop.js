@@ -75,7 +75,8 @@ export function normalizeWordedInterval(input) {
   if (m && unit(m[2])) return m[3] ? `${m[1]}${unit(m[2])} ${m[3].trim()}` : `${m[1]}${unit(m[2])}`;
   m = /^(?:cada|every)\s+(\d+[smh])(?:\s+([\s\S]+))?$/iu.exec(text);
   if (m) return m[2] ? `${m[1].toLowerCase()} ${m[2].trim()}` : m[1].toLowerCase();
-  m = /^([\s\S]+?)\s+(?:cada|every)\s+(\d+)\s*([a-záéíóú]+)$/iu.exec(text);
+  // `\S` antes del espacio: sin él, una tanda larga de espacios se releía desde cada posición.
+  m = /^([\s\S]*?\S)\s+(?:cada|every)\s+(\d+)\s*([a-záéíóú]+)$/iu.exec(text);
   if (m && unit(m[3])) return `${m[2]}${unit(m[3])} ${m[1].trim()}`;
   return text;
 }
@@ -348,12 +349,20 @@ export function createLoopManager(ctx, { now = () => Date.now(), onTransition } 
       const error = payload?.error;
       end(state, `error del agente: ${error?.message ?? String(error ?? 'fallo del turno')}`);
     });
+    if (state.currentTurn) {
+      // El turno en curso ya es la primera ronda (/loop escrito dentro del mensaje): se cuenta sin
+      // encolar otra, y la siguiente sale como siempre, por intervalo o al quedar libre el agente.
+      state.iterations = 1;
+      state.lastRunAt = now();
+      state.roundSeq = typeof agent.session?.seq === 'number' ? agent.session.seq : undefined;
+      state.awaitingRound = true;
+    }
     if (state.mode === 'fixed') {
       state.tickBase = now();
       state.interval = setInterval(() => onFixedTick(state), state.intervalMs);
       // First round right away when the agent is free; otherwise the first tick picks it up.
-      if (isIdle(agent)) queueRound(state);
-    } else {
+      if (!state.currentTurn && isIdle(agent)) queueRound(state);
+    } else if (!state.currentTurn) {
       queueRound(state);
     }
     return () => {
@@ -372,6 +381,7 @@ export function createLoopManager(ctx, { now = () => Date.now(), onTransition } 
       key, agent, mode: spec.kind, prompt: spec.prompt, intervalMs: spec.intervalMs,
       iterations: Number.isInteger(spec.iterations) && spec.iterations > 0 ? spec.iterations : 0,
       skipped: 0, startedAt: now(), ended: false, awaitingRound: false, deferred: false,
+      currentTurn: spec.currentTurn === true,
     };
     loops.set(key, state);
     if (typeof agent.ctx?.effect === 'function') {

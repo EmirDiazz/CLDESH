@@ -152,7 +152,8 @@ try {
   const subagentTool = toolSchema.find((tool) => tool.name === 'subagent');
   assert.ok(subagentTool, 'no se registró la herramienta real subagent');
   const subagentParameters = Object.keys(subagentTool.parameters.properties);
-  for (const key of ['description', 'prompt', 'cwd']) {
+  // El host 0.3 ya no expone `cwd` en `subagent` (el hijo hereda la carpeta) y las skills de thermos no lo usan.
+  for (const key of ['description', 'prompt']) {
     assert.ok(subagentParameters.includes(key), `falta el parámetro DSH subagent.${key}; expuestos: ${subagentParameters.join(', ')}`);
   }
   assert.ok(!subagentParameters.includes('subagent_type'), 'la interfaz DSH no debe documentar el campo Cursor subagent_type');

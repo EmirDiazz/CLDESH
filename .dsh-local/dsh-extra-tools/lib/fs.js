@@ -16,6 +16,8 @@ import { coordinateFileTool } from '../../dsh-office/lib/write-coordinator.js';
 import { findPdfToText, notebookLines, offsetRangeHint, parsePages, pdfAbortError, pdfTextLines, PDF_MAX_PAGES, readFormatOf, runPdfToText, windowLines } from './read-formats.js';
 import { overrideDefinition, wrapContext } from './wrap.js';
 import { withPowerShellBom } from './script-guards.js';
+import { patchOperations } from './patch-targets.js';
+import { trackObservedContent } from './observed-content.js';
 import { BINARY_EXCERPT, MAX_EXCERPT_CHARS, MAX_SCAN_CHARS, ambiguousHint, currentFileExcerpt, notFoundHint, notReadHint, staleHint, writeNotReadHint, writeStaleHint } from './edit-hints.js';
 // Solo tipos: trae el servicio `fs` del host al Context para la verificación de tipos (no se carga en ejecución).
 /** @import { FileSystem } from '@deepseek-ai/dsh-fs' */
@@ -516,6 +518,46 @@ export function addBomPreservation(def, ctx) {
   return def;
 }
 
+/**
+ * `apply_patch` (host 0.3) reescribe sin BOM. Como `edit`, lo repone en los archivos que lo tenían (en el
+ * destino, si se movieron) y, como `write`, lo pone a un .ps1 nuevo con acentos.
+ */
+export function addPatchBomPreservation(def, ctx) {
+  const hostExecute = def.execute;
+  const locate = async (filePath, exec) => {
+    const cwd = sessionCwd(ctx, exec);
+    const target = await ctx.fs.resolve(filePath, { ...(cwd === undefined ? {} : { cwd }), signal: exec?.signal });
+    return { target, absolute: path.isAbsolute(target.displayPath) ? target.displayPath : path.resolve(cwd ?? '', target.displayPath) };
+  };
+  def.execute = async function(args, exec) {
+    // Los archivos de un host de ejecución remoto no se tocan desde acá.
+    if (exec?.host !== undefined) return hostExecute.call(this, args, exec);
+    const hadBom = [];
+    for (const operation of patchOperations(args?.input)) {
+      let had = false;
+      try { had = operation.kind !== 'delete' && hasBom((await locate(operation.path, exec)).absolute); } catch { /* ruta que el host rechazará */ }
+      hadBom.push(had);
+    }
+    const result = await hostExecute.call(this, args, exec);
+    for (const operation of result?.operations ?? []) {
+      // Un movimiento a medias deja escrito el destino: también lleva su BOM.
+      const written = operation.status === 'completed' || (operation.kind === 'move' && operation.changes?.length);
+      if (!written || operation.kind === 'delete') continue;
+      try {
+        const { target, absolute } = await locate(operation.destination ?? operation.path, exec);
+        let needed = hadBom[operation.index] === true;
+        if (!needed && operation.kind === 'add') {
+          const content = fs.readFileSync(absolute, 'utf8');
+          needed = withPowerShellBom(absolute, content) !== content;
+        }
+        if (needed && restoreBom(absolute)) await observeTarget(ctx, target, exec);
+      } catch { /* el contenido ya quedó guardado */ }
+    }
+    return result;
+  };
+  return def;
+}
+
 /** Registra la versión actual de un destino ya resuelto (después de una escritura propia). */
 async function observeTarget(ctx, target, exec) {
   try {
@@ -881,7 +923,11 @@ export function apply(ctx, config = {}) {
   // 0.3.x: la fila `fs-observation-policy` de dsh-base viene desactivada; sin ella `edit`/`write` dejan de
   // exigir lectura previa. El envoltorio reemplaza a `tool-fs`, así que monta la misma política (0.2 la traía
   // activa). En fixtures sin Cordis (`schema-size.mjs`) no hay `plugin`.
-  if (typeof ctx.plugin === 'function') ctx.plugin(fsObservationPolicy);
+  if (typeof ctx.plugin === 'function') {
+    ctx.plugin(fsObservationPolicy);
+    // Un cambio de solo metadatos (permisos del sandbox) no invalida una lectura (observed-content.js).
+    trackObservedContent(ctx);
+  }
   fsHost.apply(wrapContext(ctx, {
     register: (def, register) => {
       const adjusted = overrideDefinition(def, table[def.name]);
@@ -897,6 +943,7 @@ export function apply(ctx, config = {}) {
       if (def.name === 'edit') addStaleRetry(adjusted, ctx);
       if (def.name === 'edit') addBomPreservation(adjusted, ctx);
       if (def.name === 'edit') addReplaceCount(adjusted);
+      if (def.name === 'apply_patch') addPatchBomPreservation(adjusted, ctx);
       if (def.name === 'write' || def.name === 'edit') coordinateFileTool(adjusted, (file, exec) => resolveSessionPath(file, exec, ctx));
       const dispose = register(def.name === 'read' ? addReadHints(extendRead(adjusted, ctx, caps), ctx) : adjusted);
       if (def.name !== 'edit') return dispose;
